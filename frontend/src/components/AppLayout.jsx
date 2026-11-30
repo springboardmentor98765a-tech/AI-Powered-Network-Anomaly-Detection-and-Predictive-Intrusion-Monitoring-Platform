@@ -10,6 +10,7 @@ import {
   LogOut,
   Network,
   ShieldAlert,
+  Radar,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -56,6 +57,12 @@ export default function AppLayout() {
       label: "Network Monitoring",
       path: "/network-monitoring",
       icon: Network,
+      roles: networkRoles,
+    },
+    {
+      label: "Intrusion Prediction",
+      path: "/intrusion-prediction",
+      icon: Radar,
       roles: networkRoles,
     },
     {

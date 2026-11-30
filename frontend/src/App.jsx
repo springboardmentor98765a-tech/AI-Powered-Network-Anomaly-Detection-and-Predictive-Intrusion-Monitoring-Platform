@@ -17,6 +17,7 @@ import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import NetworkMonitoringPage from "./pages/NetworkMonitoringPage";
 import AnomalyDetectionPage from "./pages/AnomalyDetectionPage";
+import IntrusionPredictionPage from "./pages/IntrusionPredictionPage";
 import TeamsPage from "./pages/TeamsPage";
 import UsersPage from "./pages/UsersPage";
 import RolesPage from "./pages/RolesPage";
@@ -60,6 +61,21 @@ function AppRoutes() {
                 ]}
               >
                 <AnomalyDetectionPage />
+              </RoleGuard>
+            }
+          />
+
+          <Route
+            path="/intrusion-prediction"
+            element={
+              <RoleGuard
+                allowedRoles={[
+                  "Administrator",
+                  "Security Analyst",
+                  "Team Lead / Supervisor",
+                ]}
+              >
+                <IntrusionPredictionPage />
               </RoleGuard>
             }
           />

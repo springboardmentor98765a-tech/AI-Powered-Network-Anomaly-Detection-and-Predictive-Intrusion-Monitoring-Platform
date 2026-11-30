@@ -10,6 +10,7 @@ from app.api.teams import router as teams_router
 from app.api.audit import router as audit_router
 from app.api.network import router as network_router
 from app.api.anomaly import router as anomaly_router
+from app.api.intrusion_prediction import router as intrusion_prediction_router
 
 
 app = FastAPI(
@@ -35,6 +36,7 @@ app.include_router(teams_router, prefix=API_PREFIX)
 app.include_router(audit_router, prefix=API_PREFIX)
 app.include_router(network_router, prefix=API_PREFIX)
 app.include_router(anomaly_router, prefix=API_PREFIX)
+app.include_router(intrusion_prediction_router, prefix=API_PREFIX)
 
 
 @app.get("/")

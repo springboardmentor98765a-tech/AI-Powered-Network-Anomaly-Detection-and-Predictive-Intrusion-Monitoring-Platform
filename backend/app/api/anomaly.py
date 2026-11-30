@@ -14,7 +14,6 @@ from app.schemas.anomaly import (
     SecurityClearanceUpdate,
 )
 from app.services.anomaly_detection import build_anomaly_analysis
-from app.services.anomaly_model import get_model_status, train_unsupervised_models
 
 
 router = APIRouter(prefix="/anomaly", tags=["Anomaly Detection"])
@@ -235,42 +234,6 @@ def get_anomaly_analysis(
             detail="window_minutes must be 15, 30, 60 or 120.",
         )
     return build_anomaly_analysis(db, window_minutes)
-
-
-@router.get("/model/status")
-def get_anomaly_model_status(
-    current_user=Depends(require_roles(*VIEW_ROLES)),
-):
-    return get_model_status()
-
-
-@router.post("/model/train")
-def train_anomaly_models(
-    contamination: float = Query(default=0.05, ge=0.01, le=0.15),
-    db: Session = Depends(get_db),
-    actor: User = Depends(require_roles(ADMIN, ANALYST)),
-):
-    try:
-        metadata = train_unsupervised_models(db, contamination=contamination)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-
-    db.add(AuditLog(
-        actor_user_id=actor.id,
-        action="ANOMALY_MODEL_TRAINED",
-        target_type="AnomalyDetectionModel",
-        target_id="module3-unsupervised",
-        status="SUCCESS",
-        details={
-            "training_flows": metadata.get("training_flows"),
-            "algorithms": metadata.get("algorithms"),
-            "contamination": metadata.get("contamination"),
-        },
-    ))
-    db.commit()
-    return metadata
 
 
 @router.get("/teams")

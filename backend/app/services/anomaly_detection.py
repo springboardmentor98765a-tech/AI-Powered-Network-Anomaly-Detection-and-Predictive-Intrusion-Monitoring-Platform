@@ -533,17 +533,6 @@ def build_anomaly_analysis(db: Session, window_minutes: int = 60):
     access_rows, access_findings = _access_denial_findings(db, window_start)
     clearance_rows = [row for row in access_rows if row["denial_type"] == "DATA_CLEARANCE"]
     role_denial_rows = [row for row in access_rows if row["denial_type"] == "ROLE_BASED"]
-    # Week 3 is intentionally explainable and rule/baseline-based. Dataset-driven
-    # unsupervised model training and evaluation are held for Week 4.
-    model_findings = []
-    model_status = {
-        "status": "WEEK_4_PENDING",
-        "trained_at": None,
-        "training_flows": 0,
-        "algorithms": ["Isolation Forest", "Local Outlier Factor"],
-        "message": "Model training and evaluation are scheduled for Week 4.",
-    }
-
     classifications = new_ip_findings + traffic_findings + access_findings
     classifications.sort(
         key=lambda item: (item["risk_score"], item["detected_at"]),
@@ -591,9 +580,8 @@ def build_anomaly_analysis(db: Session, window_minutes: int = 60):
             "regularity_rule": "A pattern is considered recurrent when it appears on at least two active days or in at least two capture sessions.",
         },
         "classifications": classifications[:200],
-        "model_status": model_status,
         "classification_method": {
-            "name": "Week 3 explainable rule-based and historical-baseline analysis",
+            "name": "Explainable rule-based and historical-baseline analysis",
             "risk_scale": "0-100",
             "severity_bands": {
                 "INFORMATIONAL": "0-14",
@@ -607,7 +595,6 @@ def build_anomaly_analysis(db: Session, window_minutes: int = 60):
                 "A traffic spike is not proof of DDoS.",
                 "Role-based denials and data-clearance denials are authorization signals, not proof of data exfiltration.",
                 "The current packet schema does not retain HTTP payloads or application request bodies.",
-                "Machine-learning model training and evaluation are reserved for Week 4.",
             ],
         },
     }

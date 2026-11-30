@@ -15,10 +15,10 @@ The application is being developed incrementally. This README describes the func
 | User and access management | Implemented | Login, JWT authentication, role-based access, users, roles, teams, profiles, password changes, and audit logs |
 | Network monitoring | Implemented | TShark packet capture, PostgreSQL persistence, packet filtering, protocol statistics, traffic summaries, timelines, and host telemetry |
 | Anomaly detection | Implemented | Network behaviour analysis, suspicious-activity review, recurring-pattern analysis, and explainable risk classification |
-| Intrusion prediction | Not implemented yet | Predictive attack probability and intrusion forecasting |
+| Intrusion prediction | Implemented; local model trained; application not end-to-end verified | Dataset preprocessing, supervised benign/attack training and evaluation, live flow probabilities, formula-based risk scores, and historical recurrence estimates |
 | Alert management | Not implemented as a standalone module | The anomaly workflow supports team-based suspicious-activity reports and review decisions; a complete alert centre and notification system are separate work |
 | Security analytics and reporting | Partially implemented | Security overview and monitoring visualizations are available; broader threat-intelligence reporting and analytics remain future work |
-| Machine-learning detection | Not integrated into the current detection workflow | The current anomaly assessment uses rules and historical baselines, not trained ML models |
+| Machine-learning prediction | Implemented separately from anomaly detection | Module 4 provides trained-model attack probability and repeat-likelihood estimates; Module 3 remains rule and historical-baseline based |
 
 ## Application navigation
 
@@ -26,6 +26,7 @@ The authenticated workspace uses a compact sidebar:
 
 - **Security Overview** — `/dashboard`
 - **Network Monitoring** — `/network-monitoring`
+- **Intrusion Prediction** — `/intrusion-prediction`
 - **Anomaly Detection** — `/anomaly-detection`
 - **User Management** — groups the existing Users, Roles, and Teams pages under one navigation entry. The pages retain their individual routes and permissions.
 - **Audit Logs** — `/audit-logs`, intentionally kept as a separate navigation entry.
@@ -181,6 +182,19 @@ The traffic comparison uses a seven-day historical baseline. Recurring IP and fl
 - The packet schema currently stores packet metadata, not HTTP payloads or application request bodies.
 - The current classification workflow is explainable and rule/baseline-based. It does not represent a trained machine-learning classifier, and model accuracy metrics should not be inferred from its risk scores.
 
+## 4. Intrusion prediction
+
+Module 4 is a separate supervised prediction workflow. It preprocesses the local CIC-IDS-2018 CSV, trains a binary Benign/Attack Random Forest, evaluates it on a stratified holdout set, and applies the saved model to flow features derived from live packet metadata. It reports accuracy, attack precision/recall/F1, false-positive rate, and a confusion matrix.
+
+Risk and recurrence formulas are displayed in the application and in [the one-page Module 4 note](docs/module-4-intrusion-prediction.md):
+
+- `risk_score = round(attack_probability × 100)`
+- `repeat_probability = repeat_active_days ÷ observed_network_days × 100` over the preceding 30 days
+
+Scores of 95–100 show a review recommendation to check affected account passwords and relevant access point configuration. This does not confirm an intrusion or create an alert. The current local CSV has 1,048,575 rows and labels for Benign, FTP-BruteForce, and SSH-Bruteforce; predictions are limited by those represented labels and by the metadata features available to live capture. Model probabilities and evaluation metrics are dataset-specific and should not be treated as production guarantees.
+
+An Administrator can train or retrain from the Intrusion Prediction page after the dataset schema check passes. Raw data and model artifacts remain local and ignored by Git.
+
 ---
 
 ## Technology stack
@@ -198,6 +212,7 @@ The traffic comparison uses a seven-day historical baseline. Recurring IP and fl
 | Authentication | JWT and password hashing |
 | Packet capture | Wireshark / TShark |
 | Host telemetry | psutil |
+| Intrusion prediction | pandas, NumPy, scikit-learn, joblib |
 | Version control | Git and GitHub |
 
 ---
@@ -291,6 +306,7 @@ Depending on the Windows installation and selected interface, packet capture may
 | `/login` | Login | Public |
 | `/dashboard` | Security Overview | Authenticated users |
 | `/network-monitoring` | Network Monitoring | Administrator, Security Analyst, Team Lead / Supervisor |
+| `/intrusion-prediction` | Intrusion Prediction | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/anomaly-detection` | Anomaly Detection | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/users` | Users (inside User Management) | Administrator |
 | `/roles` | Roles (inside User Management) | Administrator |
@@ -330,6 +346,7 @@ npm run lint
 - Confirm Audit Logs remains a separate Administrator-only navigation item.
 - Start and stop a packet capture and verify that packets are persisted and displayed.
 - Check the four Anomaly Detection sections and their independent data panels.
+- Confirm the CIC-IDS-2018 CSV schema, train the Module 4 model as an Administrator, and review its evaluation metrics and live-flow results.
 - Submit a suspicious-activity report as an Analyst and review it as the assigned Team Lead.
 - Verify both Action Taken and Dismissed decisions and confirm the audit events are recorded.
 
@@ -341,8 +358,7 @@ A successful frontend build alone does not prove that the database, packet captu
 
 The following are separate capabilities and should not be confused with the currently implemented packet-monitoring and rule-based anomaly-analysis workflows:
 
-- Predictive intrusion forecasting and attack-probability modelling.
-- A trained ML detection pipeline with dataset preprocessing, training, model evaluation, and model-performance reporting.
+- Calibrated production probabilities and broad multiclass coverage beyond the attack labels in the current dataset extract.
 - A complete centralized alert centre, configurable notifications, and automated response/blocking.
 - Full threat-intelligence enrichment and integrated security reporting.
 - Production deployment and operational hardening.
