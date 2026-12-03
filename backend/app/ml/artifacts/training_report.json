@@ -1,0 +1,704 @@
+{
+  "trained_at": "2026-12-01T15:24:09.141763+00:00",
+  "train_samples": 40866,
+  "test_samples": 10217,
+  "class_names": [
+    "BENIGN",
+    "Botnet",
+    "Brute Force",
+    "DDoS",
+    "DoS",
+    "Infiltration",
+    "PortScan",
+    "Web Attack"
+  ],
+  "preprocessing": {
+    "dataset_name": "CICIDS2017 (MachineLearningCSV)",
+    "raw_files_processed": 8,
+    "raw_rows_scanned": 2830743,
+    "cleaned_rows_dropped": 2982,
+    "valid_rows_analyzed": 2827761,
+    "stratified_training_rows": 51083,
+    "feature_count": 24,
+    "normalization_method": "RobustScaler (median centering & IQR scaling) + 99.9th percentile outlier clipping",
+    "full_category_distribution": {
+      "BENIGN": 2271205,
+      "DoS": 251723,
+      "Brute Force": 13832,
+      "Web Attack": 2180,
+      "Infiltration": 36,
+      "Botnet": 1956,
+      "PortScan": 158804,
+      "DDoS": 128025
+    },
+    "training_class_distribution": {
+      "BENIGN": 20000,
+      "DoS": 9000,
+      "PortScan": 6624,
+      "Brute Force": 6000,
+      "DDoS": 5332,
+      "Web Attack": 2143,
+      "Botnet": 1948,
+      "Infiltration": 36
+    },
+    "raw_label_counts": {
+      "BENIGN": 2271205,
+      "DoS slowloris": 5796,
+      "DoS Hulk": 230124,
+      "DoS Slowhttptest": 5499,
+      "DoS GoldenEye": 10293,
+      "Heartbleed": 11,
+      "FTP-Patator": 7935,
+      "SSH-Patator": 5897,
+      "Web Attack \ufffd Brute Force": 1507,
+      "Web Attack \ufffd XSS": 652,
+      "Web Attack \ufffd Sql Injection": 21,
+      "Infiltration": 36,
+      "Bot": 1956,
+      "PortScan": 158804,
+      "DDoS": 128025
+    },
+    "top_attack_ports": [
+      {
+        "port": 80,
+        "attack_count": 382288,
+        "dominant_attack": "DoS",
+        "breakdown": {
+          "DoS": 251712,
+          "Brute Force": 1,
+          "Web Attack": 2180,
+          "PortScan": 373,
+          "DDoS": 128022
+        }
+      },
+      {
+        "port": 21,
+        "attack_count": 8178,
+        "dominant_attack": "Brute Force",
+        "breakdown": {
+          "Brute Force": 7934,
+          "PortScan": 244
+        }
+      },
+      {
+        "port": 22,
+        "attack_count": 6140,
+        "dominant_attack": "Brute Force",
+        "breakdown": {
+          "Brute Force": 5897,
+          "PortScan": 243
+        }
+      },
+      {
+        "port": 8080,
+        "attack_count": 1415,
+        "dominant_attack": "Botnet",
+        "breakdown": {
+          "Botnet": 1255,
+          "PortScan": 160
+        }
+      },
+      {
+        "port": 444,
+        "attack_count": 256,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "DoS": 11,
+          "Infiltration": 36,
+          "PortScan": 209
+        }
+      },
+      {
+        "port": 443,
+        "attack_count": 240,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "PortScan": 240
+        }
+      },
+      {
+        "port": 139,
+        "attack_count": 197,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "PortScan": 197
+        }
+      },
+      {
+        "port": 445,
+        "attack_count": 179,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "PortScan": 179
+        }
+      },
+      {
+        "port": 2998,
+        "attack_count": 161,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "Botnet": 1,
+          "PortScan": 160
+        }
+      },
+      {
+        "port": 3013,
+        "attack_count": 161,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "Botnet": 1,
+          "PortScan": 160
+        }
+      },
+      {
+        "port": 3826,
+        "attack_count": 161,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "Botnet": 1,
+          "PortScan": 160
+        }
+      },
+      {
+        "port": 3390,
+        "attack_count": 160,
+        "dominant_attack": "PortScan",
+        "breakdown": {
+          "Botnet": 1,
+          "PortScan": 159
+        }
+      }
+    ],
+    "temporal_day_breakdown": [
+      {
+        "day": "Monday",
+        "label": "Monday (Baseline Benign)",
+        "benign_flows": 529466,
+        "attack_flows": 0,
+        "attack_ratio_pct": 0.0,
+        "categories": {}
+      },
+      {
+        "day": "Tuesday",
+        "label": "Tuesday (FTP/SSH Brute Force)",
+        "benign_flows": 431796,
+        "attack_flows": 13832,
+        "attack_ratio_pct": 3.1,
+        "categories": {
+          "Brute Force": 13832
+        }
+      },
+      {
+        "day": "Wednesday",
+        "label": "Wednesday (DoS / Heartbleed)",
+        "benign_flows": 439662,
+        "attack_flows": 251723,
+        "attack_ratio_pct": 36.41,
+        "categories": {
+          "DoS": 251723
+        }
+      },
+      {
+        "day": "Thursday",
+        "label": "Thursday (Web Attacks / Infiltration)",
+        "benign_flows": 456395,
+        "attack_flows": 2216,
+        "attack_ratio_pct": 0.48,
+        "categories": {
+          "Web Attack": 2180,
+          "Infiltration": 36
+        }
+      },
+      {
+        "day": "Friday",
+        "label": "Friday (Botnet / PortScan / DDoS)",
+        "benign_flows": 413886,
+        "attack_flows": 288785,
+        "attack_ratio_pct": 41.1,
+        "categories": {
+          "Botnet": 1956,
+          "PortScan": 158804,
+          "DDoS": 128025
+        }
+      }
+    ]
+  },
+  "models": {
+    "ensemble": {
+      "model_name": "Hybrid Ensemble (XGBoost + Random Forest)",
+      "accuracy_pct": 99.67,
+      "precision_pct": 99.67,
+      "recall_pct": 99.67,
+      "f1_score_pct": 99.67,
+      "macro_f1_pct": 98.61,
+      "detection_rate_pct": 99.89,
+      "false_positive_rate_pct": 0.55,
+      "per_class_metrics": [
+        {
+          "category": "BENIGN",
+          "precision": 99.82,
+          "recall": 99.45,
+          "f1_score": 99.64,
+          "support": 4000
+        },
+        {
+          "category": "Botnet",
+          "precision": 98.98,
+          "recall": 100.0,
+          "f1_score": 99.49,
+          "support": 390
+        },
+        {
+          "category": "Brute Force",
+          "precision": 99.92,
+          "recall": 100.0,
+          "f1_score": 99.96,
+          "support": 1200
+        },
+        {
+          "category": "DDoS",
+          "precision": 100.0,
+          "recall": 99.91,
+          "f1_score": 99.95,
+          "support": 1066
+        },
+        {
+          "category": "DoS",
+          "precision": 99.56,
+          "recall": 99.78,
+          "f1_score": 99.67,
+          "support": 1800
+        },
+        {
+          "category": "Infiltration",
+          "precision": 100.0,
+          "recall": 85.71,
+          "f1_score": 92.31,
+          "support": 7
+        },
+        {
+          "category": "PortScan",
+          "precision": 100.0,
+          "recall": 99.85,
+          "f1_score": 99.92,
+          "support": 1325
+        },
+        {
+          "category": "Web Attack",
+          "precision": 96.81,
+          "recall": 99.07,
+          "f1_score": 97.93,
+          "support": 429
+        }
+      ]
+    },
+    "xgboost": {
+      "model_name": "XGBoost Classifier",
+      "accuracy_pct": 99.71,
+      "precision_pct": 99.71,
+      "recall_pct": 99.71,
+      "f1_score_pct": 99.71,
+      "macro_f1_pct": 99.63,
+      "detection_rate_pct": 99.9,
+      "false_positive_rate_pct": 0.5,
+      "per_class_metrics": [
+        {
+          "category": "BENIGN",
+          "precision": 99.85,
+          "recall": 99.5,
+          "f1_score": 99.67,
+          "support": 4000
+        },
+        {
+          "category": "Botnet",
+          "precision": 99.24,
+          "recall": 100.0,
+          "f1_score": 99.62,
+          "support": 390
+        },
+        {
+          "category": "Brute Force",
+          "precision": 99.92,
+          "recall": 100.0,
+          "f1_score": 99.96,
+          "support": 1200
+        },
+        {
+          "category": "DDoS",
+          "precision": 100.0,
+          "recall": 99.91,
+          "f1_score": 99.95,
+          "support": 1066
+        },
+        {
+          "category": "DoS",
+          "precision": 99.5,
+          "recall": 99.78,
+          "f1_score": 99.64,
+          "support": 1800
+        },
+        {
+          "category": "Infiltration",
+          "precision": 100.0,
+          "recall": 100.0,
+          "f1_score": 100.0,
+          "support": 7
+        },
+        {
+          "category": "PortScan",
+          "precision": 100.0,
+          "recall": 99.92,
+          "f1_score": 99.96,
+          "support": 1325
+        },
+        {
+          "category": "Web Attack",
+          "precision": 97.48,
+          "recall": 99.07,
+          "f1_score": 98.27,
+          "support": 429
+        }
+      ]
+    },
+    "random_forest": {
+      "model_name": "Random Forest Classifier",
+      "accuracy_pct": 99.5,
+      "precision_pct": 99.5,
+      "recall_pct": 99.5,
+      "f1_score_pct": 99.5,
+      "macro_f1_pct": 96.0,
+      "detection_rate_pct": 99.74,
+      "false_positive_rate_pct": 0.725,
+      "per_class_metrics": [
+        {
+          "category": "BENIGN",
+          "precision": 99.6,
+          "recall": 99.28,
+          "f1_score": 99.44,
+          "support": 4000
+        },
+        {
+          "category": "Botnet",
+          "precision": 98.48,
+          "recall": 99.74,
+          "f1_score": 99.11,
+          "support": 390
+        },
+        {
+          "category": "Brute Force",
+          "precision": 99.92,
+          "recall": 100.0,
+          "f1_score": 99.96,
+          "support": 1200
+        },
+        {
+          "category": "DDoS",
+          "precision": 100.0,
+          "recall": 99.81,
+          "f1_score": 99.91,
+          "support": 1066
+        },
+        {
+          "category": "DoS",
+          "precision": 99.28,
+          "recall": 99.61,
+          "f1_score": 99.45,
+          "support": 1800
+        },
+        {
+          "category": "Infiltration",
+          "precision": 100.0,
+          "recall": 57.14,
+          "f1_score": 72.73,
+          "support": 7
+        },
+        {
+          "category": "PortScan",
+          "precision": 100.0,
+          "recall": 99.85,
+          "f1_score": 99.92,
+          "support": 1325
+        },
+        {
+          "category": "Web Attack",
+          "precision": 96.57,
+          "recall": 98.37,
+          "f1_score": 97.46,
+          "support": 429
+        }
+      ]
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "Destination Port",
+      "importance_pct": 11.6
+    },
+    {
+      "feature": "PSH Flag Count",
+      "importance_pct": 11.39
+    },
+    {
+      "feature": "Init_Win_bytes_backward",
+      "importance_pct": 8.09
+    },
+    {
+      "feature": "Total Length of Fwd Packets",
+      "importance_pct": 7.32
+    },
+    {
+      "feature": "Idle Mean",
+      "importance_pct": 6.8
+    },
+    {
+      "feature": "Average Packet Size",
+      "importance_pct": 5.55
+    },
+    {
+      "feature": "Total Backward Packets",
+      "importance_pct": 5.17
+    },
+    {
+      "feature": "Fwd Packet Length Mean",
+      "importance_pct": 4.98
+    },
+    {
+      "feature": "Total Length of Bwd Packets",
+      "importance_pct": 4.5
+    },
+    {
+      "feature": "Bwd Packet Length Mean",
+      "importance_pct": 4.45
+    },
+    {
+      "feature": "Total Fwd Packets",
+      "importance_pct": 4.18
+    },
+    {
+      "feature": "Init_Win_bytes_forward",
+      "importance_pct": 4.0
+    },
+    {
+      "feature": "Flow Duration",
+      "importance_pct": 3.07
+    },
+    {
+      "feature": "Flow Packets/s",
+      "importance_pct": 2.86
+    },
+    {
+      "feature": "Flow Bytes/s",
+      "importance_pct": 2.52
+    }
+  ],
+  "representative_flows": {
+    "BENIGN": {
+      "Destination Port": 123.0,
+      "Flow Duration": 107.0,
+      "Total Fwd Packets": 2.0,
+      "Total Backward Packets": 2.0,
+      "Total Length of Fwd Packets": 96.0,
+      "Total Length of Bwd Packets": 96.0,
+      "Fwd Packet Length Mean": 48.0,
+      "Bwd Packet Length Mean": 48.0,
+      "Flow Bytes/s": 1794392.523,
+      "Flow Packets/s": 37383.178,
+      "Flow IAT Mean": 35.667,
+      "Flow IAT Std": 54.848,
+      "Fwd IAT Mean": 4.0,
+      "Bwd IAT Mean": 4.0,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 0.0,
+      "ACK Flag Count": 0.0,
+      "Average Packet Size": 60.0,
+      "Init_Win_bytes_forward": -1.0,
+      "Init_Win_bytes_backward": -1.0,
+      "Active Mean": 0.0,
+      "Idle Mean": 0.0
+    },
+    "Botnet": {
+      "Destination Port": 8080.0,
+      "Flow Duration": 77117.0,
+      "Total Fwd Packets": 4.0,
+      "Total Backward Packets": 3.0,
+      "Total Length of Fwd Packets": 207.0,
+      "Total Length of Bwd Packets": 134.0,
+      "Fwd Packet Length Mean": 51.75,
+      "Bwd Packet Length Mean": 44.667,
+      "Flow Bytes/s": 4421.853,
+      "Flow Packets/s": 90.771,
+      "Flow IAT Mean": 12852.833,
+      "Flow IAT Std": 30457.794,
+      "Fwd IAT Mean": 25705.667,
+      "Bwd IAT Mean": 37790.5,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 1.0,
+      "ACK Flag Count": 0.0,
+      "Average Packet Size": 48.714,
+      "Init_Win_bytes_forward": 8192.0,
+      "Init_Win_bytes_backward": 237.0,
+      "Active Mean": 0.0,
+      "Idle Mean": 0.0
+    },
+    "Brute Force": {
+      "Destination Port": 21.0,
+      "Flow Duration": 9222069.0,
+      "Total Fwd Packets": 9.0,
+      "Total Backward Packets": 15.0,
+      "Total Length of Fwd Packets": 114.0,
+      "Total Length of Bwd Packets": 188.0,
+      "Fwd Packet Length Mean": 12.667,
+      "Bwd Packet Length Mean": 12.533,
+      "Flow Bytes/s": 32.748,
+      "Flow Packets/s": 2.602,
+      "Flow IAT Mean": 400959.522,
+      "Flow IAT Std": 1033893.829,
+      "Fwd IAT Mean": 806224.875,
+      "Bwd IAT Mean": 658711.143,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 1.0,
+      "ACK Flag Count": 0.0,
+      "Average Packet Size": 12.583,
+      "Init_Win_bytes_forward": 29200.0,
+      "Init_Win_bytes_backward": 227.0,
+      "Active Mean": 0.0,
+      "Idle Mean": 0.0
+    },
+    "DDoS": {
+      "Destination Port": 80.0,
+      "Flow Duration": 72334143.0,
+      "Total Fwd Packets": 9.0,
+      "Total Backward Packets": 6.0,
+      "Total Length of Fwd Packets": 62.0,
+      "Total Length of Bwd Packets": 11601.0,
+      "Fwd Packet Length Mean": 6.889,
+      "Bwd Packet Length Mean": 1933.5,
+      "Flow Bytes/s": 161.238,
+      "Flow Packets/s": 0.207,
+      "Flow IAT Mean": 5166724.5,
+      "Flow IAT Std": 17800000.0,
+      "Fwd IAT Mean": 9037890.0,
+      "Bwd IAT Mean": 7436.4,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 0.0,
+      "ACK Flag Count": 1.0,
+      "Average Packet Size": 777.933,
+      "Init_Win_bytes_forward": 256.0,
+      "Init_Win_bytes_backward": 229.0,
+      "Active Mean": 966.0,
+      "Idle Mean": 36100000.0
+    },
+    "DoS": {
+      "Destination Port": 80.0,
+      "Flow Duration": 98834816.0,
+      "Total Fwd Packets": 7.0,
+      "Total Backward Packets": 6.0,
+      "Total Length of Fwd Packets": 365.0,
+      "Total Length of Bwd Packets": 11595.0,
+      "Fwd Packet Length Mean": 52.143,
+      "Bwd Packet Length Mean": 1932.5,
+      "Flow Bytes/s": 121.01,
+      "Flow Packets/s": 0.132,
+      "Flow IAT Mean": 8236234.667,
+      "Flow IAT Std": 28500000.0,
+      "Fwd IAT Mean": 16500000.0,
+      "Bwd IAT Mean": 2923.4,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 0.0,
+      "ACK Flag Count": 1.0,
+      "Average Packet Size": 920.0,
+      "Init_Win_bytes_forward": 274.0,
+      "Init_Win_bytes_backward": 235.0,
+      "Active Mean": 958.0,
+      "Idle Mean": 98800000.0
+    },
+    "Infiltration": {
+      "Destination Port": 444.0,
+      "Flow Duration": 100460141.0,
+      "Total Fwd Packets": 26.0,
+      "Total Backward Packets": 26.0,
+      "Total Length of Fwd Packets": 5776.0,
+      "Total Length of Bwd Packets": 156.0,
+      "Fwd Packet Length Mean": 222.154,
+      "Bwd Packet Length Mean": 6.0,
+      "Flow Bytes/s": 59.048,
+      "Flow Packets/s": 0.518,
+      "Flow IAT Mean": 1969806.686,
+      "Flow IAT Std": 8655557.349,
+      "Fwd IAT Mean": 4018386.92,
+      "Bwd IAT Mean": 4018391.52,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 1.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 0.0,
+      "ACK Flag Count": 1.0,
+      "Average Packet Size": 114.769,
+      "Init_Win_bytes_forward": 255.0,
+      "Init_Win_bytes_backward": 880.0,
+      "Active Mean": 568411.667,
+      "Idle Mean": 32700000.0
+    },
+    "PortScan": {
+      "Destination Port": 1077.0,
+      "Flow Duration": 54.0,
+      "Total Fwd Packets": 1.0,
+      "Total Backward Packets": 1.0,
+      "Total Length of Fwd Packets": 0.0,
+      "Total Length of Bwd Packets": 6.0,
+      "Fwd Packet Length Mean": 0.0,
+      "Bwd Packet Length Mean": 6.0,
+      "Flow Bytes/s": 111111.111,
+      "Flow Packets/s": 37037.037,
+      "Flow IAT Mean": 54.0,
+      "Flow IAT Std": 0.0,
+      "Fwd IAT Mean": 0.0,
+      "Bwd IAT Mean": 0.0,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 1.0,
+      "ACK Flag Count": 0.0,
+      "Average Packet Size": 3.0,
+      "Init_Win_bytes_forward": 29200.0,
+      "Init_Win_bytes_backward": 0.0,
+      "Active Mean": 0.0,
+      "Idle Mean": 0.0
+    },
+    "Web Attack": {
+      "Destination Port": 80.0,
+      "Flow Duration": 7553738.0,
+      "Total Fwd Packets": 4.0,
+      "Total Backward Packets": 4.0,
+      "Total Length of Fwd Packets": 602.0,
+      "Total Length of Bwd Packets": 364.0,
+      "Fwd Packet Length Mean": 150.5,
+      "Bwd Packet Length Mean": 91.0,
+      "Flow Bytes/s": 127.884,
+      "Flow Packets/s": 1.059,
+      "Flow IAT Mean": 1079105.429,
+      "Flow IAT Std": 1972218.778,
+      "Fwd IAT Mean": 850631.0,
+      "Bwd IAT Mean": 2517880.333,
+      "FIN Flag Count": 0.0,
+      "SYN Flag Count": 0.0,
+      "RST Flag Count": 0.0,
+      "PSH Flag Count": 1.0,
+      "ACK Flag Count": 0.0,
+      "Average Packet Size": 120.75,
+      "Init_Win_bytes_forward": 29200.0,
+      "Init_Win_bytes_backward": 236.0,
+      "Active Mean": 0.0,
+      "Idle Mean": 0.0
+    }
+  }
+}

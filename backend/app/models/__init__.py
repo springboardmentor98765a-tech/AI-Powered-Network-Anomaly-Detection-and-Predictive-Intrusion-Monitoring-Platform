@@ -4,6 +4,7 @@ from app.models.token_blocklist import TokenBlocklist
 from app.models.audit import AuditLog, AuditAction, AuditStatus
 from app.models.traffic import CaptureSession, PacketRecord
 from app.models.anomaly import SuspiciousActivity, NetworkBehaviorMetric, RecognizedPattern, AnomalyClassification
+from app.models.prediction import PredictedThreat, IntrusionForecast, PredictionInferenceRun
 
 __all__ = [
     "User",
@@ -19,4 +20,7 @@ __all__ = [
     "NetworkBehaviorMetric",
     "RecognizedPattern",
     "AnomalyClassification",
+    "PredictedThreat",
+    "IntrusionForecast",
+    "PredictionInferenceRun",
 ]

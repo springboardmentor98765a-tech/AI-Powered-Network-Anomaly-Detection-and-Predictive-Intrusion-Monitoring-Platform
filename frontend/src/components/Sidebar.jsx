@@ -5,6 +5,7 @@ import {
   Activity,
   Radar,
   ShieldAlert,
+  BrainCircuit,
   BarChart3,
   FileText,
   Sliders,
@@ -35,6 +36,12 @@ export default function Sidebar({ currentPage, onNavigate }) {
       id: 'anomaly',
       label: 'Anomaly Detection',
       icon: Radar,
+      roles: ['Administrator', 'Team Lead / Supervisor', 'Security Analyst'],
+    },
+    {
+      id: 'prediction',
+      label: 'Intrusion Prediction',
+      icon: BrainCircuit,
       roles: ['Administrator', 'Team Lead / Supervisor', 'Security Analyst'],
     },
     {

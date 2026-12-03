@@ -7,6 +7,7 @@ from app.models.token_blocklist import TokenBlocklist
 from app.models.audit import AuditLog, AuditAction, AuditStatus
 from app.models.traffic import CaptureSession, PacketRecord
 from app.models.anomaly import SuspiciousActivity, NetworkBehaviorMetric, RecognizedPattern, AnomalyClassification
+from app.models.prediction import PredictedThreat, IntrusionForecast, PredictionInferenceRun
 
 def init_db():
     # Create all database tables
@@ -109,9 +110,13 @@ def init_db():
         else:
             print("[INFO] Database already initialized.")
 
-        # Ensure Module 3 Anomaly Detection initial data
+        # Seed baseline anomaly detection records
         from app.api.anomaly import ensure_initial_anomalies
         ensure_initial_anomalies(db)
+
+        # Seed baseline intrusion prediction records
+        from app.api.prediction import ensure_initial_predictions
+        ensure_initial_predictions(db)
     finally:
         db.close()
 

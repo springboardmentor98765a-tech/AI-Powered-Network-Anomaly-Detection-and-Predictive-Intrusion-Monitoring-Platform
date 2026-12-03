@@ -6,6 +6,15 @@ Network Anomaly Detection & Predictive Intrusion Monitoring Platform.
 
 ## Work Progress Log
 
+### 2026-12-01 — Module 4: Intrusion Prediction Module
+- **CICIDS2017 Dataset Preprocessing & ML Pipeline (`app/ml/preprocess_and_train.py`)**:
+  - Streamed and cleaned **2,830,743 raw flow records** across all 8 CICIDS2017 CSVs (`data/raw/cicids2017/MachineLearningCSV.zip`), removing Inf/NaN/negative duration rows (`2,982` dropped) and extracting **51,083 stratified normalized training flows** across 24 core network flow features using `RobustScaler` + 99.9th percentile outlier clipping.
+  - Trained and evaluated **XGBoost Classifier (99.71% accuracy)**, **Random Forest Classifier (99.50% accuracy)**, and a **Hybrid Ensemble (99.67% accuracy, 99.89% detection rate, 0.55% FPR)** persisted to `backend/app/ml/artifacts/`.
+- **Threat Prediction**: Displays near-future predicted cyber threats with prominent early-warning notice banners, pop-up notice modal, triggering behavioral indicators, preventive recommendations, and live Module 2 packet telemetry ML scanning (`POST /api/v1/prediction/analyze-telemetry`).
+- **Attack Probability Analysis**: Vector-level attack probabilities (`%` and `Low / Medium / High / Very High` tiers), CICIDS2017 attack port hotspots, feature importances, and an interactive **Live ML Flow Predictor** (`POST /api/v1/prediction/predict`).
+- **Risk Scoring**: Transparent 0–100 and 0–10 risk scores with explicit formula breakdown (`0.45 × Attack_Probability + 0.25 × (Confidence × Severity) + 0.20 × Behavioral_Index + 0.10 × Asset_Exposure`) and automatic **High-Risk Security Warning** (≥ 80/100) advising password rotation, data point audits, and access point verification.
+- **Intrusion Forecasting**: Historical-to-future intrusion volume timeline (`-6h` to `+6h`) and pattern recurrence analysis predicting whether observed patterns will repeat as cyber intrusions vs. non-repeating operational drift.
+
 ### 2026-11-24 — Module 3: Anomaly Detection Module
 - **Network Behavior Analysis (Tabular Format with Technical Terms)**: Quantitative statistical profiling table tracking Packet Inter-Arrival Time (IAT), SYN:ACK handshake asymmetry, Shannon byte entropy, flow jitter, TCP out-of-order ratios, DNS NXDomain ratios, and TLS handshake latency against baseline means and standard deviations with Z-scores and technical diagnoses.
 - **Suspicious Activity Detection & Analyst Escalation Workflow**:
@@ -65,6 +74,7 @@ cd backend
 python test_module1.py    # Module 1 (19 tests)
 python test_module2.py    # Module 2 (10 tests)
 python test_module3.py    # Module 3 (10 tests)
+python test_module4.py    # Module 4 (9 tests)
 ```
 
 ---

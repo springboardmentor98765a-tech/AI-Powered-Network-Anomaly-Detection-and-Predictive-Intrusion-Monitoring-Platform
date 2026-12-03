@@ -249,4 +249,42 @@ export const api = {
     ).toString();
     return request(`/anomaly/classifications${query ? `?${query}` : ''}`);
   },
+
+  // Intrusion Prediction
+  getPredictionOverview: () => request('/prediction/overview'),
+
+  getPredictedThreats: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/prediction/threats${query ? `?${query}` : ''}`);
+  },
+
+  updatePredictedThreatStatus: (threatId, status) =>
+    request(`/prediction/threats/${threatId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  getProbabilityAnalysis: () => request('/prediction/probability-analysis'),
+
+  runMlFlowPrediction: (payload) =>
+    request('/prediction/predict', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  analyzeLiveTelemetry: () =>
+    request('/prediction/analyze-telemetry', {
+      method: 'POST',
+    }),
+
+  getRiskScoring: () => request('/prediction/risk-scoring'),
+
+  getIntrusionForecasting: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/prediction/forecasting${query ? `?${query}` : ''}`);
+  },
 };
