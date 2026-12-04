@@ -1,5 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
+  AlertTriangle,
+  Cpu,
   FileText,
   FolderKanban,
   LayoutDashboard,
@@ -29,7 +31,8 @@ export default function Sidebar() {
     { link: "/monitoring", label: "Network Stream", icon: <Radio size={19} /> },
     { link: "/threats", label: "Threat Analytics", icon: <ShieldAlert size={19} /> },
     { link: "/teams", label: "Team Management", icon: <FolderKanban size={19} /> },
-    { link: "/anomaly-detection", label: "Anomaly Detection", icon: <FolderKanban size={19} /> },
+    { link: "/anomaly-detection", label: "Anomaly Detection", icon: <Cpu size={19} /> },
+    { link: "/intrusion-monitoring", label: "Intrusion Monitoring", icon: <AlertTriangle size={19} /> },
     {
       link: "/users",
       label: "User Administration",

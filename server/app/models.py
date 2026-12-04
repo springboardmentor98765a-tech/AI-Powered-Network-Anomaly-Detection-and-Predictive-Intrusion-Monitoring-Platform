@@ -123,3 +123,20 @@ class SuspiciousReport(Base):
     lead_resolution_note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+class IntrusionForecast(Base):
+    __tablename__ = "intrusion_forecasts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    source_ip = Column(String(64), nullable=False, index=True)
+    target_ip = Column(String(64), nullable=False)
+    target_port = Column(Integer, default=0)
+    protocol = Column(String(24), default="TCP")
+    attack_vector = Column(String(128), nullable=False)
+    intrusion_probability = Column(Float, nullable=False)  # 0.0 - 100.0
+    predicted_window = Column(String(64), default="Next 15 Mins")
+    severity_tier = Column(String(32), nullable=False)  # CRITICAL_INTRUSION, ELEVATED_PROBE, WATCHLIST
+    recommended_action = Column(String(256), nullable=False)
+    mitigation_status = Column(String(32), default="OPEN")  # OPEN, MITIGATED, IGNORED
+    forecast_rationale = Column(Text, nullable=False)
+    predicted_at = Column(DateTime, default=datetime.utcnow)

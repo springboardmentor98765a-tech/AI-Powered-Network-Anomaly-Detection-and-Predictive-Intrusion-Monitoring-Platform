@@ -195,3 +195,42 @@ class AnomalyOverviewResponse(BaseModel):
     regular_patterns: list[RegularPatternItem]
     classifications: list[BehaviorRow]
     reports: list[SuspiciousReportResponse]
+
+class IntrusionForecastRow(BaseModel):
+    id: int
+    source_ip: str
+    target_ip: str
+    target_port: int
+    protocol: str
+    attack_vector: str
+    intrusion_probability: float
+    predicted_window: str
+    severity_tier: str
+    recommended_action: str
+    mitigation_status: str
+    forecast_rationale: str
+
+    class Config:
+        from_attributes = True
+
+
+class VectorBaselineItem(BaseModel):
+    vector_key: str
+    attack_vector: str
+    protocol: str
+    common_port: int
+    observed_flows: int
+    avg_probability: float
+    trend_label: str
+
+
+class IntrusionOverviewResponse(BaseModel):
+    forecasts: list[IntrusionForecastRow]
+    escalations: list[IntrusionForecastRow]
+    vector_baselines: list[VectorBaselineItem]
+    mitigations: list[IntrusionForecastRow]
+
+
+class IntrusionMitigationAction(BaseModel):
+    decision: str  # MITIGATE or IGNORE
+    note: str | None = None
