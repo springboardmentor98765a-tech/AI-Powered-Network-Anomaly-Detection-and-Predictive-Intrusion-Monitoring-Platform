@@ -92,8 +92,25 @@ Implemented an integrated anomaly detection dashboard for network traffic monito
 
 The dashboard integrates network monitoring, traffic visualization, suspicious activity reporting, and risk classification within the existing NetShield AI platform.
 
+## Module 4 – Intrusion Prediction & Risk Intelligence
+
+**Status:** Completed 
+
+- Implemented ML-based attack probability prediction using SGD Logistic Regression.
+- Added composite risk scoring (0–100) with four risk levels.
+- Implemented recurrence-based intrusion forecasting.
+- Integrated backend APIs and React dashboard.
+- Evaluated model with CIC-IDS2017 dataset.
+
+**Model Performance:**
+- Accuracy: 92.29%
+- Precision: 69.76%
+- Recall: 96.07%
+- F1 Score: 80.83%
+- ROC-AUC: 97.34%
+
+**Progress:** Modules 1–4 completed.
 
 
-**Last Updated:** 28 November 2026
 
 **Developer:** Deepthika
