@@ -1,65 +1,43 @@
+from functools import lru_cache
 
-import csv
-import io
-from collections import Counter
-from pathlib import Path
-from datetime import datetime
+import pandas as pd
 
-DATASET_PATH = Path(__file__).resolve().parent.parent / "data" / "cic.csv"
+from .dataset_store import load_dataset, filter_dataset
 
 
+# ==========================================
+# NETWORK MONITORING SUMMARY
+# ==========================================
+
+@lru_cache(maxsize=1)
 def get_monitoring_summary():
-    total_flows = 0
-    normal_flows = 0
-    attack_counts = Counter()
-    protocol_counts = Counter()
 
-    earliest_timestamp = None
-    latest_timestamp = None
+    df = load_dataset()
 
-    with DATASET_PATH.open(
-        "r",
-        encoding="utf-8-sig",
-        newline=""
-    ) as file:
+    total_flows = len(df)
 
-        reader = csv.DictReader(file)
+    normal_flows = int(
+        (df["Traffic Type"] == "Normal").sum()
+    )
 
-        for row in reader:
-            total_flows += 1
+    attack_flows = int(
+        (df["Traffic Type"] == "Attack").sum()
+    )
 
-            label = row.get("Label", "").strip()
-            protocol = row.get("Protocol", "Unknown").strip()
-            timestamp = row.get("Timestamp", "").strip()
+    unknown_flows = int(
+        (df["Traffic Type"] == "Unknown").sum()
+    )
 
-            if label.lower() in ("benign", "normal"):
-                normal_flows += 1
-            else:
-                attack_counts[label or "Unknown"] += 1
+    attacks = df[
+        df["Traffic Type"] == "Attack"
+    ]
 
-            protocol_counts[protocol or "Unknown"] += 1
+    attack_counts = attacks["Label"].value_counts()
 
-            if timestamp:
-                try:
-                    parsed_time = datetime.strptime(
-                        timestamp,
-                        "%d/%m/%Y %H:%M:%S"
-                    )
+    protocol_counts = df["Protocol"].value_counts()
 
-                    if (
-                        earliest_timestamp is None
-                        or parsed_time < earliest_timestamp
-                    ):
-                        earliest_timestamp = parsed_time
-
-                    if (
-                        latest_timestamp is None
-                        or parsed_time > latest_timestamp
-                    ):
-                        latest_timestamp = parsed_time
-
-                except ValueError:
-                    pass
+    earliest_timestamp = df["Timestamp"].min()
+    latest_timestamp = df["Timestamp"].max()
 
     return {
         "source": "CIC-IDS2018",
@@ -67,30 +45,44 @@ def get_monitoring_summary():
 
         "total_flows": total_flows,
         "normal_flows": normal_flows,
-        "attack_flows": total_flows - normal_flows,
+        "attack_flows": attack_flows,
+        "unknown_flows": unknown_flows,
 
         "attack_distribution": [
-            {"name": name, "value": count}
+            {
+                "name": str(name),
+                "value": int(count)
+            }
             for name, count in attack_counts.items()
         ],
 
         "protocol_distribution": [
-            {"protocol": protocol, "count": count}
+            {
+                "protocol": str(protocol),
+                "count": int(count)
+            }
             for protocol, count in protocol_counts.items()
         ],
 
         "dataset_start": (
             earliest_timestamp.isoformat()
-            if earliest_timestamp else None
+            if pd.notna(earliest_timestamp)
+            else None
         ),
 
         "dataset_end": (
             latest_timestamp.isoformat()
-            if latest_timestamp else None
+            if pd.notna(latest_timestamp)
+            else None
         )
     }
 
 
+# ==========================================
+# NETWORK TRAFFIC RECORDS
+# ==========================================
+
+@lru_cache(maxsize=128)
 def get_monitoring_flows(
     page=1,
     page_size=25,
@@ -98,166 +90,160 @@ def get_monitoring_flows(
     label=None,
     traffic_type=None
 ):
-    matching_records = []
-    total_matches = 0
 
-    with DATASET_PATH.open(
-        "r",
-        encoding="utf-8-sig",
-        newline=""
-    ) as file:
+    df = filter_dataset(
+        protocol=protocol,
+        label=label,
+        traffic_type=traffic_type
+    )
 
-        reader = csv.DictReader(file)
+    total_records = len(df)
 
-        for row in reader:
-            row_protocol = row.get("Protocol", "").strip()
-            row_label = row.get("Label", "").strip()
+    start_index = (page - 1) * page_size
+    end_index = start_index + page_size
 
-            if protocol and row_protocol != protocol:
-                continue
+    page_data = df.iloc[start_index:end_index]
 
-            if label and row_label.lower() != label.lower():
-                continue
+    records = []
 
-            if traffic_type == "normal":
-                if row_label.lower() not in ("benign", "normal"):
-                    continue
+    for _, row in page_data.iterrows():
 
-            if traffic_type == "attack":
-                if row_label.lower() in ("benign", "normal"):
-                    continue
+        records.append({
 
-            total_matches += 1
+            "flow_id": int(row["Flow ID"]),
 
-            start_index = (page - 1) * page_size
-            end_index = start_index + page_size
+            "timestamp": str(
+                row["Timestamp Raw"]
+            ),
 
-            if start_index <= total_matches - 1 < end_index:
-                matching_records.append({
-                    "timestamp": row.get("Timestamp"),
-                    "protocol": row_protocol,
-                    "flow_duration": row.get("Flow Duration"),
-                    "label": row_label,
-                    "traffic_type": (
-                        "Normal"
-                        if row_label.lower() in ("benign", "normal")
-                        else "Attack"
-                    )
-                })
+            "protocol": str(
+                row["Protocol"]
+            ),
+
+            "flow_duration": (
+                str(row["Flow Duration"])
+                if pd.notna(row["Flow Duration"])
+                else None
+            ),
+
+            "label": str(
+                row["Label"]
+            ),
+
+            "traffic_type": str(
+                row["Traffic Type"]
+            )
+        })
 
     return {
         "page": page,
         "page_size": page_size,
-        "total_records": total_matches,
+        "total_records": total_records,
+
         "total_pages": (
-            (total_matches + page_size - 1) // page_size
-        ),
-        "records": matching_records
+            total_records + page_size - 1
+        ) // page_size,
+
+        "records": records
     }
 
 
+# ==========================================
+# NETWORK TRAFFIC TIMELINE
+# ==========================================
+
+@lru_cache(maxsize=2)
 def get_monitoring_timeline(interval="hour"):
-    timeline = {}
 
-    with DATASET_PATH.open(
-        "r",
-        encoding="utf-8-sig",
-        newline=""
-    ) as file:
+    df = load_dataset()
 
-        reader = csv.DictReader(file)
+    valid_data = df.loc[
+        df["Timestamp"].notna(),
+        ["Timestamp", "Traffic Type"]
+    ].copy()
 
-        for row in reader:
-            timestamp = row.get("Timestamp", "").strip()
-            label = row.get("Label", "").strip().lower()
+    frequency = "D" if interval == "day" else "h"
 
-            if not timestamp:
-                continue
+    valid_data["Time Bucket"] = (
+        valid_data["Timestamp"].dt.floor(frequency)
+    )
 
-            try:
-                parsed_time = datetime.strptime(
-                    timestamp,
-                    "%d/%m/%Y %H:%M:%S"
-                )
-            except ValueError:
-                continue
+    grouped = (
+        valid_data.groupby(
+            ["Time Bucket", "Traffic Type"]
+        )
+        .size()
+        .unstack(fill_value=0)
+        .sort_index()
+    )
 
-            if interval == "day":
-                time_key = parsed_time.strftime("%Y-%m-%d")
-            else:
-                time_key = parsed_time.strftime("%Y-%m-%d %H:00")
+    timeline = []
 
-            if time_key not in timeline:
-                timeline[time_key] = {
-                    "time": time_key,
-                    "normal": 0,
-                    "attack": 0
-                }
+    for timestamp, row in grouped.iterrows():
 
-            if label in ("benign", "normal"):
-                timeline[time_key]["normal"] += 1
-            else:
-                timeline[time_key]["attack"] += 1
+        time_format = (
+            "%Y-%m-%d"
+            if interval == "day"
+            else "%Y-%m-%d %H:00"
+        )
+
+        timeline.append({
+
+            "time": timestamp.strftime(time_format),
+
+            "normal": int(
+                row.get("Normal", 0)
+            ),
+
+            "attack": int(
+                row.get("Attack", 0)
+            ),
+
+            "unknown": int(
+                row.get("Unknown", 0)
+            )
+        })
 
     return {
         "source": "CIC-IDS2018",
         "interval": interval,
-        "data": [
-            timeline[key]
-            for key in sorted(timeline.keys())
-        ]
+        "data": timeline
     }
 
+
+# ==========================================
+# EXPORT NETWORK TRAFFIC
+# ==========================================
 
 def generate_monitoring_csv(
     protocol=None,
     label=None,
     traffic_type=None
 ):
-    output = io.StringIO()
 
-    writer = csv.writer(output)
+    df = filter_dataset(
+        protocol=protocol,
+        label=label,
+        traffic_type=traffic_type
+    )
 
-    writer.writerow([
-        "Timestamp",
+    export_data = df[[
+        "Timestamp Raw",
         "Protocol",
-        "Flow Duration (microseconds)",
+        "Flow Duration",
         "Label",
         "Traffic Type"
-    ])
+    ]].copy()
 
-    with DATASET_PATH.open(
-        "r",
-        encoding="utf-8-sig",
-        newline=""
-    ) as file:
+    export_data = export_data.rename(
+        columns={
+            "Timestamp Raw": "Timestamp",
+            "Flow Duration": (
+                "Flow Duration (microseconds)"
+            )
+        }
+    )
 
-        reader = csv.DictReader(file)
-
-        for row in reader:
-            row_protocol = row.get("Protocol", "").strip()
-            row_label = row.get("Label", "").strip()
-
-            if protocol and row_protocol != protocol:
-                continue
-
-            if label and row_label.lower() != label.lower():
-                continue
-
-            is_normal = row_label.lower() in ("benign", "normal")
-
-            if traffic_type == "normal" and not is_normal:
-                continue
-
-            if traffic_type == "attack" and is_normal:
-                continue
-
-            writer.writerow([
-                row.get("Timestamp", ""),
-                row_protocol,
-                row.get("Flow Duration", ""),
-                row_label,
-                "Normal" if is_normal else "Attack"
-            ])
-
-    return output.getvalue()
+    return export_data.to_csv(
+        index=False
+    )

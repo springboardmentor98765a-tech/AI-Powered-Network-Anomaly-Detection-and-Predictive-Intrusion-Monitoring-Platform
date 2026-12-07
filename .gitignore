@@ -6,8 +6,6 @@
 # Python
 .venv/
 venv/
-__pycache__/
-*.pyc
 
 # Node.js
 node_modules/
@@ -35,3 +33,17 @@ backend/data/*.csv
 .vscode/
 .DS_Store
 Thumbs.db
+
+# NetShield AI generated datasets
+backend/data/processed/
+
+# Generated machine learning models
+backend/ml_models/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Generated machine learning artifacts
+backend/ml_artifacts/
+*.joblib

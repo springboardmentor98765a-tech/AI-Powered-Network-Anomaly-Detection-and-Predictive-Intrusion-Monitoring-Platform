@@ -1,27 +1,127 @@
+from datetime import datetime, timezone
+from .analysis import get_analysis_summary
+
+from .models import IncidentStatus, AlertSeverity
+
+from .schemas import (
+    MLPredictionRequest,
+    MLPredictionResponse
+)
+
+from .ml.ml_api import (
+    get_ml_status,
+    get_ml_metrics,
+    get_ml_features,
+    execute_ml_prediction
+)
+
+from .schemas import (
+    IncidentCreateRequest,
+    IncidentStatusUpdateRequest,
+    IncidentAssignmentRequest,
+    IncidentAlertLinkRequest,
+    IncidentNoteRequest,
+    SecurityIncidentResponse,
+    IncidentAlertResponse,
+    IncidentHistoryResponse
+)
+
+from .incident_management import (
+    get_incident_summary,
+    get_incidents,
+    get_incident,
+    create_incident,
+    update_incident_status,
+    assign_incident,
+    link_incident_alert,
+    add_incident_note,
+    get_incident_alerts,
+    get_incident_history,
+    get_incident_investigators
+)
+
 from .monitoring import (
     get_monitoring_summary,
     get_monitoring_flows,
     get_monitoring_timeline,
     generate_monitoring_csv
+    
 )
+
+from .alerts import (
+    get_alert_summary,
+    get_alert_records,
+    export_alert_records
+)
+
 from fastapi.responses import StreamingResponse
 from contextlib import asynccontextmanager
-from urllib.parse import urlencode
 from fastapi import FastAPI, Depends, HTTPException, Response, Request, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from authlib.integrations.starlette_client import OAuth
 from starlette.middleware.sessions import SessionMiddleware
 
 from .config import settings
 from .database import Base, engine, get_db
-from .models import User, Role
-from .schemas import RegisterRequest, LoginRequest, UserResponse
+from .models import User, Role, ApprovalStatus
+from .schemas import (
+    RegisterRequest,
+    LoginRequest,
+    UserResponse,
+    AccountApprovalResponse,
+    AccountApprovalRequest,
+    ManagedUserResponse,
+    UserRoleUpdateRequest,
+    UserStatusUpdateRequest
+)
+
+from .user_management import (
+    get_user_summary,
+    get_managed_users,
+    get_managed_user,
+    update_user_role,
+    update_user_status
+)
+
 from .security import hash_password, verify_password, create_access_token, decode_access_token
 
-    
+# ==========================================
+# OPERATIONAL ALERT MANAGEMENT IMPORTS
+# ==========================================
+
+from .models import (
+    AlertSource,
+    AlertSeverity,
+    AlertStatus
+)
+
+from .schemas import (
+    AlertImportRequest,
+    AlertStatusUpdateRequest,
+    AlertAssignmentRequest,
+    AlertSeverityUpdateRequest,
+    AlertNoteRequest,
+    SecurityAlertResponse,
+    AlertHistoryResponse
+)
+
+from .alert_management import (
+    import_historical_alert,
+    get_managed_alert_summary,
+    get_managed_alerts,
+    get_managed_alert,
+    update_alert_status,
+    assign_alert,
+    update_alert_severity,
+    add_alert_note,
+    get_alert_history,
+    get_available_analysts,
+    require_supervisor
+)
+   
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -70,8 +170,52 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     except Exception:
         raise HTTPException(status_code=401, detail="Session is invalid or expired.")
     user = db.get(User, user_id)
-    if not user or not user.is_active:
-        raise HTTPException(status_code=401, detail="Account is unavailable.")
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Account is unavailable."
+        )
+
+    if user.approval_status != ApprovalStatus.APPROVED:
+        raise HTTPException(
+            status_code=403,
+            detail="Account approval is required."
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="Account is inactive."
+        )
+
+    return user
+
+def require_administrator(
+    user: User = Depends(current_user)
+) -> User:
+
+    if user.role != Role.ADMINISTRATOR:
+
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator access is required."
+        )
+
+    return user
+
+def require_account_viewer(
+    user: User = Depends(current_user)
+) -> User:
+
+    if user.role not in (
+        Role.ADMINISTRATOR,
+        Role.ENTERPRISE
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have permission to view account approvals."
+        )
+
     return user
 
 @app.get("/health")
@@ -93,8 +237,9 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         password_hash=hash_password(data.password),
         role=data.role,
         organization_name=data.organization_name,
-        is_active=True,
+        is_active=False,
         is_verified=False,
+        approval_status=ApprovalStatus.PENDING,
     )
     db.add(user)
     db.commit()
@@ -102,15 +247,61 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     return user
 
 @app.post("/auth/login")
-def login(data: LoginRequest, response: Response, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == data.email.lower()))
-    # Keep the error deliberately generic; never reveal which credential was wrong.
-    if not user or not user.password_hash or not verify_password(data.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password.")
-    if not user.is_active:
-        raise HTTPException(status_code=403, detail="This account is unavailable. Contact your administrator.")
+def login(
+    data: LoginRequest,
+    response: Response,
+    db: Session = Depends(get_db)
+):
+
+    user = db.scalar(
+        select(User).where(
+            User.email == data.email.lower()
+        )
+    )
+
+    if (
+        not user
+        or not user.password_hash
+        or not verify_password(
+            data.password,
+            user.password_hash
+        )
+    ):
+
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password."
+        )
+
+    if user.approval_status == ApprovalStatus.PENDING:
+
+        raise HTTPException(
+            status_code=403,
+            detail="Your account is awaiting administrator approval."
+        )
+
+    if user.approval_status == ApprovalStatus.REJECTED:
+
+        raise HTTPException(
+            status_code=403,
+            detail="Your account registration has been rejected."
+        )
+
+    if (
+        user.approval_status != ApprovalStatus.APPROVED
+        or not user.is_active
+    ):
+
+        raise HTTPException(
+            status_code=403,
+            detail="This account is unavailable. Contact your administrator."
+        )
+
     set_session_cookie(response, user)
-    return {"message": "Login successful."}
+
+    return {
+        "message": "Login successful."
+    }
 
 @app.get("/auth/me", response_model=UserResponse)
 def me(user: User = Depends(current_user)):
@@ -147,24 +338,48 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
                 email=email,
                 password_hash=None,
                 role=Role.SECURITY_ANALYST,
-                is_active=True,
+                is_active=False,
                 is_verified=True,
+                approval_status=ApprovalStatus.PENDING,
             )
             db.add(user)
             db.commit()
             db.refresh(user)
-        if not user.is_active:
-            raise HTTPException(status_code=403, detail="This account is unavailable.")
+        if user.approval_status == ApprovalStatus.PENDING:
+            raise HTTPException(
+                status_code=403,
+                detail="Your account is awaiting administrator approval."
+            )
+
+        if user.approval_status == ApprovalStatus.REJECTED:
+
+            raise HTTPException(
+                status_code=403,
+                detail="Your account registration has been rejected."
+            )
+
+        if (
+            user.approval_status != ApprovalStatus.APPROVED
+            or not user.is_active
+        ):
+
+            raise HTTPException(
+                status_code=403,
+                detail="This account is unavailable."
+            )
         response = RedirectResponse(settings.frontend_url)
         set_session_cookie(response, user)
         return response
+    
     except HTTPException:
         raise
     except Exception:
         raise HTTPException(status_code=401, detail="Google authentication could not be completed.")
 
 @app.get("/monitoring/summary")
-def monitoring_summary():
+def monitoring_summary(
+    user: User = Depends(current_user)
+):
     return get_monitoring_summary()
 
 @app.get("/monitoring/flows")
@@ -212,4 +427,876 @@ def monitoring_export(
                 'attachment; filename="netshield_traffic_report.csv"'
             )
         }
+    )
+@app.get("/alerts/summary", tags=["Alert Management"])
+def alert_summary(
+    user: User = Depends(current_user)
+):
+    return get_alert_summary()
+
+
+@app.get("/alerts/records", tags=["Alert Management"])
+def alert_records(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+    protocol: str | None = None,
+    label: str | None = None,
+    user: User = Depends(current_user)
+):
+    return get_alert_records(
+        page=page,
+        page_size=page_size,
+        protocol=protocol,
+        label=label
+    )
+
+
+@app.get("/alerts/export", tags=["Alert Management"])
+def alert_export(
+    protocol: str | None = None,
+    label: str | None = None,
+    user: User = Depends(current_user)
+):
+    csv_content = export_alert_records(
+        protocol=protocol,
+        label=label
+    )
+
+    return StreamingResponse(
+        iter([csv_content]),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition":
+                'attachment; filename="netshield_alert_report.csv"'
+        }
+    )
+
+@app.get("/analysis/summary", tags=["AI Network Analysis"])
+def analysis_summary(
+    user: User = Depends(current_user)
+):
+    return get_analysis_summary()
+
+# ==========================================
+# ACCOUNT APPROVAL MANAGEMENT
+# ==========================================
+
+@app.get(
+    "/admin/accounts/summary",
+    tags=["Account Approvals"]
+)
+def account_summary(
+    viewer: User = Depends(require_account_viewer),
+    db: Session = Depends(get_db)
+):
+
+    total = db.scalar(
+        select(func.count(User.id))
+    ) or 0
+
+    pending = db.scalar(
+        select(func.count(User.id)).where(
+            User.approval_status == ApprovalStatus.PENDING
+        )
+    ) or 0
+
+    approved = db.scalar(
+        select(func.count(User.id)).where(
+            User.approval_status == ApprovalStatus.APPROVED
+        )
+    ) or 0
+
+    rejected = db.scalar(
+        select(func.count(User.id)).where(
+            User.approval_status == ApprovalStatus.REJECTED
+        )
+    ) or 0
+
+    return {
+        "total_accounts": total,
+        "pending_accounts": pending,
+        "approved_accounts": approved,
+        "rejected_accounts": rejected
+    }
+
+@app.get(
+    "/admin/accounts",
+    tags=["Account Approvals"]
+)
+def get_accounts(
+    status: ApprovalStatus | None = None,
+    role: Role | None = None,
+    search: str | None = Query(
+        default=None,
+        max_length=255
+    ),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+    viewer: User = Depends(require_account_viewer),
+    db: Session = Depends(get_db)
+):
+
+    filters = []
+
+    if status is not None:
+        filters.append(
+            User.approval_status == status
+        )
+
+    if role is not None:
+        filters.append(
+            User.role == role
+        )
+
+    if search and search.strip():
+
+        search_value = f"%{search.strip()}%"
+
+        filters.append(
+            or_(
+                User.full_name.ilike(search_value),
+                User.email.ilike(search_value)
+            )
+        )
+
+    total = db.scalar(
+        select(func.count(User.id)).where(*filters)
+    ) or 0
+
+    statement = (
+        select(User)
+        .where(*filters)
+        .order_by(User.created_at.desc(), User.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+
+    users = db.scalars(statement).all()
+
+    return {
+        "page": page,
+        "page_size": page_size,
+        "total_records": total,
+        "total_pages": (
+            total + page_size - 1
+        ) // page_size,
+        "records": [
+            AccountApprovalResponse.model_validate(user)
+            for user in users
+        ]
+    }
+
+@app.patch(
+    "/admin/accounts/{user_id}/approval",
+    response_model=AccountApprovalResponse,
+    tags=["Account Approvals"]
+)
+def review_account(
+    user_id: int,
+    data: AccountApprovalRequest,
+    administrator: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    if user_id == administrator.id:
+
+        raise HTTPException(
+            status_code=400,
+            detail="You cannot review your own account."
+        )
+
+    target_user = db.scalar(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update()
+    )
+
+    if not target_user:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Account not found."
+        )
+
+    if target_user.role == Role.ADMINISTRATOR:
+
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator accounts require an authorized setup process."
+        )
+
+    if target_user.approval_status != ApprovalStatus.PENDING:
+
+        raise HTTPException(
+            status_code=409,
+            detail="Only pending accounts can be reviewed."
+        )
+
+    if data.action == "APPROVE":
+
+        target_user.approval_status = ApprovalStatus.APPROVED
+        target_user.is_active = True
+        target_user.rejection_reason = None
+
+    elif data.action == "REJECT":
+
+        reason = (data.rejection_reason or "").strip()
+
+        if not reason:
+
+            raise HTTPException(
+                status_code=400,
+                detail="Rejection reason is required."
+            )
+
+        target_user.approval_status = ApprovalStatus.REJECTED
+        target_user.is_active = False
+        target_user.rejection_reason = reason
+
+    target_user.reviewed_by = administrator.id
+    target_user.reviewed_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(target_user)
+
+    return target_user
+
+
+# ==========================================
+# USER MANAGEMENT API ENDPOINTS
+# ==========================================
+
+
+@app.get(
+    "/admin/users/summary",
+    tags=["User Management"]
+)
+def user_management_summary(
+    administrator: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return get_user_summary(db)
+
+
+@app.get(
+    "/admin/users",
+    tags=["User Management"]
+)
+def user_management_list(
+    search: str | None = Query(
+        default=None,
+        max_length=255
+    ),
+    role: Role | None = None,
+    is_active: bool | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    administrator: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return get_managed_users(
+        db=db,
+        search=search,
+        role=role,
+        is_active=is_active,
+        page=page,
+        page_size=page_size
+    )
+
+
+@app.get(
+    "/admin/users/{user_id}",
+    response_model=ManagedUserResponse,
+    tags=["User Management"]
+)
+def user_management_details(
+    user_id: int,
+    administrator: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return get_managed_user(
+        db=db,
+        user_id=user_id
+    )
+
+
+@app.patch(
+    "/admin/users/{user_id}/role",
+    response_model=ManagedUserResponse,
+    tags=["User Management"]
+)
+def user_management_role(
+    user_id: int,
+    data: UserRoleUpdateRequest,
+    administrator: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return update_user_role(
+        db=db,
+        user_id=user_id,
+        new_role=data.role,
+        administrator_id=administrator.id
+    )
+
+
+@app.patch(
+    "/admin/users/{user_id}/status",
+    response_model=ManagedUserResponse,
+    tags=["User Management"]
+)
+def user_management_status(
+    user_id: int,
+    data: UserStatusUpdateRequest,
+    administrator: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return update_user_status(
+        db=db,
+        user_id=user_id,
+        is_active=data.is_active,
+        administrator_id=administrator.id
+    )
+
+# ==========================================
+# OPERATIONAL ALERT MANAGEMENT
+# ==========================================
+
+@app.get(
+    "/alerts/managed/summary",
+    tags=["Operational Alert Management"]
+)
+def managed_alert_summary_api(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_managed_alert_summary(db)
+
+
+@app.get(
+    "/alerts/managed",
+    tags=["Operational Alert Management"]
+)
+def managed_alert_list_api(
+    status: AlertStatus | None = None,
+    severity: AlertSeverity | None = None,
+    source: AlertSource | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_managed_alerts(
+        db=db,
+        status=status,
+        severity=severity,
+        source=source,
+        page=page,
+        page_size=page_size
+    )
+
+
+@app.get(
+    "/alerts/managed/analysts",
+    tags=["Operational Alert Management"]
+)
+def available_analysts_api(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    require_supervisor(user)
+    return get_available_analysts(db)
+
+
+@app.post(
+    "/alerts/import",
+    response_model=SecurityAlertResponse,
+    tags=["Operational Alert Management"]
+)
+def import_alert_api(
+    data: AlertImportRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return import_historical_alert(
+        db=db,
+        flow_id=data.flow_id,
+        user=user
+    )
+
+
+@app.get(
+    "/alerts/managed/{alert_id}",
+    response_model=SecurityAlertResponse,
+    tags=["Operational Alert Management"]
+)
+def managed_alert_details_api(
+    alert_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_managed_alert(db, alert_id)
+
+
+@app.patch(
+    "/alerts/managed/{alert_id}/status",
+    response_model=SecurityAlertResponse,
+    tags=["Operational Alert Management"]
+)
+def alert_status_api(
+    alert_id: int,
+    data: AlertStatusUpdateRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return update_alert_status(
+        db=db,
+        alert_id=alert_id,
+        new_status=data.status,
+        notes=data.notes,
+        user=user
+    )
+
+
+@app.patch(
+    "/alerts/managed/{alert_id}/assignment",
+    response_model=SecurityAlertResponse,
+    tags=["Operational Alert Management"]
+)
+def alert_assignment_api(
+    alert_id: int,
+    data: AlertAssignmentRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return assign_alert(
+        db=db,
+        alert_id=alert_id,
+        assigned_to=data.assigned_to,
+        user=user
+    )
+
+
+@app.patch(
+    "/alerts/managed/{alert_id}/severity",
+    response_model=SecurityAlertResponse,
+    tags=["Operational Alert Management"]
+)
+def alert_severity_api(
+    alert_id: int,
+    data: AlertSeverityUpdateRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return update_alert_severity(
+        db=db,
+        alert_id=alert_id,
+        severity=data.severity,
+        reason=data.reason,
+        user=user
+    )
+
+
+@app.post(
+    "/alerts/managed/{alert_id}/notes",
+    tags=["Operational Alert Management"]
+)
+def alert_note_api(
+    alert_id: int,
+    data: AlertNoteRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return add_alert_note(
+        db=db,
+        alert_id=alert_id,
+        notes=data.notes,
+        user=user
+    )
+
+
+@app.get(
+    "/alerts/managed/{alert_id}/history",
+    response_model=list[AlertHistoryResponse],
+    tags=["Operational Alert Management"]
+)
+def alert_history_api(
+    alert_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_alert_history(db, alert_id)
+
+
+# ==========================================
+# INCIDENT MANAGEMENT API ENDPOINTS
+# ==========================================
+
+@app.get(
+    "/incidents/summary",
+    tags=["Incident Management"]
+)
+def incident_summary_api(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_incident_summary(db, user)
+
+
+@app.get(
+    "/incidents/investigators",
+    tags=["Incident Management"]
+)
+def incident_investigators_api(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_incident_investigators(db, user)
+
+
+@app.get(
+    "/incidents",
+    tags=["Incident Management"]
+)
+def incident_list_api(
+    status: IncidentStatus | None = None,
+    severity: AlertSeverity | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_incidents(
+        db=db,
+        user=user,
+        status=status,
+        severity=severity,
+        page=page,
+        page_size=page_size
+    )
+
+
+@app.post(
+    "/incidents",
+    response_model=SecurityIncidentResponse,
+    status_code=201,
+    tags=["Incident Management"]
+)
+def incident_create_api(
+    data: IncidentCreateRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return create_incident(db, data, user)
+
+
+@app.get(
+    "/incidents/{incident_id}",
+    response_model=SecurityIncidentResponse,
+    tags=["Incident Management"]
+)
+def incident_details_api(
+    incident_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_incident(db, incident_id, user)
+
+
+@app.patch(
+    "/incidents/{incident_id}/status",
+    response_model=SecurityIncidentResponse,
+    tags=["Incident Management"]
+)
+def incident_status_api(
+    incident_id: int,
+    data: IncidentStatusUpdateRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return update_incident_status(
+        db=db,
+        incident_id=incident_id,
+        new_status=data.status,
+        notes=data.notes,
+        user=user
+    )
+
+
+@app.patch(
+    "/incidents/{incident_id}/assignment",
+    response_model=SecurityIncidentResponse,
+    tags=["Incident Management"]
+)
+def incident_assignment_api(
+    incident_id: int,
+    data: IncidentAssignmentRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return assign_incident(
+        db=db,
+        incident_id=incident_id,
+        assigned_to=data.assigned_to,
+        user=user
+    )
+
+
+@app.post(
+    "/incidents/{incident_id}/alerts",
+    response_model=IncidentAlertResponse,
+    status_code=201,
+    tags=["Incident Management"]
+)
+def incident_link_alert_api(
+    incident_id: int,
+    data: IncidentAlertLinkRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return link_incident_alert(
+        db=db,
+        incident_id=incident_id,
+        alert_id=data.alert_id,
+        user=user
+    )
+
+
+@app.get(
+    "/incidents/{incident_id}/alerts",
+    response_model=list[IncidentAlertResponse],
+    tags=["Incident Management"]
+)
+def incident_alerts_api(
+    incident_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_incident_alerts(
+        db, incident_id, user
+    )
+
+
+@app.post(
+    "/incidents/{incident_id}/notes",
+    tags=["Incident Management"]
+)
+def incident_note_api(
+    incident_id: int,
+    data: IncidentNoteRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return add_incident_note(
+        db=db,
+        incident_id=incident_id,
+        notes=data.notes,
+        user=user
+    )
+
+
+@app.get(
+    "/incidents/{incident_id}/history",
+    response_model=list[IncidentHistoryResponse],
+    tags=["Incident Management"]
+)
+def incident_history_api(
+    incident_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+    return get_incident_history(
+        db, incident_id, user
+    )
+
+
+# ==========================================
+# MACHINE LEARNING API ENDPOINTS
+# ==========================================
+
+
+@app.get(
+    "/ml/status",
+    tags=["AI Detection Engine"]
+)
+def ml_status_api(
+    user: User = Depends(current_user)
+):
+
+    return get_ml_status()
+
+
+@app.get(
+    "/ml/metrics",
+    tags=["AI Detection Engine"]
+)
+def ml_metrics_api(
+    user: User = Depends(current_user)
+):
+
+    try:
+
+        return get_ml_metrics()
+
+    except FileNotFoundError:
+
+        raise HTTPException(
+            status_code=503,
+            detail="Model evaluation metrics are unavailable."
+        )
+
+
+@app.get(
+    "/ml/features",
+    tags=["AI Detection Engine"]
+)
+def ml_features_api(
+    user: User = Depends(current_user)
+):
+
+    return get_ml_features()
+
+
+@app.post(
+    "/ml/predict",
+    response_model=MLPredictionResponse,
+    tags=["AI Detection Engine"]
+)
+def ml_prediction_api(
+    data: MLPredictionRequest,
+    user: User = Depends(current_user)
+):
+
+    if not get_ml_status()["engine_ready"]:
+
+        raise HTTPException(
+            status_code=503,
+            detail="AI detection engine is unavailable."
+        )
+
+    try:
+
+        return execute_ml_prediction(
+            features=data.features
+        )
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
+
+# ==========================================
+# AUTOMATED AI DETECTION AND INTRUSION FORECAST
+# ==========================================
+
+from fastapi import Query
+
+from .ml.historical_detection import (
+    run_historical_detection
+)
+
+from .ml.intrusion_forecast import (
+    generate_intrusion_forecast
+)
+
+from .ml.detection_reports import (
+    generate_detection_report
+)
+
+
+@app.get(
+    "/ml/historical-detection",
+    tags=["AI Historical Detection"]
+)
+def historical_detection_api(
+
+    limit: int = Query(
+        default=100,
+        ge=1,
+        le=500
+    ),
+
+    offset: int = Query(
+        default=0,
+        ge=0,
+        le=1048574
+    ),
+
+    user: User = Depends(current_user)
+
+):
+
+    return run_historical_detection(
+        limit=limit,
+        offset=offset
+    )
+
+
+@app.get(
+    "/ml/intrusion-forecast",
+    tags=["AI Historical Detection"]
+)
+def intrusion_forecast_api(
+
+    limit: int = Query(
+        default=100,
+        ge=20,
+        le=500
+    ),
+
+    offset: int = Query(
+        default=0,
+        ge=0,
+        le=1048574
+    ),
+
+    user: User = Depends(current_user)
+
+):
+
+    detection = run_historical_detection(
+        limit=limit,
+        offset=offset
+    )
+
+    return generate_intrusion_forecast(
+        detection["records"]
+    )
+
+
+@app.get(
+    "/ml/detection-report",
+    tags=["AI Historical Detection"]
+)
+def detection_report_api(
+
+    limit: int = Query(
+        default=100,
+        ge=1,
+        le=500
+    ),
+
+    offset: int = Query(
+        default=0,
+        ge=0,
+        le=1048574
+    ),
+
+    user: User = Depends(current_user)
+
+):
+
+    detection = run_historical_detection(
+        limit=limit,
+        offset=offset
+    )
+
+    return generate_detection_report(
+        detection["records"]
     )
