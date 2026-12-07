@@ -10,6 +10,7 @@ from app.api.routes.teams import router as teams_router
 from app.api.routes.team_members import router as team_members_router
 from app.api.routes.network import router as network_router
 from app.api.routes.anomaly import router as anomaly_router
+from app.api.routes.module4 import router as module4_router
 
 from app.core.dependencies import get_current_admin
 from app.models.user import User
@@ -32,6 +33,7 @@ app.include_router(teams_router)
 app.include_router(team_members_router)
 app.include_router(network_router)
 app.include_router(anomaly_router)
+app.include_router(module4_router)
 
 @app.get("/admin/test", tags=["Admin"])
 def admin_test(current_user: User = Depends(get_current_admin)):

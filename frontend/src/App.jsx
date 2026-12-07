@@ -103,6 +103,16 @@ function App() {
   const [reportBusy, setReportBusy] = useState("");
   const [reviewNotes, setReviewNotes] = useState({});
 
+  // MODULE 4 - prediction, probability, risk scoring and recurrence forecast.
+  const [module4Info, setModule4Info] = useState(null);
+  const [module4Forecast, setModule4Forecast] = useState(null);
+  const [module4Prediction, setModule4Prediction] = useState(null);
+  const [module4Risk, setModule4Risk] = useState(null);
+  const [module4FeaturesText, setModule4FeaturesText] = useState("");
+  const [module4AnomalyScore, setModule4AnomalyScore] = useState("0");
+  const [module4Error, setModule4Error] = useState("");
+  const [module4Busy, setModule4Busy] = useState(false);
+
   const [selectedTeam, setSelectedTeam] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
 
@@ -383,6 +393,74 @@ function App() {
       setSuspiciousError(error.message || "Suspicious activity service unavailable.");
     }
   }, [token, networkMinutes, isAdmin]);
+
+  // MODULE 4 - fetch the saved ML model information and current-session recurrence forecast.
+  const fetchModule4Data = useCallback(async () => {
+    if (!token || ![1, 2].includes(roleId)) return;
+    setModule4Error("");
+    try {
+      const headers = { Authorization: `Bearer ${token}` };
+      const [infoResponse, forecastResponse] = await Promise.all([
+        fetch(`${API}/module4/model-info`, { headers }),
+        fetch(`${API}/module4/forecast?minutes=${networkMinutes}`, { headers }),
+      ]);
+      const infoData = await infoResponse.json();
+      const forecastData = await forecastResponse.json();
+      if (!infoResponse.ok) throw new Error(infoData.detail || "Unable to load prediction model information.");
+      if (!forecastResponse.ok) throw new Error(forecastData.detail || "Unable to load intrusion forecast.");
+      setModule4Info(infoData);
+      setModule4Forecast(forecastData);
+    } catch (error) {
+      setModule4Error(error.message || "Module 4 service is unavailable.");
+    }
+  }, [token, roleId, networkMinutes]);
+
+  const runModule4Analysis = async (e) => {
+    e.preventDefault();
+    setModule4Error("");
+    setModule4Prediction(null);
+    setModule4Risk(null);
+    let features;
+    try {
+      features = JSON.parse(module4FeaturesText);
+      if (!features || Array.isArray(features) || typeof features !== "object") {
+        throw new Error("The input must be a JSON object containing one flow's 78 feature values.");
+      }
+    } catch (error) {
+      setModule4Error(error.message || "Enter valid JSON feature data.");
+      return;
+    }
+
+    setModule4Busy(true);
+    try {
+      const headers = { ...authHeaders, "Content-Type": "application/json" };
+      const [predictionResponse, riskResponse] = await Promise.all([
+        fetch(`${API}/module4/predict`, {
+          method: "POST", headers, body: JSON.stringify({ features }),
+        }),
+        fetch(`${API}/module4/risk`, {
+          method: "POST", headers,
+          body: JSON.stringify({ features, anomaly_score: Number(module4AnomalyScore) }),
+        }),
+      ]);
+      const predictionData = await predictionResponse.json();
+      const riskData = await riskResponse.json();
+      if (!predictionResponse.ok) throw new Error(predictionData.detail || "Threat prediction failed.");
+      if (!riskResponse.ok) throw new Error(riskData.detail || "Risk scoring failed.");
+      setModule4Prediction(predictionData);
+      setModule4Risk(riskData);
+    } catch (error) {
+      setModule4Error(error.message || "Module 4 analysis failed.");
+    } finally {
+      setModule4Busy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (token && [1, 2].includes(roleId) && activeSection === "module4") {
+      fetchModule4Data();
+    }
+  }, [token, roleId, activeSection, fetchModule4Data]);
 
   const saveIpBaseline = async () => {
     try {
@@ -1068,6 +1146,140 @@ function App() {
     );
   };
 
+  const renderModule4Dashboard = () => {
+    const metrics = module4Info?.metrics || module4Info?.evaluation_metrics || {};
+    const metricValue = (key) => {
+      const value = metrics[key];
+      return typeof value === "number" ? `${(value * 100).toFixed(2)}%` : (value ?? "—");
+    };
+    const probabilityValue = (value) => {
+      if (value === undefined || value === null) return "—";
+      const number = Number(value);
+      return `${(number <= 1 ? number * 100 : number).toFixed(2)}%`;
+    };
+    const riskScore = module4Risk?.risk_score ?? module4Risk?.score;
+    const riskLevel = module4Risk?.risk_level ?? module4Risk?.category ?? "Awaiting analysis";
+    const forecastPatterns = module4Forecast?.repeated_patterns || module4Forecast?.patterns || [];
+    const frequentSources = module4Forecast?.frequent_sources || module4Forecast?.top_sources || [];
+
+    return (
+      <section className="network-page module4-page">
+        <div className="network-heading">
+          <div>
+            <h2>Intrusion Prediction & Risk Intelligence</h2>
+            <p>Estimate attack likelihood, calculate risk and review repeated communication patterns.</p>
+          </div>
+          <div className="network-controls">
+            <label htmlFor="module4-window">Forecast window</label>
+            <select id="module4-window" value={networkMinutes} onChange={(e) => setNetworkMinutes(e.target.value)}>
+              <option value="15">Last 15 minutes</option>
+              <option value="30">Last 30 minutes</option>
+              <option value="60">Last 1 hour</option>
+              <option value="1440">Last 24 hours</option>
+            </select>
+            <button type="button" onClick={fetchModule4Data}>Refresh</button>
+          </div>
+        </div>
+
+        {module4Error && <div className="network-error"><strong>Module 4:</strong> {module4Error}</div>}
+
+        <div className="module4-model-banner">
+          <div>
+            <span className="eyebrow">MACHINE LEARNING ENGINE</span>
+            <h3>{module4Info?.model_name || "Attack Probability Model"}</h3>
+            <p>{module4Info?.dataset || "CIC-IDS2017"} · {module4Info?.feature_count ?? 78} flow features · Threshold {module4Info?.threshold ?? 0.5}</p>
+          </div>
+          <span className={`module4-status ${module4Info?.status === "loaded" || module4Info?.loaded ? "ready" : ""}`}>
+            {module4Info?.status || (module4Info?.loaded ? "MODEL LOADED" : "MODEL STATUS")}
+          </span>
+        </div>
+
+        <div className="network-stats-grid module4-metrics">
+          <div className="network-stat-card"><span>Test Accuracy</span><strong>{metricValue("accuracy")}</strong><small>Saved CIC-IDS2017 test evaluation</small></div>
+          <div className="network-stat-card"><span>Precision</span><strong>{metricValue("precision")}</strong><small>Attack prediction precision</small></div>
+          <div className="network-stat-card"><span>Recall</span><strong>{metricValue("recall")}</strong><small>Attack detection recall</small></div>
+          <div className="network-stat-card"><span>ROC-AUC</span><strong>{metricValue("roc_auc")}</strong><small>Saved test-set discrimination metric</small></div>
+        </div>
+
+        <div className="module4-two-column">
+          <section className="network-panel">
+            <div className="analytics-title">
+              <div><h3>1 · Threat Prediction & 2 · Attack Probability</h3><p className="network-muted">Submit one network-flow feature row to the trained ML model.</p></div>
+              <span className="chart-tag purple">SGD CLASSIFIER</span>
+            </div>
+            <form className="module4-input-form" onSubmit={runModule4Analysis}>
+              <label htmlFor="module4-features">Flow features (JSON object)</label>
+              <textarea id="module4-features" rows="8" value={module4FeaturesText}
+                onChange={(e) => setModule4FeaturesText(e.target.value)}
+                placeholder={'Paste a JSON object with all 78 CIC-IDS2017 feature names and numeric values. Example format: { "destination_port": 443, "flow_duration": 1200, ... }'}
+                required />
+              <p className="network-footnote">The API validates all 78 required feature names. Captured TShark packet metadata does not contain these 78 model features, so it is not silently substituted. Use a properly extracted flow-feature row.</p>
+              <label htmlFor="module4-anomaly-score">Module 3 anomaly score (0–100)</label>
+              <input id="module4-anomaly-score" type="number" min="0" max="100" step="1"
+                value={module4AnomalyScore} onChange={(e) => setModule4AnomalyScore(e.target.value)} required />
+              <button type="submit" disabled={module4Busy || !module4FeaturesText.trim()}>
+                {module4Busy ? "Analyzing flow..." : "Run Prediction & Risk Analysis"}
+              </button>
+            </form>
+          </section>
+
+          <section className="network-panel module4-results-panel">
+            <div className="analytics-title"><div><h3>Prediction Result</h3><p className="network-muted">Model output for the submitted flow</p></div></div>
+            {module4Prediction ? (
+              <>
+                <div className={`module4-verdict ${String(module4Prediction.prediction || module4Prediction.label || "").toUpperCase() === "ATTACK" ? "attack" : "benign"}`}>
+                  <span>Predicted class</span>
+                  <strong>{module4Prediction.prediction || module4Prediction.label || "Result available"}</strong>
+                </div>
+                <div className="module4-probability-row"><span>Attack probability</span><strong>{probabilityValue(module4Prediction.attack_probability ?? module4Prediction.attack_probability_percent)}</strong></div>
+                <div className="module4-probability-row"><span>Benign probability</span><strong>{probabilityValue(module4Prediction.benign_probability ?? module4Prediction.benign_probability_percent)}</strong></div>
+                {module4Prediction.note && <p className="network-footnote">{module4Prediction.note}</p>}
+              </>
+            ) : <p className="module4-placeholder">No prediction yet. Submit a valid 78-feature flow record to view the model output.</p>}
+
+            <div className="module4-risk-result">
+              <span>3 · Composite risk score</span>
+              <strong>{riskScore === undefined ? "—" : `${Number(riskScore).toFixed(1)}/100`}</strong>
+              <span className={`risk-badge ${String(riskLevel).toLowerCase().includes("critical") ? "risk-critical" : String(riskLevel).toLowerCase().includes("high") ? "risk-high" : String(riskLevel).toLowerCase().includes("moderate") ? "risk-medium" : "risk-low"}`}>{riskLevel}</span>
+              {module4Risk?.advisory && <p>{module4Risk.advisory}</p>}
+              {module4Risk?.recommendation && <p>{module4Risk.recommendation}</p>}
+            </div>
+          </section>
+        </div>
+
+        <section className="network-panel">
+          <div className="analytics-title"><div><h3>4 · Intrusion Forecasting</h3><p className="network-muted">Recurrence estimates from repeated packet communication patterns in the current capture buffer.</p></div><span className="chart-tag amber">SESSION HISTORY</span></div>
+          <div className="module4-forecast-summary">
+            <div><span>Recurrence score</span><strong>{module4Forecast?.recurrence_score ?? "—"}{module4Forecast?.recurrence_score !== undefined ? "/100" : ""}</strong></div>
+            <div><span>Recurrence level</span><strong>{module4Forecast?.recurrence_level || module4Forecast?.level || "Awaiting observations"}</strong></div>
+            <div><span>Observation window</span><strong>{module4Forecast?.minutes ?? module4Forecast?.window_minutes ?? networkMinutes} min</strong></div>
+          </div>
+          <div className="table-container">
+            <table><thead><tr><th>Source</th><th>Destination</th><th>Destination Port</th><th>Protocol</th><th>Occurrences</th><th>Pattern</th></tr></thead>
+              <tbody>
+                {forecastPatterns.map((pattern, index) => <tr key={`${pattern.source_ip || pattern.source || "src"}-${pattern.destination_ip || pattern.destination || "dst"}-${index}`}>
+                  <td>{pattern.source_ip || pattern.source || "—"}</td><td>{pattern.destination_ip || pattern.destination || "—"}</td>
+                  <td>{pattern.destination_port ?? pattern.port ?? "—"}</td><td>{pattern.protocol || "—"}</td>
+                  <td>{pattern.count ?? pattern.occurrences ?? pattern.repetitions ?? "—"}</td><td>{pattern.signature || pattern.description || "Repeated communication"}</td>
+                </tr>)}
+                {!forecastPatterns.length && <tr><td colSpan="6">No repeated patterns are available in this capture window yet.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          {frequentSources.length > 0 && <div className="top-source-strip"><h4>Frequently observed sources</h4>{frequentSources.slice(0, 6).map((source, index) => <span className="talker-chip" key={source.ip || source.source_ip || index}>{source.ip || source.source_ip || source.source || "Unknown"} <strong>{source.count ?? source.packets ?? source.occurrences ?? "—"}</strong></span>)}</div>}
+          <p className="network-footnote">Forecasting identifies recurrence tendencies; it does not predict an exact attack time. The current implementation analyzes the in-memory capture buffer, which resets when the backend restarts. It is not a persistent historical forecasting store.</p>
+        </section>
+
+        <section className="network-panel module4-method-panel">
+          <h3>Risk scoring method</h3>
+          <p className="network-muted">The backend combines the ML attack probability, Module 3 anomaly score and recurrence score using an explicit weighted formula:</p>
+          <div className="module4-formula">Risk = (0.70 × Attack Probability) + (0.20 × Anomaly Score) + (0.10 × Recurrence Score)</div>
+          <p className="network-footnote">Risk bands: Low 0–24 · Moderate 25–49 · High 50–74 · Critical 75–100. These are engineering weights and thresholds, not a separately trained or calibrated risk model. The model's saved evaluation metrics are from its CIC-IDS2017 test set, not live production performance.</p>
+        </section>
+      </section>
+    );
+  };
+
   // ROLE-SPECIFIC DASHBOARDS FOR ANALYST AND VIEWER
   if (!isAdmin) {
     const hasValidRole = roleId === 2 || roleId === 3;
@@ -1084,15 +1296,17 @@ function App() {
             <div className="sidebar-label">WORKSPACE</div>
             <button className={`sidebar-link ${activeSection === "teams" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("teams")}><span className="nav-icon">▦</span><span>Team Directory</span></button>
             {analystCanAccessAnomaly && <button className={`sidebar-link ${activeSection === "anomaly" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("anomaly")}><span className="nav-icon">◈</span><span>Anomaly Detection</span><span className="sidebar-badge">Live</span></button>}
+            {analystCanAccessAnomaly && <button className={`sidebar-link ${activeSection === "module4" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("module4")}><span className="nav-icon">⌁</span><span>Intrusion Prediction</span><span className="sidebar-badge">ML</span></button>}
             <div className="sidebar-footer"><div className="sidebar-user-dot">{(roleName || "U").slice(0,1).toUpperCase()}</div><div><strong>{roleName}</strong><small>{roleName} access</small></div></div>
           </aside>
           <main className="dashboard-content sidebar-content">
             {!hasValidRole ? <section className="users-section"><h2>Session Update Required</h2><p>Your saved login session does not contain role information. Please log out and sign in again.</p><button onClick={handleLogout}>Log Out and Sign In Again</button></section> : (
               <>
-                <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{activeSection === "anomaly" ? "Anomaly Detection" : "Team Directory"}</h2><p>{activeSection === "anomaly" ? "Shared monitoring, suspicious observations, analyst reports and review status." : "Access your team membership and directory information."}</p></div><span className="role-tag role-analyst">{roleName}</span></div>
+                <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{activeSection === "anomaly" ? "Anomaly Detection" : activeSection === "module4" ? "Intrusion Prediction" : "Team Directory"}</h2><p>{activeSection === "anomaly" ? "Shared monitoring, suspicious observations, analyst reports and review status." : activeSection === "module4" ? "ML-based attack probability, risk scoring and recurrence forecasting." : "Access your team membership and directory information."}</p></div><span className="role-tag role-analyst">{roleName}</span></div>
                 {message && <p className="dashboard-message">{message}</p>}
                 {activeSection === "teams" && <section className="users-section"><h2>{roleId === 2 ? "My Assigned Teams" : "Team Directory"}</h2><p>{roleId === 2 ? "You can view only teams to which your account has been assigned." : "You have read-only access to team and membership information."}</p><label>Select Team</label><select className="team-selector" value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}><option value="">Choose a team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select>{selectedTeam && <div className="table-container"><table><thead><tr><th>User ID</th><th>Full Name</th><th>Email Address</th><th>Joined At</th></tr></thead><tbody>{members.map((member) => <tr key={member.id}><td>{member.user_id}</td><td>{member.user_full_name || `User #${member.user_id}`}</td><td>{member.user_email || "-"}</td><td>{member.joined_at ? new Date(member.joined_at).toLocaleString() : "-"}</td></tr>)}{members.length === 0 && <tr><td colSpan="4">No members found in this team.</td></tr>}</tbody></table></div>}{teams.length === 0 && <p>No teams are currently available to your account.</p>}</section>}
                 {activeSection === "anomaly" && analystCanAccessAnomaly && renderAnomalyDashboard()}
+                {activeSection === "module4" && analystCanAccessAnomaly && renderModule4Dashboard()}
               </>
             )}
           </main>
@@ -1133,10 +1347,11 @@ function App() {
           <div className="sidebar-label">MONITORING</div>
           <button className={`sidebar-link ${activeSection === "network" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("network")}><span className="nav-icon">⌁</span><span>Network Monitoring</span></button>
           <button className={`sidebar-link ${activeSection === "anomaly" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("anomaly")}><span className="nav-icon">◈</span><span>Anomaly Detection</span><span className="sidebar-badge">Live</span></button>
+          <button className={`sidebar-link ${activeSection === "module4" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("module4")}><span className="nav-icon">⌁</span><span>Intrusion Prediction</span><span className="sidebar-badge">ML</span></button>
           <div className="sidebar-footer"><div className="sidebar-user-dot">A</div><div><strong>Administrator</strong><small>Admin · Review authority</small></div></div>
         </aside>
         <main className="dashboard-content sidebar-content">
-          <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{({overview:"Overview",users:"User Management",teams:"Team Management",audit:"Audit Logs",network:"Network Monitoring",anomaly:"Anomaly Detection"})[activeSection] || "Dashboard"}</h2><p>Network Security Management Platform</p></div><span className="role-tag role-admin">ADMIN</span></div>
+          <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{({overview:"Overview",users:"User Management",teams:"Team Management",audit:"Audit Logs",network:"Network Monitoring",anomaly:"Anomaly Detection",module4:"Intrusion Prediction"})[activeSection] || "Dashboard"}</h2><p>Network Security Management Platform</p></div><span className="role-tag role-admin">ADMIN</span></div>
 
         {message && (
           <p className="dashboard-message">{message}</p>
@@ -1173,7 +1388,7 @@ function App() {
 
 
         {/* USER MANAGEMENT */}
-        {activeSection === "overview" && <div className="overview-shortcuts"><button onClick={() => setActiveSection("network")}>Open Live Monitoring →</button><button onClick={() => setActiveSection("anomaly")}>Review Anomalies →</button><button onClick={() => setActiveSection("users")}>Manage Users →</button></div>}
+        {activeSection === "overview" && <div className="overview-shortcuts"><button onClick={() => setActiveSection("network")}>Open Live Monitoring →</button><button onClick={() => setActiveSection("anomaly")}>Review Anomalies →</button><button onClick={() => setActiveSection("module4")}>Intrusion Prediction →</button><button onClick={() => setActiveSection("users")}>Manage Users →</button></div>}
 
         {activeSection === "users" && (
           <>
@@ -1816,6 +2031,7 @@ function App() {
         )}
 
         {activeSection === "anomaly" && renderAnomalyDashboard()}
+        {activeSection === "module4" && renderModule4Dashboard()}
         </main>
       </div>
     </div>

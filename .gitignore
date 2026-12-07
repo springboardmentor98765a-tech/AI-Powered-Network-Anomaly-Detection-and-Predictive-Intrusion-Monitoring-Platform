@@ -29,3 +29,13 @@ logs/
 .vscode/
 .idea/
 .DS_Store
+
+# Machine Learning model binaries
+*.joblib
+*.pkl
+
+# Dataset files and packet captures
+datasets/
+*.csv
+*.pcap
+*.pcapng
