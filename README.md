@@ -6,6 +6,12 @@ Network Anomaly Detection & Predictive Intrusion Monitoring Platform.
 
 ## Work Progress Log
 
+### 2026-12-09 — Module 5: Alert Management Module
+- **Real-Time Threat Alerts**: Generates prioritized threat alerts directly from Intrusion Prediction outputs (`POST /api/v1/alerts/generate-from-predictions`) or real-time triggers (`POST /api/v1/alerts`).
+- **Alert Prioritization**: Categorizes alerts (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) directly from the 0–100 risk score computed in Intrusion Prediction, with direct UI navigation back to Intrusion Prediction.
+- **Incident Management (Admin & Team Lead Only)**: Four-stage incident lifecycle (`OPEN`, `IN_PROGRESS`, `COMPLETED`, plus timestamped investigation notes) showing alert root cause, source/destination IP endpoints, and intended target asset, strictly protected via backend and frontend RBAC (`403 Forbidden` for Security Analysts).
+- **Security Notifications**: Encrypted database storage (`user_notification_preferences`) for user email and mobile numbers with selectable channels (`EMAIL`, `MOBILE`, `BOTH`, `NONE`), optional real SMTP delivery (`SMTP_HOST` in `.env`, or offline local inbox via `backend/local_smtp_inbox.py`), browser desktop push notifications, and persistent delivery tracking (`notification_dispatches`).
+
 ### 2026-12-01 — Module 4: Intrusion Prediction Module
 - **CICIDS2017 Dataset Preprocessing & ML Pipeline (`app/ml/preprocess_and_train.py`)**:
   - Streamed and cleaned **2,830,743 raw flow records** across all 8 CICIDS2017 CSVs (`data/raw/cicids2017/MachineLearningCSV.zip`), removing Inf/NaN/negative duration rows (`2,982` dropped) and extracting **51,083 stratified normalized training flows** across 24 core network flow features using `RobustScaler` + 99.9th percentile outlier clipping.
@@ -75,6 +81,7 @@ python test_module1.py    # Module 1 (19 tests)
 python test_module2.py    # Module 2 (10 tests)
 python test_module3.py    # Module 3 (10 tests)
 python test_module4.py    # Module 4 (9 tests)
+python test_module5.py    # Module 5 (9 tests)
 ```
 
 ---

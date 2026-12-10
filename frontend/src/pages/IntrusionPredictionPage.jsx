@@ -1265,7 +1265,7 @@ export default function IntrusionPredictionPage({ onNavigate }) {
                   onChange={(e) => setSaveSimToThreats(e.target.checked)}
                   className="rounded border-slate-300"
                 />
-                <span>Save threat predictions to main threat feed</span>
+                <span>Save threat predictions & auto-generate prioritized alerts</span>
               </label>
 
               {simResult && (

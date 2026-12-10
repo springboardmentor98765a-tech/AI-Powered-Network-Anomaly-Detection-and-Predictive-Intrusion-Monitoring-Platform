@@ -12,6 +12,14 @@ class Settings(BaseSettings):
         "DATABASE_URL",
         "postgresql+psycopg://postgres:admin@localhost:5432/netshield"
     )
+
+    # Optional SMTP Configuration for Email Notifications
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "alerts@netshield.ai"
+    SMTP_USE_TLS: bool = True
     
     CORS_ORIGINS: list[str] = [
         "http://localhost:5173",

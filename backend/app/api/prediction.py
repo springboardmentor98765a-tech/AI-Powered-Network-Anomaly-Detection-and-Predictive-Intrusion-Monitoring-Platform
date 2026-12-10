@@ -621,8 +621,11 @@ def run_ml_flow_prediction(
             formula_breakdown_json=json.dumps(risk["formula_components"]),
         )
         db.add(new_threat)
-
-    db.commit()
+        db.commit()
+        from app.api.alerts import sync_unalerted_predictions
+        sync_unalerted_predictions(db)
+    else:
+        db.commit()
 
     log_audit(
         db=db,

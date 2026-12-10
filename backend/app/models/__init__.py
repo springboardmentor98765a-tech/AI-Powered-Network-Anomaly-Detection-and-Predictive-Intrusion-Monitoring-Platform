@@ -5,6 +5,13 @@ from app.models.audit import AuditLog, AuditAction, AuditStatus
 from app.models.traffic import CaptureSession, PacketRecord
 from app.models.anomaly import SuspiciousActivity, NetworkBehaviorMetric, RecognizedPattern, AnomalyClassification
 from app.models.prediction import PredictedThreat, IntrusionForecast, PredictionInferenceRun
+from app.models.alert import (
+    ThreatAlert,
+    SecurityIncident,
+    IncidentNote,
+    UserNotificationPreference,
+    NotificationDispatch,
+)
 
 __all__ = [
     "User",
@@ -23,4 +30,9 @@ __all__ = [
     "PredictedThreat",
     "IntrusionForecast",
     "PredictionInferenceRun",
+    "ThreatAlert",
+    "SecurityIncident",
+    "IncidentNote",
+    "UserNotificationPreference",
+    "NotificationDispatch",
 ]

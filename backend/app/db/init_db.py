@@ -8,6 +8,13 @@ from app.models.audit import AuditLog, AuditAction, AuditStatus
 from app.models.traffic import CaptureSession, PacketRecord
 from app.models.anomaly import SuspiciousActivity, NetworkBehaviorMetric, RecognizedPattern, AnomalyClassification
 from app.models.prediction import PredictedThreat, IntrusionForecast, PredictionInferenceRun
+from app.models.alert import (
+    ThreatAlert,
+    SecurityIncident,
+    IncidentNote,
+    UserNotificationPreference,
+    NotificationDispatch,
+)
 
 def init_db():
     # Create all database tables
@@ -117,6 +124,10 @@ def init_db():
         # Seed baseline intrusion prediction records
         from app.api.prediction import ensure_initial_predictions
         ensure_initial_predictions(db)
+
+        # Seed baseline threat alerts, incidents, and notification preferences
+        from app.api.alerts import ensure_initial_alerts
+        ensure_initial_alerts(db)
     finally:
         db.close()
 

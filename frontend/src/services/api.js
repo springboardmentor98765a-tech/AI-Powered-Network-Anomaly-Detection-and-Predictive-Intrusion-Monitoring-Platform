@@ -206,6 +206,66 @@ export const api = {
     return request(`/traffic/alerts${query ? `?${query}` : ''}`);
   },
 
+  // Alert Management & Security Notifications
+  getAlertsOverview: () => request('/alerts/overview'),
+
+  getThreatAlerts: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/alerts${query ? `?${query}` : ''}`);
+  },
+
+  createThreatAlert: (payload) =>
+    request('/alerts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  generateAlertsFromPredictions: () =>
+    request('/alerts/generate-from-predictions', {
+      method: 'POST',
+    }),
+
+  triggerAlertNotification: (alertId) =>
+    request(`/alerts/${alertId}/notify`, {
+      method: 'POST',
+    }),
+
+  getNotificationPreferences: () => request('/alerts/preferences'),
+
+  updateNotificationPreferences: (payload) =>
+    request('/alerts/preferences', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  getNotificationDispatches: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/alerts/notifications${query ? `?${query}` : ''}`);
+  },
+
+  getSecurityIncidents: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/alerts/incidents${query ? `?${query}` : ''}`);
+  },
+
+  updateIncidentStatus: (incidentId, status) =>
+    request(`/alerts/incidents/${incidentId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  addIncidentNote: (incidentId, note_text) =>
+    request(`/alerts/incidents/${incidentId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify({ note_text }),
+    }),
+
   // Anomaly Detection (Module 3)
   getAnomalyOverview: () => request('/anomaly/overview'),
 
