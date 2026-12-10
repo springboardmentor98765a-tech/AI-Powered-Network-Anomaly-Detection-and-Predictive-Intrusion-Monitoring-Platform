@@ -1,0 +1,386 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+
+.ns-login-shell {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px;
+  background: #f5f7fb;
+  color: #1e293b;
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+.ns-login-backdrop-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  pointer-events: none;
+  opacity: 0.65;
+}
+
+.ns-orb-left {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  left: -80px;
+  background: rgba(37, 99, 235, 0.14);
+}
+
+.ns-orb-right {
+  width: 300px;
+  height: 300px;
+  bottom: -70px;
+  right: -70px;
+  background: rgba(6, 182, 212, 0.14);
+}
+
+@keyframes nsLoginCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ns-login-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  padding: 32px 30px 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow:
+    0 16px 40px rgba(15, 23, 42, 0.06),
+    0 2px 6px rgba(37, 99, 235, 0.04);
+  animation: nsLoginCardEnter 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.ns-login-card:hover {
+  border-color: #cbd5e1;
+  box-shadow:
+    0 20px 46px rgba(15, 23, 42, 0.08),
+    0 0 0 2px rgba(37, 99, 235, 0.08);
+}
+
+.ns-login-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.ns-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ns-login-brand-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  color: #ffffff;
+  font-size: 20px;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+}
+
+.ns-login-kicker {
+  display: block;
+  color: #2563eb;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.ns-login-brand h1 {
+  margin: 2px 0 0;
+  color: #0f172a;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.ns-login-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+@keyframes nsLoginPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(22, 163, 74, 0);
+  }
+}
+
+.ns-login-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+  animation: nsLoginPulse 2.2s ease-in-out infinite;
+}
+
+.ns-login-intro {
+  margin: 20px 0 18px;
+}
+
+.ns-login-intro h2 {
+  margin: 0 0 6px;
+  color: #0f172a;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.ns-login-intro p {
+  margin: 0;
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.ns-login-alert {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ns-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ns-login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ns-login-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ns-login-field label {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ns-login-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ns-login-input-wrap input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 64px 10px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.ns-login-input-wrap input:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+
+.ns-login-input-wrap input:focus {
+  border-color: #2563eb;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.ns-login-field.has-error .ns-login-input-wrap input {
+  border-color: #dc2626;
+}
+
+.ns-login-field.has-error .ns-login-input-wrap input:focus {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.ns-login-toggle-btn {
+  position: absolute;
+  right: 8px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.ns-login-toggle-btn:hover:not(:disabled) {
+  color: #2563eb;
+  background: #eff6ff;
+  border-color: #dbeafe;
+}
+
+.ns-login-field-error {
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ns-login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ns-login-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #475569;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ns-login-checkbox input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.ns-login-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 45px;
+  margin-top: 2px;
+  padding: 11px 18px;
+  border: 1px solid #2563eb;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.16s ease;
+}
+
+.ns-login-submit-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 24px rgba(37, 99, 235, 0.28),
+    0 0 0 2px rgba(37, 99, 235, 0.16);
+  filter: brightness(1.03);
+}
+
+.ns-login-submit-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ns-login-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+@keyframes nsLoginSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ns-login-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: nsLoginSpin 0.7s linear infinite;
+}
+
+.ns-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid #edf2f7;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+@media (max-width: 480px) {
+  .ns-login-card {
+    padding: 24px 20px 20px;
+    border-radius: 14px;
+  }
+
+  .ns-login-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ns-login-card,
+  .ns-login-status-dot,
+  .ns-login-spinner {
+    animation: none !important;
+  }
+
+  .ns-login-card,
+  .ns-login-input-wrap input,
+  .ns-login-toggle-btn,
+  .ns-login-submit-btn {
+    transition: none !important;
+  }
+}

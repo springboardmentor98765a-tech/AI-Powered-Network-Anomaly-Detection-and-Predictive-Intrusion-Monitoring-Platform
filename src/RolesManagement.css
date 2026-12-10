@@ -1,0 +1,387 @@
+
+.ns-roles-page {
+  width: 100%;
+  color: #e5e7eb;
+  padding: 4px 0 32px;
+}
+
+.ns-roles-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.ns-roles-eyebrow {
+  color: #60a5fa;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.ns-roles-header h2 {
+  color: #f9fafb;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.ns-roles-header p {
+  color: #9ca3af;
+  font-size: 13px;
+  margin: 0;
+}
+
+.ns-roles-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border: 1px solid #1f3d35;
+  border-radius: 8px;
+  background: #10251f;
+  color: #10b981;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ns-roles-status-dot {
+  width: 7px;
+  height: 7px;
+  background: #10b981;
+  border-radius: 50%;
+}
+
+.ns-roles-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.ns-roles-summary-card {
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ns-roles-summary-card span {
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.ns-roles-summary-card strong {
+  color: #f9fafb;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.ns-roles-summary-card small {
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.ns-roles-section {
+  background: #111827;
+  border: 1px solid #1f2937;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+
+.ns-roles-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ns-roles-section-header h3 {
+  color: #f9fafb;
+  font-size: 17px;
+  margin: 0 0 7px;
+}
+
+.ns-roles-section-header p {
+  color: #9ca3af;
+  font-size: 12px;
+  margin: 0;
+}
+
+.ns-roles-count {
+  color: #93c5fd;
+  background: #172554;
+  border: 1px solid #1e3a8a;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ns-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ns-role-card {
+  background: #0b0f19;
+  border: 1px solid #1f2937;
+  border-radius: 10px;
+  padding: 18px;
+  min-width: 0;
+  transition: border-color 0.2s ease;
+}
+
+.ns-role-card:hover {
+  border-color: #3b82f6;
+}
+
+.ns-role-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.ns-role-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #172554;
+  border: 1px solid #1e3a8a;
+  color: #60a5fa;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ns-role-badge {
+  color: #10b981;
+  background: #10251f;
+  border: 1px solid #1f3d35;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.ns-role-card h4 {
+  color: #f3f4f6;
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+.ns-role-description {
+  color: #9ca3af;
+  font-size: 12px;
+  line-height: 1.6;
+  min-height: 38px;
+  margin: 0 0 18px;
+}
+
+.ns-role-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #1f2937;
+  padding-top: 14px;
+}
+
+.ns-role-card-footer span {
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+.ns-role-card-footer strong {
+  color: #e5e7eb;
+  font-size: 14px;
+}
+
+.ns-roles-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ns-roles-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ns-roles-table th {
+  color: #9ca3af;
+  background: #0b0f19;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 14px 16px;
+  border-bottom: 1px solid #374151;
+  white-space: nowrap;
+}
+
+.ns-roles-table td {
+  color: #d1d5db;
+  font-size: 12px;
+  padding: 15px 16px;
+  border-bottom: 1px solid #1f2937;
+  white-space: nowrap;
+}
+
+.ns-roles-table tbody tr:hover {
+  background: #151e2e;
+}
+
+.ns-roles-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ns-role-user {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.ns-role-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1e3a8a;
+  color: #bfdbfe;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.ns-role-assignment {
+  display: inline-block;
+  color: #93c5fd;
+  background: #172554;
+  border: 1px solid #1e3a8a;
+  border-radius: 5px;
+  padding: 6px 9px;
+  font-size: 11px;
+}
+
+.ns-role-user-status {
+  color: #10b981;
+  background: #10251f;
+  border: 1px solid #1f3d35;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.ns-roles-empty {
+  text-align: center;
+  color: #9ca3af;
+  padding: 28px !important;
+}
+
+.ns-roles-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  color: #9ca3af;
+  text-align: center;
+}
+
+.ns-roles-state h3 {
+  color: #f3f4f6;
+  margin-bottom: 8px;
+}
+
+.ns-roles-state p {
+  font-size: 13px;
+}
+
+.ns-roles-error {
+  background: #111827;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.ns-roles-loader {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #1f2937;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: ns-role-spin 0.8s linear infinite;
+}
+
+@keyframes ns-role-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1100px) {
+  .ns-roles-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .ns-roles-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ns-roles-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .ns-roles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ns-roles-section {
+    padding: 16px;
+  }
+}
+
+/* Shared NetShield light enterprise theme */
+.ns-roles-page { color:#263750 !important; padding:4px 0 28px !important; }
+.ns-roles-eyebrow { color:#2563eb !important; font-size:10px !important; letter-spacing:1.2px !important; }
+.ns-roles-header h2 { color:#172b4d !important; font:700 24px 'Space Grotesk',sans-serif !important; }
+.ns-roles-header p, .ns-roles-section-header p { color:#74839a !important; font-size:12px !important; }
+.ns-roles-status { border-color:#ccefe0 !important; background:#edfbf5 !important; color:#16865b !important; border-radius:999px !important; }
+.ns-roles-summary-card, .ns-roles-section, .ns-role-card { background:#fff !important; border:1px solid #e3eaf4 !important; border-radius:13px !important; box-shadow:0 4px 15px rgba(29,55,95,.04) !important; }
+.ns-roles-summary-card span, .ns-role-card-footer span { color:#78879c !important; }
+.ns-roles-summary-card strong { color:#172b4d !important; font:700 26px 'Space Grotesk',sans-serif !important; }
+.ns-roles-summary-card small { color:#8794a8 !important; }
+.ns-roles-section-header h3, .ns-role-card h4 { color:#263750 !important; }
+.ns-roles-count { color:#2459c5 !important; background:#edf4ff !important; border:1px solid #d8e6ff !important; border-radius:8px !important; }
+.ns-role-card:hover { border-color:#b8cff7 !important; box-shadow:0 8px 22px rgba(37,99,235,.08) !important; }
+.ns-role-description { color:#718099 !important; }
+.ns-role-card-footer { border-top:1px solid #edf1f6 !important; }
+.ns-role-card-footer strong { color:#34445d !important; }
+.ns-roles-table-wrapper { border:1px solid #e6ecf4 !important; border-radius:11px !important; }
+.ns-roles-table { color:#34445d !important; }
+.ns-roles-table th { background:#f4f7fc !important; color:#52627b !important; }
+.ns-roles-table td { color:#40516a !important; border-color:#edf1f6 !important; }
+.ns-role-avatar { background:#edf4ff !important; color:#2459c5 !important; }
+.ns-role-user strong { color:#263750 !important; }
+.ns-role-user small, .ns-role-user-status { color:#8190a5 !important; }
+.ns-roles-empty, .ns-roles-state { color:#718099 !important; background:#fff !important; border-color:#e3eaf4 !important; }
+.ns-roles-state h3 { color:#263750 !important; }
+.ns-roles-state p { color:#718099 !important; }
+@media(max-width:760px){.ns-roles-summary{grid-template-columns:1fr !important}.ns-roles-header{align-items:flex-start;flex-direction:column}}
