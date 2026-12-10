@@ -57,15 +57,16 @@ export const toDate = (iso) => new Date(/([zZ]|[+-]\d\d:\d\d)$/.test(iso) ? iso 
 export const fmtTime = (iso) => toDate(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 export const fmtDateTime = (iso) => toDate(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-export function fmtBytes(n) {
-  if (n < 1024) return `${n} B`;
+export function fmtBytes(value) {
+  const n = Number(value) || 0;
+  if (n < 1024) return `${Math.round(n)} B`;
   if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`;
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
 
-export function downloadText(filename, content) {
-  const url = URL.createObjectURL(new Blob([content], { type: "text/markdown" }));
+export function downloadText(filename, content, type = "text/markdown") {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = Object.assign(document.createElement("a"), { href: url, download: filename });
   a.click();
   URL.revokeObjectURL(url);

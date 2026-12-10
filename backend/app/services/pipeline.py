@@ -70,7 +70,7 @@ def process_flow(db: Session, flow: dict, source: str = "sensor", commit: bool =
             alert.created_at = flow["timestamp"]
         db.add(alert)
         db.flush()
-        if source == "sensor":
+        if source in ("sensor", "simulator"):  # live traffic only, not bulk CSV uploads
             notify(alert)
     if commit:
         db.commit()

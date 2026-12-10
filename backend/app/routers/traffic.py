@@ -83,6 +83,34 @@ WIRESHARK_HEADER_ALIASES = {
     "info": "packet_info",
 }
 
+# Wireshark's "Protocol" column shows the highest protocol it recognised
+# (TLSv1.3, HTTP, DNS ...). Those all travel inside TCP or UDP, so they are
+# mapped back to their transport protocol before flows are built. Otherwise
+# one HTTPS conversation would be split into separate "TCP" and "OTHER" flows.
+WIRESHARK_APP_TRANSPORT = {
+    **dict.fromkeys((
+        "HTTP", "HTTP2", "HTTP/JSON", "HTTP/XML", "SSH", "SSHV2", "FTP", "FTP-DATA",
+        "SMTP", "IMAP", "POP", "TELNET", "RDP", "SMB", "SMB2", "MYSQL", "PGSQL",
+        "LDAP", "KERBEROS", "BGP", "IRC", "XMPP", "RTSP",
+    ), "TCP"),
+    **dict.fromkeys((
+        "DNS", "MDNS", "LLMNR", "NBNS", "QUIC", "NTP", "DHCP", "DHCPV6", "SSDP",
+        "SNMP", "SYSLOG", "TFTP", "RTP", "RTCP", "STUN", "SIP", "CLDAP", "WG", "UDP/XML",
+    ), "UDP"),
+}
+
+
+def wireshark_transport(value):
+    """Map a Wireshark protocol label to TCP / UDP / ICMP..., keeping unknowns visible."""
+    label = "" if value is None else str(value).strip().upper()
+    if label.startswith(("TLS", "SSL")):
+        return "TCP", True
+    if label in WIRESHARK_APP_TRANSPORT:
+        return WIRESHARK_APP_TRANSPORT[label], True
+    name, _, known = normalize_protocol(label)
+    return name, known
+
+
 logger = logging.getLogger(__name__)
 
 MAX_STATS_MINUTES = 7 * 24 * 60
@@ -256,6 +284,7 @@ def _parse_wireshark_time(value):
 def _wireshark_packet_rows(df):
     """Aggregate packet metadata into bidirectional flows without inventing fields."""
     flows = {}
+    last_key_for_pair = {}
     completed = []
     rejected = 0
     rejection_reasons = Counter()
@@ -264,7 +293,7 @@ def _wireshark_packet_rows(df):
     for packet in df.to_dict(orient="records"):
         src = str(packet.get("src_ip", "")).strip()
         dst = str(packet.get("dst_ip", "")).strip()
-        protocol, _, known = normalize_protocol(packet.get("protocol"))
+        protocol, known = wireshark_transport(packet.get("protocol"))
 
         try:
             packet_number = int(float(packet.get("packet_number")))
@@ -297,8 +326,18 @@ def _wireshark_packet_rows(df):
             rejection_reasons["invalid TCP or UDP port"] += 1
             continue
 
-        endpoints = tuple(sorted(((src, src_port), (dst, dst_port))))
-        key = (endpoints, protocol)
+        pair = (tuple(sorted((src, dst))), protocol)
+        if not ports and pair in last_key_for_pair:
+            # e.g. "Client Hello" rows have no ports in Info: they belong to the
+            # conversation already open between these two hosts.
+            key = last_key_for_pair[pair]
+            src_port, dst_port = (
+                (key[0][0][1], key[0][1][1]) if key[0][0][0] == src else (key[0][1][1], key[0][0][1])
+            )
+        else:
+            endpoints = tuple(sorted(((src, src_port), (dst, dst_port))))
+            key = (endpoints, protocol)
+        last_key_for_pair[pair] = key
         flow = flows.get(key)
         if flow and timestamp - flow["last_time"] > WIRESHARK_FLOW_GAP_SECONDS:
             completed.append(flow)

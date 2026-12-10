@@ -130,6 +130,7 @@ SOC dashboard, analytics, reports, and investigation workflows
 │   │   ├── audit.py            # Audit-log helper
 │   │   ├── auth.py             # JWT and RBAC dependencies
 │   │   ├── config.py           # Environment-based settings
+│   │   ├── create_admin.py     # CLI: create/reset an administrator (production bootstrap)
 │   │   ├── database.py         # SQLAlchemy engine, sessions, migration helper
 │   │   ├── main.py             # FastAPI application
 │   │   ├── models.py           # SQLAlchemy models
@@ -141,6 +142,8 @@ SOC dashboard, analytics, reports, and investigation workflows
 │   │   └── netshield_models.joblib # Generated trained model bundle
 │   ├── tests/
 │   │   ├── __init__.py
+│   │   ├── conftest.py         # Points tests at a temporary database
+│   │   ├── test_anomaly_detection.py # ML training/threshold tests
 │   │   └── test_api.py         # API and import workflow tests
 │   ├── netshield.db            # Generated local SQLite database (development)
 │   └── requirements.txt
@@ -206,8 +209,12 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
+> **`zsh: command not found: python`?** On macOS, plain `python` exists only while the virtual environment is active, so run `source .venv/bin/activate` first (your prompt then starts with `(.venv)`). If it is active and `python` is still missing, the project folder was moved after `.venv` was created: delete `backend/.venv` and run the four commands above again.
+>
+> `scikit-learn` is pinned to the version that built `models/netshield_models.joblib`. A different version cannot read that file. If you upgrade it, retrain with `python -m app.ml.train`.
 
 On first start, the backend creates its local SQLite database, seeds development accounts when the database is empty, loads/trains the local model bundle, and seeds simulated traffic history when needed.
 
@@ -238,20 +245,38 @@ Open <http://localhost:3000>.
 
 ### 4. Optional model training
 
-From `backend/` with the virtual environment active:
+From `backend/` with the virtual environment active (`source .venv/bin/activate`):
 
 ```bash
 python -m app.ml.train --rows 5000
 ```
 
-Train with supplied datasets when available:
+This retrains on synthetic data and replaces `models/netshield_models.joblib` and `models/metrics.json`, so the scores on the Intelligence page change. Restart the backend afterwards.
+
+To train on a real dataset, first download a CSV (CICIDS-2017 from the Canadian Institute for Cybersecurity, or UNSW-NB15 from UNSW Canberra). Then replace `/path/to/...` with the real location of that file:
 
 ```bash
-python -m app.ml.train --cicids /path/to/cicids.csv
-python -m app.ml.train --unsw /path/to/unsw.csv
+python -m app.ml.train --cicids ~/Downloads/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv
+python -m app.ml.train --unsw ~/Downloads/UNSW_NB15_training-set.csv
 ```
 
+`/path/to/cicids.csv` is only a placeholder; the command fails if no file exists at that path.
+
 Synthetic model results are intended for demonstration and must not be represented as real-world security performance.
+
+### 5. Optional email alerts for High/Critical alerts
+
+```bash
+cp .env.example .env      # run inside backend/, then edit backend/.env
+```
+
+Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `ALERT_EMAIL_TO` (several addresses separated by commas). For Gmail use `smtp.gmail.com`, port `587`, and a 16-letter **App Password** (Google Account → Security → 2-Step Verification → App passwords), never your normal password. Check it with:
+
+```bash
+python -m app.services.notifier
+```
+
+Then restart the backend. Only live traffic (simulator/sensor) sends alerts, emails go out in the background, and repeats of the same attack from the same IP are muted for `ALERT_EMAIL_COOLDOWN_MINUTES` (default 15). For Docker, put the same keys in the root `.env`. `backend/.env` is ignored by Git.
 
 ## Demo accounts (development only)
 
@@ -263,7 +288,11 @@ When starting with a new development database, the backend seeds these accounts:
 | Analyst | `analyst` | `analyst123` |
 | Viewer | `viewer` | `viewer123` |
 
-These accounts are for local demonstration only. They are disabled from automatic creation when `ENVIRONMENT=production`.
+These accounts are for local demonstration only. They are disabled from automatic creation when `ENVIRONMENT=production`. When the frontend runs with `npm run dev`, the login page shows one-click **Admin / Analyst / Viewer** buttons; a production build never shows them.
+
+### Fresh demo data
+
+The simulator adds traffic every few seconds and deletes simulated traffic older than `SIMULATOR_RETENTION_HOURS` (default 24). To start a demo from a clean state, stop the backend, delete `backend/netshield.db`, and start it again: the database, demo accounts and two hours of sample traffic are recreated automatically.
 
 ## Traffic ingestion
 
@@ -284,6 +313,10 @@ These accounts are for local demonstration only. They are disabled from automati
 4. Choose **CSV** and include column headings.
 5. Keep packet-list fields equivalent to `No.`, `Time`, `Source`, `Destination`, `Protocol`, `Length`, and `Info`.
 6. Sign in as an analyst, open **Network traffic**, and upload the CSV.
+
+No capture available? The upload panel has **sample download buttons**: a Wireshark export containing a port scan plus a normal HTTPS session, and a flow CSV with one example of each attack type.
+
+Wireshark's `Protocol` column shows the top protocol it recognised (`TLSv1.3`, `HTTP`, `DNS`, `QUIC` ...). The importer maps these back to their transport protocol (TCP or UDP) so one conversation stays one flow.
 
 The importer supports quoted `Info` values containing commas and maps packets into bidirectional flows. Forward and reverse packets/bytes, duration, TCP flags, and rates are derived only from available packet metadata. Rows with invalid IPs, timestamps, lengths, or ports are rejected safely.
 
@@ -351,6 +384,7 @@ Important backend environment variables:
 | `CORS_ORIGINS` | Local frontend origins | Comma-separated allowed origins. |
 | `SIMULATOR_ENABLED` | `true` | Enables built-in demo traffic. |
 | `SIMULATOR_INTERVAL` | `4` | Simulator interval in seconds. |
+| `SIMULATOR_RETENTION_HOURS` | `24` | Simulated traffic older than this is deleted (uploads, sensor data and incident evidence are kept). `0` keeps everything. |
 | `DEMO_SEED_ENABLED` | Development: `true` | Creates local demo accounts only for an empty database. |
 | `LIVE_SENSOR_ENABLED` | `false` | Starts tshark sensor at backend startup. |
 | `LIVE_SENSOR_INTERFACE` | `en0` | Authorised interface for tshark metadata collection. |
@@ -368,7 +402,9 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-The test suite covers health, CORS, authentication, failed-login handling, RBAC, sensor permissions, dashboard APIs, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing, UTF-8 BOM, quoted `Info` fields, Windows-1252 exports, and registration approval.
+The test suite (31 tests) covers health, CORS, authentication, failed-login handling, RBAC, team-lead approval, sensor permissions, dashboard APIs, analytics totals, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing (UTF-8 BOM, quoted `Info` fields, Windows-1252, TLS/HTTP rows), simulator labelling and retention, admin bootstrap, email-alert cooldown, `.env` loading, and the anomaly-detection training pipeline.
+
+Tests always use a temporary database (see `tests/conftest.py`), so running them never changes your development `netshield.db`.
 
 ### Frontend production build
 
@@ -387,6 +423,8 @@ The repository includes PostgreSQL, FastAPI, and Next.js services.
 cp .env.example .env
 # Edit .env: set unique POSTGRES_PASSWORD and SECRET_KEY values.
 docker compose up --build
+# In a second terminal, create the first administrator (you will be asked for a password):
+docker compose exec backend python -m app.create_admin --username admin --email admin@example.com
 ```
 
 The Docker stack runs production mode, disables automatic demo users, and requires explicit secrets. Read [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) before using cloud infrastructure.

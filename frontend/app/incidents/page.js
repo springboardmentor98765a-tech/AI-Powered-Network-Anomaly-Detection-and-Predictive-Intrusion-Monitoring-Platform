@@ -103,10 +103,10 @@ function IncidentDetail({ id, users, canEdit, onSaved }) {
         <h3 className="font-medium mb-2">Linked alerts</h3>
         <div className="overflow-x-auto max-h-80">
           <table className="table">
-            <thead><tr><th>#</th><th>Alert</th><th>Severity</th><th>Source</th><th>Status</th></tr></thead>
+            <thead><tr><th>Alert</th><th>Severity</th><th>Source</th><th>Status</th></tr></thead>
             <tbody>
               {d.alerts.map((a) => (
-                <tr key={a.id}><td className="text-muted">{a.id}</td><td>{a.title}</td><td><Severity level={a.severity} /></td>
+                <tr key={a.id}><td>{a.title} <span className="text-xs text-muted">#{a.id}</span></td><td><Severity level={a.severity} /></td>
                   <td className="ip">{a.src_ip}</td><td><Status value={a.status} /></td></tr>
               ))}
             </tbody>

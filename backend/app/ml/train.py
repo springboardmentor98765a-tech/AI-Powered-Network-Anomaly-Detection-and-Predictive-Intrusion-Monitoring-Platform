@@ -58,6 +58,18 @@ def load_data(cicids: str | None, unsw: str | None, rows: int) -> tuple[pd.DataF
     return df, " + ".join(sources)
 
 
+def fit_anomaly_detector(benign_train: np.ndarray) -> tuple[IsolationForest, float]:
+    """Fit the unsupervised detector using only training-set benign flows."""
+    if len(benign_train) == 0:
+        raise ValueError("Training data must contain at least one BENIGN flow for anomaly detection.")
+    iforest = IsolationForest(n_estimators=200, contamination="auto", random_state=42, n_jobs=-1)
+    iforest.fit(benign_train)
+    benign_scores = -iforest.score_samples(benign_train)
+    # The highest 2.5% of scores from known-normal training traffic is anomalous.
+    threshold = float(np.percentile(benign_scores, 97.5))
+    return iforest, threshold
+
+
 def train(cicids: str | None = None, unsw: str | None = None, rows: int = 30_000) -> dict:
     df, source = load_data(cicids, unsw, rows)
     print(f"[train] {len(df):,} clean rows from {source}")
@@ -72,13 +84,13 @@ def train(cicids: str | None = None, unsw: str | None = None, rows: int = 30_000
     scaler = StandardScaler().fit(X_train_raw)
     X_train, X_test = scaler.transform(X_train_raw), scaler.transform(X_test_raw)
 
-    benign_id = int(encoder.transform(["BENIGN"])[0]) if "BENIGN" in encoder.classes_ else -1
+    if "BENIGN" not in encoder.classes_:
+        raise ValueError("Training data must include BENIGN-labelled flows for anomaly detection.")
+    benign_id = int(encoder.transform(["BENIGN"])[0])
 
     # ---------- 2. Anomaly detection (unsupervised): train ONLY on normal traffic
-    iforest = IsolationForest(n_estimators=200, contamination="auto", random_state=42, n_jobs=-1)
-    iforest.fit(X_train[y_train == benign_id])
-    benign_scores = -iforest.score_samples(X_train[y_train == benign_id])
-    threshold = float(np.percentile(benign_scores, 97.5))  # top 2.5% of 'normal' = suspicious
+    benign_train = X_train[y_train == benign_id]
+    iforest, threshold = fit_anomaly_detector(benign_train)
     test_scores = -iforest.score_samples(X_test)
     anomaly_pred = (test_scores > threshold).astype(int)
     truth_attack = (y_test != benign_id).astype(int)
@@ -123,7 +135,13 @@ def train(cicids: str | None = None, unsw: str | None = None, rows: int = 30_000
         "best_model": best_name,
         "models": results,
         "classifier": results[best_name],
-        "anomaly_detector": {"model": "IsolationForest", **anomaly_metrics},
+        "anomaly_detector": {
+            "model": "IsolationForest",
+            "threshold": threshold,
+            "benign_train_rows": int(len(benign_train)),
+            "benign_test_rows": int(np.sum(y_test == benign_id)),
+            **anomaly_metrics,
+        },
         "security": security,  # detection rate & false positive rate of the final system
         "labels": labels,
         "confusion_matrix": confusion_matrix(y_test, pred).tolist(),
@@ -168,6 +186,7 @@ def build_report(m: dict) -> str:
     a, s = m["anomaly_detector"], m["security"]
     lines += [
         "", "## Isolation Forest (anomaly detector)", "",
+        f"Threshold {a['threshold']:.6f}; trained on {a['benign_train_rows']:,} benign flows.",
         f"Detection rate {a['detection_rate']}, false positive rate {a['false_positive_rate']}, F1 {a['f1']}",
         "", "## Final system (attack vs normal)", "",
         f"Threat detection rate {s['detection_rate']}, false positive rate {s['false_positive_rate']}",

@@ -1,22 +1,16 @@
 # NetShield AI — Automated API tests (run with: pytest -q)
 # Developed by Krish | SKK Projects
-import os
+# The test database location is set in tests/conftest.py (loaded first by pytest).
+import pytest
+from fastapi.testclient import TestClient
 
-os.environ["DATABASE_URL"] = "sqlite:///./test_netshield.db"
-os.environ["SIMULATOR_ENABLED"] = "false"
-
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app.main import app  # noqa: E402
+from app.main import app
 
 
 @pytest.fixture(scope="module")
 def client():
     with TestClient(app) as c:
         yield c
-    if os.path.exists("test_netshield.db"):
-        os.remove("test_netshield.db")
 
 
 def token(client, username, password):
@@ -84,6 +78,8 @@ def test_detects_port_scan(client):
     assert r["predicted_attack"] == "PortScan"
     assert r["threat_intel"] is not None
     assert r["risk_score"] >= 25
+    assert isinstance(r["is_anomaly"], bool)
+    assert 0.0 <= r["anomaly_score"] <= 1.0
 
 
 def test_normal_web_traffic_is_benign(client):
@@ -93,6 +89,8 @@ def test_normal_web_traffic_is_benign(client):
            "syn_count": 1, "ack_count": 16, "fin_count": 1}
     r = client.post("/api/traffic/analyze", headers=h, json=web).json()
     assert r["predicted_attack"] == "BENIGN"
+    assert isinstance(r["is_anomaly"], bool)
+    assert 0.0 <= r["anomaly_score"] <= 1.0
 
 
 def test_dashboard_endpoints(client):
@@ -263,6 +261,8 @@ def test_wireshark_bom_quoted_info_and_reverse_packets_form_one_flow(client):
     assert flow["bwd_packets"] == 1
     assert flow["fwd_bytes"] == 160
     assert flow["bwd_bytes"] == 72
+    assert isinstance(flow["is_anomaly"], bool)
+    assert 0.0 <= flow["anomaly_score"] <= 1.0
 
     stats = client.get("/api/traffic/stats?minutes=60", headers=headers).json()
     assert any(item["protocol"] == "TCP" for item in stats["protocol_stats"])
@@ -313,3 +313,120 @@ def test_public_registration_requires_admin_approval(client):
     )
     assert approved.status_code == 200
     assert token(client, "pending@example.test", "safe-password-123")
+
+
+def test_wireshark_application_protocols_stay_in_their_tcp_conversation(client):
+    """TLS/HTTP rows must join the TCP flow instead of becoming an 'OTHER' protocol flow."""
+    headers = token(client, "analyst", "analyst123")
+    csv = "\n".join([
+        "No.,Time,Source,Destination,Protocol,Length,Info",
+        '1,0.000,192.168.77.5,10.0.1.11,TCP,74,"52000 → 443 [SYN] Seq=0"',
+        '2,0.020,10.0.1.11,192.168.77.5,TCP,74,"443 → 52000 [SYN, ACK] Seq=0 Ack=1"',
+        '3,0.060,192.168.77.5,10.0.1.11,TLSv1.3,583,"Client Hello"',
+        '4,0.110,10.0.1.11,192.168.77.5,TLSv1.3,1514,"Server Hello, Change Cipher Spec"',
+        '5,0.300,192.168.77.5,10.0.1.11,TCP,66,"52000 → 443 [FIN, ACK] Seq=518 Ack=1449"',
+    ])
+    response = client.post("/api/traffic/upload", headers=headers,
+                           files={"file": ("tls.csv", csv, "text/csv")})
+    assert response.status_code == 200, response.text
+    assert response.json()["rows_processed"] == 1
+
+    flows = client.get("/api/traffic/flows?src_ip=192.168.77.5", headers=headers).json()
+    assert len(flows) == 1
+    assert flows[0]["protocol"] == "TCP"
+    assert flows[0]["dst_port"] == 443
+    assert flows[0]["fwd_packets"] + flows[0]["bwd_packets"] == 5
+
+
+def test_simulator_traffic_is_labelled_separately_from_sensor():
+    from app.database import SessionLocal
+    from app.services.simulator import _one_batch
+    from app import models
+
+    _one_batch()
+    db = SessionLocal()
+    try:
+        latest = db.query(models.TrafficFlow).order_by(models.TrafficFlow.id.desc()).first()
+        assert latest.source == "simulator"
+    finally:
+        db.close()
+
+
+def test_overview_counts_match_flow_table(client):
+    headers = token(client, "viewer", "viewer123")
+    overview = client.get("/api/analytics/overview?minutes=10080", headers=headers).json()
+    stats = client.get("/api/traffic/stats?minutes=10080", headers=headers).json()
+    assert overview["total_flows"] == stats["flows"]
+    assert 0 <= overview["attack_flows"] <= overview["total_flows"]
+    assert 0 <= overview["attack_share"] <= 1
+    intel = client.get("/api/analytics/threat-intel?minutes=10080", headers=headers).json()
+    assert intel["total_attacks"] == overview["attack_flows"]
+
+
+def test_admin_can_approve_registration_as_team_lead(client):
+    client.post("/api/auth/register", json={
+        "full_name": "Lead Person", "email": "lead@example.test",
+        "password": "safe-password-123", "requested_role": "team_lead",
+    })
+    admin = token(client, "admin", "admin123")
+    pending = client.get("/api/admin/registration-requests", headers=admin).json()
+    request = next(u for u in pending if u["email"] == "lead@example.test")
+    assert request["requested_role"] == "team_lead"
+    approved = client.post(f"/api/users/{request['id']}/approve", headers=admin, json={"role": "team_lead"})
+    assert approved.status_code == 200
+    assert approved.json()["role"] == "team_lead"
+    lead = token(client, "lead@example.test", "safe-password-123")
+    # team leads can triage alerts like analysts but cannot manage users
+    assert client.get("/api/users", headers=lead).status_code == 200
+    assert client.post("/api/teams", headers=lead, json={"name": "Nope"}).status_code == 403
+
+
+def test_old_simulated_traffic_is_pruned_but_uploads_and_incidents_are_kept(client):
+    from datetime import timedelta
+
+    from app import models
+    from app.database import SessionLocal, utcnow
+    from app.services.simulator import prune_old_simulated_traffic
+
+    db = SessionLocal()
+    try:
+        old = utcnow() - timedelta(hours=48)
+        sim = models.TrafficFlow(src_ip="1.1.1.1", dst_ip="10.0.0.1", source="simulator", timestamp=old)
+        upload = models.TrafficFlow(src_ip="2.2.2.2", dst_ip="10.0.0.1", source="upload", timestamp=old)
+        linked = models.TrafficFlow(src_ip="3.3.3.3", dst_ip="10.0.0.1", source="simulator", timestamp=old)
+        db.add_all([sim, upload, linked])
+        db.flush()
+        incident = models.Incident(title="Keep me")
+        db.add(incident)
+        db.flush()
+        db.add_all([
+            models.Alert(flow_id=sim.id, title="old", attack_type="DDoS", severity="High", risk_score=60,
+                         src_ip="1.1.1.1", dst_ip="10.0.0.1", created_at=old),
+            models.Alert(flow_id=linked.id, title="linked", attack_type="DDoS", severity="High", risk_score=60,
+                         src_ip="3.3.3.3", dst_ip="10.0.0.1", created_at=old, incident_id=incident.id),
+        ])
+        db.commit()
+        ids = (sim.id, upload.id, linked.id)
+    finally:
+        db.close()
+
+    assert prune_old_simulated_traffic(24) >= 1
+
+    db = SessionLocal()
+    try:
+        assert db.get(models.TrafficFlow, ids[0]) is None          # old simulated flow removed
+        assert db.get(models.TrafficFlow, ids[1]) is not None      # uploads never removed
+        assert db.get(models.TrafficFlow, ids[2]) is not None      # flow behind an incident kept
+        assert db.query(models.Alert).filter(models.Alert.flow_id == ids[0]).count() == 0
+    finally:
+        db.close()
+
+
+def test_create_admin_command_bootstraps_a_working_admin(client):
+    from app.create_admin import create_admin
+
+    assert create_admin("bootadmin", "boot@example.test", "strong-pass-123") == "created"
+    headers = token(client, "bootadmin", "strong-pass-123")
+    assert client.get("/api/audit-logs", headers=headers).status_code == 200
+    assert create_admin("bootadmin", "boot@example.test", "another-pass-456") == "updated"
+    assert token(client, "bootadmin", "another-pass-456")

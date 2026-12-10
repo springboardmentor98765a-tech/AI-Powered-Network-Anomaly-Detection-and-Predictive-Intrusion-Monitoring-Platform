@@ -24,6 +24,7 @@ import {
 import {
   api,
   can,
+  downloadText,
   fmtBytes,
   fmtTime,
   getUser,
@@ -41,6 +42,15 @@ const ATTACKS = [
   "WebAttack",
   "Botnet",
 ];
+
+
+// Where each flow came from (stored in traffic_flows.source by the backend).
+const SOURCE_LABELS = {
+  simulator: "Simulator",
+  sensor: "Sensor",
+  upload: "CSV upload",
+  wireshark_csv: "Wireshark",
+};
 
 
 function buildParams(filters, extra = {}) {
@@ -116,13 +126,15 @@ export default function TrafficPage() {
   const flows = usePolling(
     () => api(`/api/traffic/flows?${flowParams.toString()}`),
     4000,
-    live
+    live,
+    flowParams.toString()
   );
 
   const stats = usePolling(
     () => api(`/api/traffic/stats?${statsParams.toString()}`),
     8000,
-    live
+    live,
+    statsParams.toString()
   );
 
   const sensor = usePolling(
@@ -159,7 +171,15 @@ export default function TrafficPage() {
 
     event.preventDefault();
 
-    setFilters({ ...draftFilters });
+    const clamp = (value, min, max) =>
+      value === "" ? "" : String(Math.min(max, Math.max(min, Math.round(Number(value) || min))));
+    const cleaned = {
+      ...draftFilters,
+      port: clamp(draftFilters.port, 1, 65535),
+      min_risk: draftFilters.min_risk === "" ? "" : clamp(draftFilters.min_risk, 0, 100),
+    };
+    setDraftFilters(cleaned);
+    setFilters(cleaned);
 
   }
 
@@ -292,7 +312,460 @@ export default function TrafficPage() {
 
 
         {/* =================================================
-            2. PROTOCOL ANALYSIS
+            2. SEARCH AND FILTERS (applied to table and charts)
+            ================================================= */}
+
+        <Panel
+          title="Search and filter traffic"
+          subtitle="Filters apply to the flow table and to every chart on this page."
+        >
+
+          <form
+            onSubmit={applyFilters}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6"
+          >
+
+            <label className="text-xs text-muted">
+              Source IP
+
+              <input
+                className="input mt-1"
+                value={draftFilters.src_ip}
+                onChange={(event) =>
+                  updateDraft("src_ip", event.target.value)
+                }
+                placeholder="e.g. 192.168.1.10"
+              />
+            </label>
+
+
+            <label className="text-xs text-muted">
+              Destination IP
+
+              <input
+                className="input mt-1"
+                value={draftFilters.dst_ip}
+                onChange={(event) =>
+                  updateDraft("dst_ip", event.target.value)
+                }
+                placeholder="e.g. 10.0.0.5"
+              />
+            </label>
+
+
+            <label className="text-xs text-muted">
+              Protocol
+
+              <select
+                className="input mt-1"
+                value={draftFilters.protocol}
+                onChange={(event) =>
+                  updateDraft("protocol", event.target.value)
+                }
+              >
+
+                <option value="">All protocols</option>
+
+                {[
+                  ...new Set([
+                    "TCP",
+                    "UDP",
+                    "ICMP",
+                    ...protocolStats.map((item) => item.protocol),
+                    "OTHER",
+                  ]),
+                ].map((value) => (
+
+                  <option key={value} value={value}>
+                    {value}
+                  </option>
+
+                ))}
+
+              </select>
+            </label>
+
+
+            <label className="text-xs text-muted">
+              Port
+
+              <input
+                className="input mt-1"
+                type="number"
+                min="1"
+                max="65535"
+                value={draftFilters.port}
+                onChange={(event) =>
+                  updateDraft("port", event.target.value)
+                }
+                placeholder="Any port"
+              />
+            </label>
+
+
+            <label className="text-xs text-muted">
+              AI prediction
+
+              <select
+                className="input mt-1"
+                value={draftFilters.attack}
+                onChange={(event) =>
+                  updateDraft("attack", event.target.value)
+                }
+              >
+
+                {ATTACKS.map((value) => (
+
+                  <option key={value} value={value}>
+                    {value || "All predictions"}
+                  </option>
+
+                ))}
+
+              </select>
+            </label>
+
+            <label className="text-xs text-muted">
+              Minimum risk score
+
+              <input
+                className="input mt-1"
+                type="number"
+                min="0"
+                max="100"
+                value={draftFilters.min_risk}
+                onChange={(event) =>
+                  updateDraft("min_risk", event.target.value)
+                }
+                placeholder="0 - 100"
+              />
+            </label>
+
+
+            <div className="flex flex-col justify-end gap-2">
+
+              <label className="flex items-center gap-2 text-xs text-muted">
+
+                <input
+                  type="checkbox"
+                  checked={draftFilters.threats_only}
+                  onChange={(event) =>
+                    updateDraft("threats_only", event.target.checked)
+                  }
+                />
+
+                Threats only
+
+              </label>
+
+              <div className="flex gap-2">
+
+                <button
+                  type="submit"
+                  className="btn-primary flex-1"
+                >
+                  Apply
+                </button>
+
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={clearFilters}
+                >
+                  Reset
+                </button>
+
+              </div>
+
+            </div>
+
+          </form>
+
+          <p className="mt-3 text-xs text-muted">
+            Applied filters:{" "}
+            {Object.entries(filters)
+              .filter(([, value]) => value !== "" && value !== false)
+              .map(([key, value]) => `${key}=${value}`)
+              .join(" · ") || "None"}
+          </p>
+
+        </Panel>
+
+
+        {/* =================================================
+            3. LIVE NETWORK FLOW TABLE
+            ================================================= */}
+
+        <Panel
+          title="Network flow records"
+          subtitle="Newest first. Each row is one network conversation and the AI's verdict on it. Refreshes every 4 seconds while live."
+          actions={
+            <span className="text-xs text-muted">
+              Latest {rows.length} flows · ● = known-bad IP
+            </span>
+          }
+        >
+
+          {!flows.data ? (
+
+            <Empty>Loading network flows...</Empty>
+
+          ) : rows.length === 0 ? (
+
+            <Empty>No flows match the applied filters.</Empty>
+
+          ) : (
+
+            <div className="overflow-auto max-h-[560px]">
+
+              <table className="table">
+
+                <thead className="sticky top-0 z-10 bg-panel">
+                  <tr>
+                    <th>Time</th>
+                    <th>Source IP</th>
+                    <th>Destination</th>
+                    <th>AI prediction</th>
+                    <th>Risk</th>
+                    <th>Anomaly</th>
+                    <th>Protocol</th>
+                    <th>Packets</th>
+                    <th>Bytes</th>
+                    <th>Origin</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+
+                  {rows.map((flow) => (
+
+                    <tr key={flow.id}>
+
+                      <td className="text-muted">
+                        {fmtTime(flow.timestamp)}
+                      </td>
+
+                      <td className="ip">
+                        {flow.src_ip}
+                        {flow.threat_intel_hit && (
+                          <span
+                            className="ml-1 text-sev-critical"
+                            title="On the known-bad IP list (threat intelligence)"
+                            aria-label="Known-bad IP"
+                          >
+                            ●
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="ip">
+                        {flow.dst_ip}:{flow.dst_port}
+                      </td>
+
+                      <td>
+                        {flow.predicted_attack === "BENIGN" ? (
+                          <span className="text-muted">Normal</span>
+                        ) : (
+                          <span className="font-semibold text-sev-high">
+                            {flow.predicted_attack}
+                            <span className="font-normal text-muted">
+                              {" "}
+                              {Math.round((Number(flow.attack_probability) || 0) * 100)}%
+                            </span>
+                          </span>
+                        )}
+                      </td>
+
+                      <td>
+                        <RiskBar score={flow.risk_score} />
+                      </td>
+
+                      <td>
+                        {flow.is_anomaly ? (
+                          <span className="text-xs font-semibold text-sev-medium" title={`Anomaly score ${flow.anomaly_score}`}>
+                            Unusual
+                          </span>
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
+                      </td>
+
+                      <td>
+                        <span className="rounded-md border border-rule px-2 py-1 text-xs">
+                          {flow.protocol || "OTHER"}
+                        </span>
+                      </td>
+
+                      <td className="tabular-nums">
+                        {(Number(flow.fwd_packets) || 0) + (Number(flow.bwd_packets) || 0)}
+                      </td>
+
+                      <td className="tabular-nums">
+                        {fmtBytes((Number(flow.fwd_bytes) || 0) + (Number(flow.bwd_bytes) || 0))}
+                      </td>
+
+                      <td className="text-xs text-muted">
+                        {SOURCE_LABELS[flow.source] || flow.source}
+                      </td>
+
+                    </tr>
+
+                  ))}
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+          )}
+
+        </Panel>
+
+        {/* =================================================
+            4. TRAFFIC ANALYTICS
+            ================================================= */}
+
+        <section>
+
+          <div className="soc-section-label">
+            Traffic analytics and top talkers
+          </div>
+
+          <div className="soc-bento">
+
+            <Panel
+              title="Traffic activity over time"
+              subtitle={`Flows, attacks and anomalies · ${s?.bucket_minutes || 5}-minute buckets`}
+              className="soc-span-8"
+            >
+
+              {timeline.length ? (
+
+                <LineChart
+                  height={270}
+                  labels={timeline.map(
+                    (point) => fmtTime(point.time)
+                  )}
+                  datasets={[
+                    {
+                      label: "Flows",
+                      data: timeline.map((point) => point.flows),
+                      borderColor: COLORS.signal,
+                      backgroundColor: "rgba(255,150,94,.12)",
+                      fill: true,
+                      tension: 0.3,
+                      pointRadius: 0,
+                    },
+                    {
+                      label: "Attack flows",
+                      data: timeline.map((point) => point.attacks),
+                      borderColor: "#FF6378",
+                      tension: 0.3,
+                      pointRadius: 0,
+                    },
+                    {
+                      label: "Anomalies",
+                      data: timeline.map((point) => point.anomalies),
+                      borderColor: "#F2C96B",
+                      borderDash: [5, 4],
+                      tension: 0.3,
+                      pointRadius: 0,
+                    },
+                  ]}
+                />
+
+              ) : (
+
+                <Empty>No timeline data available.</Empty>
+
+              )}
+
+            </Panel>
+
+
+            <Panel
+              title="Top source IPs"
+              subtitle="Sources with the most observed flows"
+              className="soc-span-4"
+            >
+
+              {s?.top_sources?.length ? (
+
+                <BarChart
+                  horizontal
+                  labels={s.top_sources.map((item) => item.ip)}
+                  data={s.top_sources.map((item) => item.flows)}
+                  height={270}
+                  label="Flows"
+                />
+
+              ) : (
+
+                <Empty>No source IP data.</Empty>
+
+              )}
+
+            </Panel>
+
+
+            <Panel
+              title="Top destination IPs"
+              subtitle="Destinations receiving the most observed flows"
+              className="soc-span-6"
+            >
+
+              {s?.top_destinations?.length ? (
+
+                <BarChart
+                  horizontal
+                  labels={s.top_destinations.map((item) => item.ip)}
+                  data={s.top_destinations.map((item) => item.flows)}
+                  height={240}
+                  label="Flows"
+                />
+
+              ) : (
+
+                <Empty>No destination IP data.</Empty>
+
+              )}
+
+            </Panel>
+
+
+            <Panel
+              title="Most used destination ports"
+              subtitle="Top destination ports by flow count"
+              className="soc-span-6"
+            >
+
+              {s?.top_ports?.length ? (
+
+                <BarChart
+                  labels={s.top_ports.map(
+                    (item) => String(item.port ?? "Unknown")
+                  )}
+                  data={s.top_ports.map((item) => item.flows)}
+                  height={240}
+                  label="Flows"
+                />
+
+              ) : (
+
+                <Empty>No port statistics.</Empty>
+
+              )}
+
+            </Panel>
+
+          </div>
+
+        </section>
+
+
+        {/* =================================================
+            5. PROTOCOL ANALYSIS
             ================================================= */}
 
         <section>
@@ -473,7 +946,7 @@ export default function TrafficPage() {
 
 
         {/* =================================================
-            3. TRAFFIC DIRECTION
+            6. TRAFFIC DIRECTION
             ================================================= */}
 
         <section>
@@ -556,149 +1029,7 @@ export default function TrafficPage() {
 
 
         {/* =================================================
-            4. TRAFFIC ANALYTICS
-            ================================================= */}
-
-        <section>
-
-          <div className="soc-section-label">
-            Traffic analytics and top talkers
-          </div>
-
-          <div className="soc-bento">
-
-            <Panel
-              title="Traffic activity over time"
-              subtitle={`Flows, attacks and anomalies · ${s?.bucket_minutes || 5}-minute buckets`}
-              className="soc-span-8"
-            >
-
-              {timeline.length ? (
-
-                <LineChart
-                  height={270}
-                  labels={timeline.map(
-                    (point) => fmtTime(point.time)
-                  )}
-                  datasets={[
-                    {
-                      label: "Flows",
-                      data: timeline.map((point) => point.flows),
-                      borderColor: COLORS.signal,
-                      backgroundColor: "rgba(255,150,94,.12)",
-                      fill: true,
-                      tension: 0.3,
-                      pointRadius: 0,
-                    },
-                    {
-                      label: "Attack flows",
-                      data: timeline.map((point) => point.attacks),
-                      borderColor: "#FF6378",
-                      tension: 0.3,
-                      pointRadius: 0,
-                    },
-                    {
-                      label: "Anomalies",
-                      data: timeline.map((point) => point.anomalies),
-                      borderColor: "#F2C96B",
-                      borderDash: [5, 4],
-                      tension: 0.3,
-                      pointRadius: 0,
-                    },
-                  ]}
-                />
-
-              ) : (
-
-                <Empty>No timeline data available.</Empty>
-
-              )}
-
-            </Panel>
-
-
-            <Panel
-              title="Top source IPs"
-              subtitle="Sources with the most observed flows"
-              className="soc-span-4"
-            >
-
-              {s?.top_sources?.length ? (
-
-                <BarChart
-                  horizontal
-                  labels={s.top_sources.map((item) => item.ip)}
-                  data={s.top_sources.map((item) => item.flows)}
-                  height={270}
-                  label="Flows"
-                />
-
-              ) : (
-
-                <Empty>No source IP data.</Empty>
-
-              )}
-
-            </Panel>
-
-
-            <Panel
-              title="Top destination IPs"
-              subtitle="Destinations receiving the most observed flows"
-              className="soc-span-6"
-            >
-
-              {s?.top_destinations?.length ? (
-
-                <BarChart
-                  horizontal
-                  labels={s.top_destinations.map((item) => item.ip)}
-                  data={s.top_destinations.map((item) => item.flows)}
-                  height={240}
-                  label="Flows"
-                />
-
-              ) : (
-
-                <Empty>No destination IP data.</Empty>
-
-              )}
-
-            </Panel>
-
-
-            <Panel
-              title="Most used destination ports"
-              subtitle="Top destination ports by flow count"
-              className="soc-span-6"
-            >
-
-              {s?.top_ports?.length ? (
-
-                <BarChart
-                  labels={s.top_ports.map(
-                    (item) => String(item.port ?? "Unknown")
-                  )}
-                  data={s.top_ports.map((item) => item.flows)}
-                  height={240}
-                  label="Flows"
-                />
-
-              ) : (
-
-                <Empty>No port statistics.</Empty>
-
-              )}
-
-            </Panel>
-
-          </div>
-
-        </section>
-
-
-        {/* =================================================
-            5. CSV INGESTION
+            7. ADD TRAFFIC DATA (CSV / Wireshark upload, live sensor)
             ================================================= */}
 
         {can(user, "analyst") && (
@@ -715,330 +1046,6 @@ export default function TrafficPage() {
           onRefresh={sensor.refresh}
         />
 
-
-        {/* =================================================
-            6. ADVANCED FILTERS
-            ================================================= */}
-
-        <Panel
-          title="Traffic filters"
-          subtitle="Filter both the flow table and the analytics above."
-        >
-
-          <form
-            onSubmit={applyFilters}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6"
-          >
-
-            <label className="text-xs text-muted">
-              Source IP
-
-              <input
-                className="input mt-1"
-                value={draftFilters.src_ip}
-                onChange={(event) =>
-                  updateDraft("src_ip", event.target.value)
-                }
-                placeholder="e.g. 192.168.1.10"
-              />
-            </label>
-
-
-            <label className="text-xs text-muted">
-              Destination IP
-
-              <input
-                className="input mt-1"
-                value={draftFilters.dst_ip}
-                onChange={(event) =>
-                  updateDraft("dst_ip", event.target.value)
-                }
-                placeholder="e.g. 10.0.0.5"
-              />
-            </label>
-
-
-            <label className="text-xs text-muted">
-              Protocol
-
-              <select
-                className="input mt-1"
-                value={draftFilters.protocol}
-                onChange={(event) =>
-                  updateDraft("protocol", event.target.value)
-                }
-              >
-
-                <option value="">All protocols</option>
-
-                {(
-                  protocolStats.length
-                    ? protocolStats.map((item) => item.protocol)
-                    : ["TCP", "UDP", "ICMP", "OTHER"]
-                ).map((value) => (
-
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-
-                ))}
-
-              </select>
-            </label>
-
-
-            <label className="text-xs text-muted">
-              Port
-
-              <input
-                className="input mt-1"
-                type="number"
-                min="1"
-                max="65535"
-                value={draftFilters.port}
-                onChange={(event) =>
-                  updateDraft("port", event.target.value)
-                }
-                placeholder="Any port"
-              />
-            </label>
-
-
-            <label className="text-xs text-muted">
-              AI prediction
-
-              <select
-                className="input mt-1"
-                value={draftFilters.attack}
-                onChange={(event) =>
-                  updateDraft("attack", event.target.value)
-                }
-              >
-
-                {ATTACKS.map((value) => (
-
-                  <option key={value} value={value}>
-                    {value || "All predictions"}
-                  </option>
-
-                ))}
-
-              </select>
-            </label>
-
-            <label className="text-xs text-muted">
-              Minimum risk score
-
-              <input
-                className="input mt-1"
-                type="number"
-                min="0"
-                max="100"
-                value={draftFilters.min_risk}
-                onChange={(event) =>
-                  updateDraft("min_risk", event.target.value)
-                }
-                placeholder="0 - 100"
-              />
-            </label>
-
-
-            <div className="flex flex-col justify-end gap-2">
-
-              <label className="flex items-center gap-2 text-xs text-muted">
-
-                <input
-                  type="checkbox"
-                  checked={draftFilters.threats_only}
-                  onChange={(event) =>
-                    updateDraft("threats_only", event.target.checked)
-                  }
-                />
-
-                Threats only
-
-              </label>
-
-              <div className="flex gap-2">
-
-                <button
-                  type="submit"
-                  className="btn-primary flex-1"
-                >
-                  Apply
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={clearFilters}
-                >
-                  Reset
-                </button>
-
-              </div>
-
-            </div>
-
-          </form>
-
-          <p className="mt-3 text-xs text-muted">
-            Applied filters:{" "}
-            {Object.entries(filters)
-              .filter(([, value]) => value !== "" && value !== false)
-              .map(([key, value]) => `${key}=${value}`)
-              .join(" · ") || "None"}
-          </p>
-
-        </Panel>
-
-
-        {/* =================================================
-            7. LIVE NETWORK FLOW TABLE
-            ================================================= */}
-
-        <Panel
-          title="Network flow records"
-          subtitle="Latest analysed flows returned by the backend. Refreshes every four seconds while live monitoring is enabled."
-          actions={
-            <span className="text-xs text-muted">
-              {rows.length} rows
-            </span>
-          }
-        >
-
-          {!flows.data ? (
-
-            <Empty>Loading network flows...</Empty>
-
-          ) : rows.length === 0 ? (
-
-            <Empty>No flows match the applied filters.</Empty>
-
-          ) : (
-
-            <div className="overflow-x-auto">
-
-              <table className="table">
-
-                <thead>
-                  <tr>
-                    <th>Timestamp</th>
-                    <th>Source IP</th>
-                    <th>Destination IP</th>
-                    <th>Protocol</th>
-                    <th>Packets</th>
-                    <th>Bytes</th>
-                    <th>AI prediction</th>
-                    <th>Anomaly</th>
-                    <th>Risk</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-
-                  {rows.map((flow) => (
-
-                    <tr key={flow.id}>
-
-                      <td className="text-muted">
-                        {fmtTime(flow.timestamp)}
-                      </td>
-
-                      <td className="ip">
-
-                        {flow.src_ip}
-
-                        {flow.threat_intel_hit && (
-                          <span
-                            className="ml-1 text-sev-critical"
-                            title="Known-bad IP"
-                            aria-label="Known-bad IP"
-                          >
-                            ●
-                          </span>
-                        )}
-
-                        <span className="text-muted">
-                          :{flow.src_port}
-                        </span>
-
-                      </td>
-
-                      <td className="ip">
-                        {flow.dst_ip}:{flow.dst_port}
-                      </td>
-
-                      <td>
-                        <span className="rounded-md border border-rule px-2 py-1 text-xs">
-                          {flow.protocol || "OTHER"}
-                        </span>
-                      </td>
-
-                      <td className="tabular-nums">
-                        {(Number(flow.fwd_packets) || 0) +
-                          (Number(flow.bwd_packets) || 0)}
-                      </td>
-
-                      <td className="tabular-nums">
-                        {fmtBytes(
-                          (Number(flow.fwd_bytes) || 0) +
-                          (Number(flow.bwd_bytes) || 0)
-                        )}
-                      </td>
-
-                      <td>
-
-                        {flow.predicted_attack === "BENIGN" ? (
-
-                          <span className="text-muted">
-                            Normal
-                          </span>
-
-                        ) : (
-
-                          <span className="font-semibold text-sev-high">
-
-                            {flow.predicted_attack}
-
-                            <span className="font-normal text-muted">
-                              {" "}
-                              {Math.round(
-                                (Number(flow.attack_probability) || 0) * 100
-                              )}%
-                            </span>
-
-                          </span>
-
-                        )}
-
-                      </td>
-
-                      <td>
-                        {flow.is_anomaly ? (
-                          <Severity level="Medium" />
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-
-                      <td>
-                        <RiskBar score={flow.risk_score} />
-                      </td>
-
-                    </tr>
-
-                  ))}
-
-                </tbody>
-
-              </table>
-
-            </div>
-
-          )}
-
-        </Panel>
 
       </div>
 
@@ -1076,6 +1083,41 @@ function DirectionCard({ label, value, packets, tone }) {
   );
 
 }
+
+
+/* =========================================================
+   SAMPLE FILES — small, safe example files for a live demo
+   ========================================================= */
+
+// Wireshark "Export Packet Dissections → As CSV" format.
+// One outside IP knocks on many ports (a port scan) and one normal HTTPS chat.
+const SAMPLE_WIRESHARK_CSV = [
+  "No.,Time,Source,Destination,Protocol,Length,Info",
+  ...[21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445, 993, 1433, 3306, 3389, 5432, 8080]
+    .flatMap((port, i) => [
+      `${i * 2 + 1},${(i * 0.004).toFixed(3)},45.155.205.233,10.0.1.10,TCP,60,"51515 → ${port} [SYN] Seq=0"`,
+      `${i * 2 + 2},${(i * 0.004 + 0.001).toFixed(3)},10.0.1.10,45.155.205.233,TCP,54,"${port} → 51515 [RST, ACK] Seq=1"`,
+    ]),
+  '40,1.000,192.168.1.25,10.0.1.11,TCP,74,"52000 → 443 [SYN] Seq=0"',
+  '41,1.020,10.0.1.11,192.168.1.25,TCP,74,"443 → 52000 [SYN, ACK] Seq=0 Ack=1"',
+  '42,1.040,192.168.1.25,10.0.1.11,TCP,66,"52000 → 443 [ACK] Seq=1 Ack=1"',
+  '43,1.060,192.168.1.25,10.0.1.11,TLSv1.3,583,"Client Hello"',
+  '44,1.110,10.0.1.11,192.168.1.25,TLSv1.3,1514,"Server Hello, Change Cipher Spec"',
+  '45,1.300,192.168.1.25,10.0.1.11,TLSv1.3,820,"Application Data"',
+  '46,1.420,10.0.1.11,192.168.1.25,TLSv1.3,1514,"Application Data"',
+  '47,2.100,192.168.1.25,10.0.1.11,TCP,66,"52000 → 443 [FIN, ACK] Seq=1340 Ack=3029"',
+].join("\n");
+
+// NetShield flow CSV format (same feature names the AI model uses).
+const SAMPLE_FLOW_CSV = [
+  "src_ip,dst_ip,src_port,dst_port,protocol,duration,fwd_packets,bwd_packets,fwd_bytes,bwd_bytes,flow_bytes_per_s,flow_packets_per_s,syn_count,ack_count,rst_count,fin_count,avg_packet_size",
+  "192.168.1.20,10.0.1.11,51000,443,TCP,1.8,9,8,3200,5400,4777.8,9.4,1,16,0,1,505.9",
+  "192.168.1.31,10.0.1.20,53001,53,UDP,0.05,1,1,74,190,5280,40,0,0,0,0,132",
+  "198.51.100.66,10.0.1.10,40001,80,TCP,0.02,9,0,630,0,31500,450,9,0,1,0,70",
+  "103.75.201.4,10.0.2.5,41022,22,TCP,5.5,26,24,2860,3360,1130.9,9.1,1,49,0,1,124.4",
+  "45.155.205.233,10.0.1.10,51515,3389,TCP,0.003,1,1,44,40,28000,666.7,1,0,1,0,42",
+  "91.240.118.172,10.0.3.15,49152,6667,TCP,80,6,6,1260,1140,30,0.15,1,11,0,0,200",
+].join("\n");
 
 
 /* =========================================================
@@ -1165,8 +1207,26 @@ function UploadPanel({ onDone }) {
       </div>
 
       <p className="mt-2 text-xs text-muted">
-        Export packet captures in Wireshark as CSV first. Native .pcap/.pcapng files are not accepted. Backend limit: 10 MiB and 5,000 rows per file.
+        In Wireshark use File → Export Packet Dissections → As CSV. Native .pcap/.pcapng files are not accepted. Limit: 10 MiB and 5,000 rows per file.
       </p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span>No file ready? Download a sample:</span>
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={() => downloadText("sample-wireshark-export.csv", SAMPLE_WIRESHARK_CSV, "text/csv")}
+        >
+          Wireshark sample (port scan)
+        </button>
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={() => downloadText("sample-network-flows.csv", SAMPLE_FLOW_CSV, "text/csv")}
+        >
+          Flow CSV sample (mixed attacks)
+        </button>
+      </div>
 
       <div className="mt-3">
         <ErrorNote message={error} />

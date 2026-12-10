@@ -82,7 +82,7 @@ class TrafficFlow(Base):
     risk_score = Column(Integer, default=0)
     risk_level = Column(String(10), default="Low")
     threat_intel_hit = Column(Boolean, default=False)
-    source = Column(String(20), default="sensor")  # sensor | upload | wireshark_csv
+    source = Column(String(20), default="sensor")  # simulator | sensor (tshark) | upload | wireshark_csv
 
 
 class Incident(Base):

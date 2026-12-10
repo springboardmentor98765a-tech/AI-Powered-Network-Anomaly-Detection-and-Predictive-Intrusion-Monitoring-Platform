@@ -7,6 +7,16 @@ import { Footer, Shield } from "@/components/AppShell";
 import { ErrorNote } from "@/components/ui";
 import { api, getToken, saveSession } from "@/lib/api";
 
+// One-click demo sign-in. Only shown by `npm run dev`; a production build
+// (npm run build) never shows these, and the backend does not create these
+// accounts when ENVIRONMENT=production.
+const SHOW_DEMO_ACCOUNTS = process.env.NODE_ENV === "development";
+const DEMO_ACCOUNTS = [
+  { label: "Admin", username: "admin", password: "admin123", note: "manages users" },
+  { label: "Analyst", username: "analyst", password: "analyst123", note: "handles alerts" },
+  { label: "Viewer", username: "viewer", password: "viewer123", note: "read only" },
+];
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -33,8 +43,12 @@ export default function LoginPage() {
     setNotice("");
   }
 
-  async function signIn(e) {
+  function signIn(e) {
     e.preventDefault();
+    return signInWith(identifier.trim(), password);
+  }
+
+  async function signInWith(username, secret) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -43,8 +57,8 @@ export default function LoginPage() {
       const res = await api("/api/auth/login", {
         method: "POST",
         body: {
-          username: identifier.trim(),
-          password,
+          username,
+          password: secret,
         },
       });
 
@@ -230,6 +244,32 @@ export default function LoginPage() {
                 <p className="text-xs text-muted text-center">
                   New to NetShield AI? Select Create account to register.
                 </p>
+
+                {SHOW_DEMO_ACCOUNTS && (
+                  <div className="rounded-lg border border-rule p-3">
+                    <p className="text-xs text-muted mb-2">
+                      Demo accounts (local development only) — click to sign in:
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {DEMO_ACCOUNTS.map((account) => (
+                        <button
+                          key={account.username}
+                          type="button"
+                          className="btn-ghost justify-center flex-col py-2"
+                          disabled={busy}
+                          onClick={() => {
+                            setIdentifier(account.username);
+                            setPassword(account.password);
+                            signInWith(account.username, account.password);
+                          }}
+                        >
+                          <span className="text-sm">{account.label}</span>
+                          <span className="text-[10px] text-muted">{account.note}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </form>
             )}
 

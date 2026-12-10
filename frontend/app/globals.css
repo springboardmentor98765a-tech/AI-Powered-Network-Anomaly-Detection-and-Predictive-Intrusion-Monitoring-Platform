@@ -166,14 +166,12 @@ button:disabled {
    BUTTONS
    ========================================================= */
 
+/* Shared shape for every button style (btn, btn-primary, btn-ghost, btn-danger). */
 .btn,
 .btn-primary,
+.btn-ghost,
+.btn-danger,
 .primary-action {
-  color: #24130B;
-  background: linear-gradient(135deg, #FFB17D, #E9783F);
-  border-color: #E9783F;
-}
-.btn-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -194,6 +192,15 @@ button:disabled {
     transform .16s ease;
 }
 
+.btn:disabled,
+.btn-primary:disabled,
+.btn-ghost:disabled,
+.btn-danger:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.btn-ghost:hover:not(:disabled),
 .btn:hover:not(:disabled) {
   color: var(--text);
   background: var(--surface-hover);
@@ -659,12 +666,11 @@ button:disabled {
 
 .soc-breadcrumb {
   display: block;
-  margin-bottom: 1px;
-  color: #7f96ad;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  margin-top: 2px;
+  color: #8fa5bb;
+  font-size: 12.5px;
+  font-weight: 450;
+  line-height: 1.4;
 }
 
 .soc-page-heading h1 {
@@ -1667,7 +1673,7 @@ button:disabled {
   }
 
   .soc-breadcrumb {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .soc-page-heading h1 {

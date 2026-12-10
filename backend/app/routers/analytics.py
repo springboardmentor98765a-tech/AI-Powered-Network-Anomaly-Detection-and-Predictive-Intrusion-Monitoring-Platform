@@ -1,10 +1,10 @@
 # NetShield AI — Analytics dashboard data and threat intelligence reports
 # Developed by Krish | SKK Projects
-from collections import Counter
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import PlainTextResponse
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app import models
@@ -15,89 +15,119 @@ from app.services.threat_intel import lookup
 router = APIRouter(prefix="/api/analytics", tags=["Analytics"])
 
 
-def _flows_since(db: Session, minutes: int):
-    since = utcnow() - timedelta(minutes=minutes)
-    return db.query(models.TrafficFlow).filter(models.TrafficFlow.timestamp >= since).all()
+def _since(minutes: int):
+    return utcnow() - timedelta(minutes=minutes)
+
+
+def _recent(db: Session, minutes: int, *columns):
+    """Query only the columns we need for flows in the time window (fast on large tables)."""
+    flow = models.TrafficFlow
+    return db.query(*columns).filter(flow.timestamp >= _since(minutes))
+
+
+IS_ATTACK = case((models.TrafficFlow.predicted_attack != "BENIGN", 1), else_=0)
+IS_ANOMALY = case((models.TrafficFlow.is_anomaly.is_(True), 1), else_=0)
+IS_INTEL_HIT = case((models.TrafficFlow.threat_intel_hit.is_(True), 1), else_=0)
 
 
 @router.get("/overview")
-def overview(minutes: int = 60, db: Session = Depends(get_db), _=Depends(get_current_user)):
-    flows = _flows_since(db, minutes)
-    attacks = [f for f in flows if f.predicted_attack != "BENIGN"]
+def overview(minutes: int = Query(60, ge=1, le=10080), db: Session = Depends(get_db),
+             _=Depends(get_current_user)):
+    """Headline numbers. Counting happens inside the database, not in Python."""
+    flow = models.TrafficFlow
+    total, attacks, anomalies, intel_hits, avg_risk = _recent(
+        db, minutes,
+        func.count(flow.id), func.coalesce(func.sum(IS_ATTACK), 0), func.coalesce(func.sum(IS_ANOMALY), 0),
+        func.coalesce(func.sum(IS_INTEL_HIT), 0), func.avg(flow.risk_score),
+    ).one()
     open_alerts = db.query(models.Alert).filter(models.Alert.status == "open")
     return {
         "minutes": minutes,
-        "total_flows": len(flows),
-        "attack_flows": len(attacks),
-        "anomalies": sum(1 for f in flows if f.is_anomaly),
-        "threat_intel_hits": sum(1 for f in flows if f.threat_intel_hit),
-        "avg_risk": round(sum(f.risk_score for f in flows) / len(flows), 1) if flows else 0,
+        "total_flows": int(total or 0),
+        "attack_flows": int(attacks or 0),
+        "anomalies": int(anomalies or 0),
+        "threat_intel_hits": int(intel_hits or 0),
+        "avg_risk": round(float(avg_risk), 1) if total else 0,
         "open_alerts": open_alerts.count(),
         "critical_open_alerts": open_alerts.filter(models.Alert.severity == "Critical").count(),
         "open_incidents": db.query(models.Incident).filter(models.Incident.status != "closed").count(),
-        "attack_share": round(len(attacks) / len(flows), 3) if flows else 0,
+        "attack_share": round(int(attacks or 0) / total, 3) if total else 0,
     }
 
 
 @router.get("/timeline")
-def timeline(minutes: int = 120, bucket: int = 5, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def timeline(minutes: int = Query(120, ge=1, le=10080), bucket: int = Query(5, ge=1, le=1440),
+             db: Session = Depends(get_db), _=Depends(get_current_user)):
     """Traffic vs attacks over time, in buckets of `bucket` minutes."""
     now = utcnow()
     start = now - timedelta(minutes=minutes)
     n = max(1, minutes // bucket)
     data = [{"time": (start + timedelta(minutes=bucket * i)).isoformat(), "total": 0, "attacks": 0,
              "anomalies": 0} for i in range(n)]
-    for f in _flows_since(db, minutes):
-        i = min(int((f.timestamp - start).total_seconds() // (bucket * 60)), n - 1)
+    flow = models.TrafficFlow
+    for ts, attack, anomaly in _recent(db, minutes, flow.timestamp, flow.predicted_attack, flow.is_anomaly):
+        i = max(0, min(int((ts - start).total_seconds() // (bucket * 60)), n - 1))
         data[i]["total"] += 1
-        data[i]["attacks"] += int(f.predicted_attack != "BENIGN")
-        data[i]["anomalies"] += int(f.is_anomaly)
+        data[i]["attacks"] += int(attack != "BENIGN")
+        data[i]["anomalies"] += int(bool(anomaly))
     return data
 
 
 @router.get("/attack-types")
-def attack_types(minutes: int = 120, db: Session = Depends(get_db), _=Depends(get_current_user)):
-    return dict(Counter(f.predicted_attack for f in _flows_since(db, minutes)
-                        if f.predicted_attack != "BENIGN"))
+def attack_types(minutes: int = Query(120, ge=1, le=10080), db: Session = Depends(get_db),
+                 _=Depends(get_current_user)):
+    flow = models.TrafficFlow
+    rows = (_recent(db, minutes, flow.predicted_attack, func.count(flow.id))
+            .filter(flow.predicted_attack != "BENIGN").group_by(flow.predicted_attack).all())
+    return {attack: int(count) for attack, count in rows}
 
 
 @router.get("/severity")
-def severity(minutes: int = 120, db: Session = Depends(get_db), _=Depends(get_current_user)):
-    since = utcnow() - timedelta(minutes=minutes)
-    alerts = db.query(models.Alert.severity).filter(models.Alert.created_at >= since).all()
-    counts = Counter(s for (s,) in alerts)
-    return {k: counts.get(k, 0) for k in ("Low", "Medium", "High", "Critical")}
+def severity(minutes: int = Query(120, ge=1, le=10080), db: Session = Depends(get_db),
+             _=Depends(get_current_user)):
+    rows = (db.query(models.Alert.severity, func.count(models.Alert.id))
+            .filter(models.Alert.created_at >= _since(minutes)).group_by(models.Alert.severity).all())
+    counts = dict(rows)
+    return {k: int(counts.get(k, 0)) for k in ("Low", "Medium", "High", "Critical")}
 
 
 @router.get("/threat-intel")
-def threat_intel(minutes: int = 1440, db: Session = Depends(get_db), _=Depends(get_current_user)):
+def threat_intel(minutes: int = Query(1440, ge=1, le=10080), db: Session = Depends(get_db),
+                 _=Depends(get_current_user)):
     """Top attackers (with reputation), top targets and attack trend data."""
-    attacks = [f for f in _flows_since(db, minutes) if f.predicted_attack != "BENIGN"]
-    by_src, src_types, src_risk = Counter(), {}, {}
-    targets = Counter()
-    for f in attacks:
-        by_src[f.src_ip] += 1
-        src_types.setdefault(f.src_ip, Counter())[f.predicted_attack] += 1
-        src_risk[f.src_ip] = max(src_risk.get(f.src_ip, 0), f.risk_score)
-        targets[f"{f.dst_ip}:{f.dst_port}"] += 1
+    flow = models.TrafficFlow
+    attacks = _recent(db, minutes, flow.id).filter(flow.predicted_attack != "BENIGN")
+    total_attacks = attacks.count()
+    known_bad = attacks.filter(flow.threat_intel_hit.is_(True)).count()
+
+    top_sources = (_recent(db, minutes, flow.src_ip, func.count(flow.id).label("n"), func.max(flow.risk_score))
+                   .filter(flow.predicted_attack != "BENIGN")
+                   .group_by(flow.src_ip).order_by(func.count(flow.id).desc()).limit(10).all())
     top_attackers = []
-    for ip, n in by_src.most_common(10):
+    for ip, n, max_risk in top_sources:
+        main_attack = (_recent(db, minutes, flow.predicted_attack, func.count(flow.id).label("n"))
+                       .filter(flow.src_ip == ip, flow.predicted_attack != "BENIGN")
+                       .group_by(flow.predicted_attack).order_by(func.count(flow.id).desc()).first())
         rep = lookup(ip)
         top_attackers.append({
-            "ip": ip, "attacks": n, "max_risk": src_risk[ip],
-            "main_attack": src_types[ip].most_common(1)[0][0],
+            "ip": ip, "attacks": int(n), "max_risk": int(max_risk or 0),
+            "main_attack": main_attack[0] if main_attack else "-",
             "reputation": rep["tag"] if rep else "Unknown", "country": rep["country"] if rep else "-",
         })
+
+    top_targets = (_recent(db, minutes, flow.dst_ip, flow.dst_port, func.count(flow.id))
+                   .filter(flow.predicted_attack != "BENIGN")
+                   .group_by(flow.dst_ip, flow.dst_port).order_by(func.count(flow.id).desc()).limit(10).all())
     return {
-        "minutes": minutes, "total_attacks": len(attacks),
+        "minutes": minutes, "total_attacks": total_attacks,
         "top_attackers": top_attackers,
-        "top_targets": [{"target": t, "attacks": n} for t, n in targets.most_common(10)],
-        "known_bad_hits": sum(1 for f in attacks if f.threat_intel_hit),
+        "top_targets": [{"target": f"{ip}:{port}", "attacks": int(n)} for ip, port, n in top_targets],
+        "known_bad_hits": known_bad,
     }
 
 
 @router.get("/report", response_class=PlainTextResponse)
-def threat_report(minutes: int = 1440, db: Session = Depends(get_db), user=Depends(get_current_user)):
+def threat_report(minutes: int = Query(1440, ge=1, le=10080), db: Session = Depends(get_db), user=Depends(get_current_user)):
     """Downloadable threat intelligence report (Markdown text)."""
     ov = overview(minutes, db, user)
     ti = threat_intel(minutes, db, user)

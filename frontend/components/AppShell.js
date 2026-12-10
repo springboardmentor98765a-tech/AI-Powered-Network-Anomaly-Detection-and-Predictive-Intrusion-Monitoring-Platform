@@ -16,17 +16,31 @@ import {
 } from "@/lib/api";
 
 const NAV = [
-  { href: "/dashboard", label: "Overview", role: "viewer", icon: "grid" },
-  { href: "/traffic", label: "Network traffic", role: "viewer", icon: "activity" },
-  { href: "/alerts", label: "Alerts", role: "viewer", icon: "bell" },
-  { href: "/incidents", label: "Incidents", role: "viewer", icon: "shield" },
-  { href: "/intelligence", label: "Threat intelligence", role: "viewer", icon: "brain" },
-  { href: "/teams", label: "Teams", role: "viewer", icon: "users" },
-  { href: "/users", label: "User administration", role: "admin", icon: "settings" },
+  { href: "/dashboard", label: "Overview", role: "viewer", icon: "grid",
+    hint: "Module 6 · A one-screen summary of network health, attacks and the AI forecast." },
+  { href: "/traffic", label: "Network traffic", role: "viewer", icon: "activity",
+    hint: "Module 2 · Every network flow, what the AI decided about it, and CSV / Wireshark import." },
+  { href: "/alerts", label: "Alerts", role: "viewer", icon: "bell",
+    hint: "Module 5 · Risky flows become alerts. Acknowledge, resolve or escalate them here." },
+  { href: "/incidents", label: "Incidents", role: "viewer", icon: "shield",
+    hint: "Module 5 · Group related alerts into one investigation, assign it, add notes and close it." },
+  { href: "/intelligence", label: "Threat intelligence", role: "viewer", icon: "brain",
+    hint: "Modules 3, 4, 6 & 7 · Top attackers, AI model accuracy, downloadable reports and retraining." },
+  { href: "/teams", label: "Teams", role: "viewer", icon: "users",
+    hint: "Module 1 · Security teams that analysts belong to." },
+  { href: "/users", label: "User administration", role: "admin", icon: "settings",
+    hint: "Module 1 · Approve sign-ups, change roles, disable accounts and read the audit log." },
 ];
+
+const ROLE_NAMES = {
+  admin: "Administrator",
+  analyst: "Analyst",
+  team_lead: "Team lead",
+  viewer: "Viewer",
+};
+
 function formatRole(role) {
-  const value = String(role || "viewer");
-  return value.charAt(0).toUpperCase() + value.slice(1);
+  return ROLE_NAMES[role] || "Viewer";
 }
 
 function NavIcon({ name }) {
@@ -145,6 +159,10 @@ export default function AppShell({ title, actions, children }) {
     clearSession();
     router.replace("/");
   }
+
+  const pageHint = NAV.find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  )?.hint;
 
   const initials = (user.full_name || user.username || "NS")
     .split(/\s+/)
@@ -272,10 +290,10 @@ export default function AppShell({ title, actions, children }) {
               </button>
 
               <div className="soc-page-heading">
-                <span className="soc-breadcrumb">
-                  Security operations / Workspace
-                </span>
                 <h1>{title}</h1>
+                {pageHint && (
+                  <span className="soc-breadcrumb">{pageHint}</span>
+                )}
               </div>
             </div>
 

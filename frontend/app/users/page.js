@@ -9,6 +9,22 @@ import { usePolling } from "@/lib/usePolling";
 
 const EMPTY_USER = { username: "", email: "", full_name: "", password: "", role: "analyst", team_id: "" };
 
+// Every role the backend accepts. Keep in sync with backend/app/schemas.py (Role).
+const ROLES = [
+  { value: "admin", label: "Administrator" },
+  { value: "team_lead", label: "Team lead" },
+  { value: "analyst", label: "Analyst" },
+  { value: "viewer", label: "Viewer" },
+];
+
+const RoleOptions = () => ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>);
+
+function accountStatus(u) {
+  if (u.approval_status === "pending") return { text: "Waiting for approval", cls: "text-sev-medium" };
+  if (u.approval_status === "rejected") return { text: "Rejected", cls: "text-sev-critical" };
+  return u.is_active ? { text: "Active", cls: "text-sev-low" } : { text: "Disabled", cls: "text-muted" };
+}
+
 export default function UsersPage() {
   const me = getUser();
   const users = usePolling(() => api("/api/users"), 30000);
@@ -19,6 +35,7 @@ export default function UsersPage() {
   const [team, setTeam] = useState({ name: "", description: "" });
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [approveRole, setApproveRole] = useState({});
 
   if (!can(me, "admin")) return <AppShell title="Users and audit"><ErrorNote message="Only administrators can open this page." /></AppShell>;
 
@@ -41,7 +58,7 @@ export default function UsersPage() {
   const patch = (u, body, text) => run(() => api(`/api/users/${u.id}`, { method: "PATCH", body }), text);
   const approveRequest = (u, role) => run(
     () => api(`/api/users/${u.id}/approve`, { method: "POST", body: { role } }),
-    `${u.username} has been approved as ${role}.`
+    `${u.username} has been approved as ${ROLES.find((r) => r.value === role)?.label || role}.`
   );
   const rejectRequest = (u) => run(
     () => api(`/api/users/${u.id}/reject`, { method: "POST" }),
@@ -54,25 +71,62 @@ export default function UsersPage() {
       <ErrorNote message={err || users.error} />
       {msg && <p className="text-sm text-sev-low" role="status">{msg}</p>}
 
-      <div className="grid xl:grid-cols-3 gap-4">
-        <Panel title="Team members" subtitle="Admins manage users. Analysts handle alerts. Viewers can only look." className="xl:col-span-2">
+      <Panel title="Waiting for approval" subtitle="People who used “Create account” on the login page. They cannot sign in until you approve them.">
+        {registrationRequests.error && <ErrorNote message={registrationRequests.error} />}
+        {!registrationRequests.data ? <Empty>Loading registration requests...</Empty> : registrationRequests.data.length === 0 ? <Empty>No pending registration requests.</Empty> : (
+          <div className="overflow-x-auto">
+            <table className="table">
+              <thead><tr><th>Name</th><th>Email</th><th>Requested role</th><th>Approve as</th><th>Action</th></tr></thead>
+              <tbody>
+                {registrationRequests.data.map((u) => (
+                  <tr key={u.id}>
+                    <td>{u.full_name || u.username}</td><td className="text-muted">{u.email}</td>
+                    <td>{ROLES.find((r) => r.value === u.requested_role)?.label || "Analyst"}</td>
+                    <td>
+                      <select className="input w-auto min-w-[9.5rem] py-1" aria-label={`Approve ${u.username} as`}
+                        value={approveRole[u.id] || u.requested_role || "analyst"}
+                        onChange={(e) => setApproveRole({ ...approveRole, [u.id]: e.target.value })}>
+                        <RoleOptions />
+                      </select>
+                    </td>
+                    <td className="flex gap-2">
+                      <button className="btn-primary" onClick={() => approveRequest(u, approveRole[u.id] || u.requested_role || "analyst")}>Approve</button>
+                      <button className="btn-ghost" onClick={() => rejectRequest(u)}>Reject</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      <Panel title="Team members" subtitle="Administrators manage users. Analysts and team leads handle alerts. Viewers can only look.">
           {!users.data ? <Empty>Loading...</Empty> : (
             <div className="overflow-x-auto">
               <table className="table">
-                <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Team</th><th>Role</th><th>Status</th></tr></thead>
+                <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Team</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
-                  {users.data.map((u) => (
+                  {users.data.filter((u) => u.approval_status !== "pending").map((u) => (
                     <tr key={u.id}>
                       <td className="font-medium">{u.username}</td><td>{u.full_name}</td><td className="text-muted">{u.email}</td>
-                      <td>{teamName(u.team_id)}</td>
                       <td>
-                        <select className="input w-auto py-1" value={u.role} disabled={u.id === me.id} aria-label={`Role for ${u.username}`}
-                          onChange={(e) => patch(u, { role: e.target.value }, `${u.username} is now ${e.target.value}.`)}>
-                          <option value="admin">admin</option><option value="analyst">analyst</option><option value="viewer">viewer</option>
+                        <select className="input w-auto min-w-[9rem] py-1" value={u.team_id || ""} aria-label={`Team for ${u.username}`}
+                          onChange={(e) => patch(u, { team_id: e.target.value ? Number(e.target.value) : null },
+                            `${u.username} moved to ${e.target.value ? teamName(Number(e.target.value)) : "no team"}.`)}>
+                          <option value="">No team</option>
+                          {(teams.data || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                         </select>
                       </td>
                       <td>
-                        <button className="btn-ghost" disabled={u.id === me.id}
+                        <select className="input w-auto min-w-[9.5rem] py-1" value={u.role} disabled={u.id === me.id} aria-label={`Role for ${u.username}`}
+                          onChange={(e) => patch(u, { role: e.target.value }, `${u.username} is now ${ROLES.find((r) => r.value === e.target.value)?.label}.`)}>
+                          <RoleOptions />
+                        </select>
+                      </td>
+                      <td className={accountStatus(u).cls}>{accountStatus(u).text}</td>
+                      <td>
+                        <button className="btn-ghost" disabled={u.id === me.id || u.approval_status === "rejected"}
                           onClick={() => patch(u, { is_active: !u.is_active }, `${u.username} ${u.is_active ? "disabled" : "enabled"}.`)}>
                           {u.is_active ? "Disable" : "Enable"}
                         </button>
@@ -83,10 +137,10 @@ export default function UsersPage() {
               </table>
             </div>
           )}
-        </Panel>
+      </Panel>
 
-        <div className="space-y-4">
-          <Panel title="Add a user">
+      <div className="grid lg:grid-cols-2 gap-4">
+          <Panel title="Add a user" subtitle="Accounts created here are active immediately.">
             <form onSubmit={createUser} className="space-y-3">
               <input className="input" placeholder="Username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required minLength={3} aria-label="Username" />
               <input className="input" placeholder="Full name" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} aria-label="Full name" />
@@ -94,7 +148,7 @@ export default function UsersPage() {
               <input className="input" type="password" placeholder="Password (6+ characters)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} aria-label="Password" />
               <div className="grid grid-cols-2 gap-2">
                 <select className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} aria-label="Role">
-                  <option value="analyst">analyst</option><option value="viewer">viewer</option><option value="admin">admin</option>
+                  <RoleOptions />
                 </select>
                 <select className="input" value={form.team_id} onChange={(e) => setForm({ ...form, team_id: e.target.value })} aria-label="Team">
                   <option value="">No team</option>
@@ -111,27 +165,7 @@ export default function UsersPage() {
               <button className="btn-ghost">Add</button>
             </form>
           </Panel>
-        </div>
       </div>
-
-      <Panel title="Registration requests" subtitle="New accounts remain inactive until an administrator assigns an effective role.">
-        {registrationRequests.error && <ErrorNote message={registrationRequests.error} />}
-        {!registrationRequests.data ? <Empty>Loading registration requests...</Empty> : registrationRequests.data.length === 0 ? <Empty>No pending registration requests.</Empty> : (
-          <div className="overflow-x-auto">
-            <table className="table">
-              <thead><tr><th>Name</th><th>Email</th><th>Requested role</th><th>Action</th></tr></thead>
-              <tbody>
-                {registrationRequests.data.map((u) => (
-                  <tr key={u.id}>
-                    <td>{u.full_name || u.username}</td><td className="text-muted">{u.email}</td><td>{u.requested_role || "analyst"}</td>
-                    <td className="flex gap-2"><button className="btn-primary" onClick={() => approveRequest(u, u.requested_role || "analyst")}>Approve</button><button className="btn-ghost" onClick={() => rejectRequest(u)}>Reject</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
 
       <Panel title="Audit log" subtitle="Every login and change is recorded here">
         {!audit.data ? <Empty>Loading...</Empty> : (

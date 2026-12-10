@@ -27,6 +27,7 @@ def model_metrics(_=Depends(get_current_user)):
         raise HTTPException(404, "Model not trained yet")
     data = json.loads(trainer.METRICS_PATH.read_text())
     data["training_in_progress"] = _training["running"]
+    data["last_training_error"] = _training["last_error"]
     return data
 
 

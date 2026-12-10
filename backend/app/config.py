@@ -6,6 +6,28 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_env_file(path: Path) -> None:
+    """Read simple KEY=value lines from backend/.env (local runs).
+
+    Values already set in the real environment (Docker, the shell, the tests)
+    always win, so this file only fills in what is missing.
+    """
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
+_load_env_file(BASE_DIR / ".env")
+
+
 class Settings:
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development").lower()
 
@@ -23,6 +45,11 @@ class Settings:
     # Live traffic simulator (acts like a network sensor)
     SIMULATOR_ENABLED: bool = os.getenv("SIMULATOR_ENABLED", "true").lower() == "true"
     SIMULATOR_INTERVAL: float = float(os.getenv("SIMULATOR_INTERVAL", "4"))
+    # Simulated demo traffic older than this is deleted automatically so the
+    # database and the open-alert queue do not grow forever. Uploaded files,
+    # live-sensor traffic and alerts linked to an incident are never deleted.
+    # Set to 0 to keep everything.
+    SIMULATOR_RETENTION_HOURS: float = float(os.getenv("SIMULATOR_RETENTION_HOURS", "24"))
 
     # Optional metadata-only tshark sensor. It is disabled by default because
     # packet capture needs explicit authorization and local OS permissions.
@@ -47,7 +74,9 @@ class Settings:
     SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USER: str = os.getenv("SMTP_USER", "")
     SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
-    ALERT_EMAIL_TO: str = os.getenv("ALERT_EMAIL_TO", "")
+    ALERT_EMAIL_TO: str = os.getenv("ALERT_EMAIL_TO", "")  # comma-separated for several people
+    # At most one email per attacker + attack type in this many minutes (stops inbox floods)
+    ALERT_EMAIL_COOLDOWN_MINUTES: int = int(os.getenv("ALERT_EMAIL_COOLDOWN_MINUTES", "15"))
 
 
 settings = Settings()

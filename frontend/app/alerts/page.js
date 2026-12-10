@@ -46,7 +46,9 @@ export default function AlertsPage() {
 
   const alerts = usePolling(
     () => api(`/api/alerts?${qs}`),
-    6000
+    6000,
+    true,
+    qs.toString()
   );
 
   const groups = usePolling(
@@ -171,13 +173,13 @@ export default function AlertsPage() {
               </div>
 
               <span className="severity-badge sev-high">
-                {groups.data.length} attack groups
+                {groups.data.length} attacker{groups.data.length === 1 ? "" : "s"} · top 3 shown
               </span>
             </div>
 
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 
-              {groups.data.slice(0, 6).map((g) => (
+              {groups.data.slice(0, 3).map((g) => (
                 <article
                   key={g.src_ip}
                   className="rounded-xl border border-rule bg-panel/65 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-signal/50 hover:bg-panel"
@@ -254,14 +256,21 @@ export default function AlertsPage() {
 
         <Panel
           title="Alert queue"
-          subtitle="Prioritised by status, severity and risk score. Take action directly from individual rows."
+          subtitle={
+            canAct
+              ? "Most urgent first (open → severity → risk). Use the buttons on each row, or tick several rows for bulk actions."
+              : "Most urgent first (open → severity → risk). Your viewer role can look but not change alerts."
+          }
           actions={
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-nowrap gap-2">
 
               <select
                 className="input w-auto py-1.5"
                 value={status}
-                onChange={(e) => setStatus(e.target.value)}
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  setSelected([]);
+                }}
                 aria-label="Filter alerts by status"
               >
                 <option value="">All statuses</option>
@@ -273,7 +282,10 @@ export default function AlertsPage() {
               <select
                 className="input w-auto py-1.5"
                 value={severity}
-                onChange={(e) => setSeverity(e.target.value)}
+                onChange={(e) => {
+                  setSeverity(e.target.value);
+                  setSelected([]);
+                }}
                 aria-label="Filter alerts by severity"
               >
                 <option value="">All severities</option>
@@ -373,8 +385,8 @@ export default function AlertsPage() {
                           type="checkbox"
                           aria-label="Select all visible alerts"
                           checked={
-                            selected.length > 0 &&
-                            selected.length === allIds.length
+                            allIds.length > 0 &&
+                            allIds.every((id) => selected.includes(id))
                           }
                           onChange={(e) =>
                             setSelected(
@@ -385,15 +397,12 @@ export default function AlertsPage() {
                       </th>
                     )}
 
-                    <th>#</th>
                     <th>Raised</th>
                     <th>Security event</th>
                     <th>Severity</th>
-                    <th>Source IP</th>
-                    <th>Destination</th>
+                    <th>Attacker → Target</th>
                     <th>Risk</th>
                     <th>Status</th>
-                    <th>Incident</th>
 
                     {canAct && <th>Quick actions</th>}
 
@@ -416,11 +425,7 @@ export default function AlertsPage() {
                         </td>
                       )}
 
-                      <td className="text-muted">
-                        {a.id}
-                      </td>
-
-                      <td className="text-muted">
+                      <td className="text-muted whitespace-nowrap">
                         {fmtDateTime(a.created_at)}
                       </td>
 
@@ -431,7 +436,8 @@ export default function AlertsPage() {
                           </p>
 
                           <p className="mt-1 text-xs text-muted">
-                            {a.attack_type}
+                            #{a.id} · {a.attack_type}
+                            {a.incident_id ? ` · incident #${a.incident_id}` : ""}
                           </p>
                         </div>
                       </td>
@@ -440,11 +446,9 @@ export default function AlertsPage() {
                         <Severity level={a.severity} />
                       </td>
 
-                      <td className="ip">
+                      <td className="ip whitespace-nowrap">
                         {a.src_ip}
-                      </td>
-
-                      <td className="ip">
+                        <span className="text-muted"> → </span>
                         {a.dst_ip}:{a.dst_port}
                       </td>
 
@@ -456,11 +460,6 @@ export default function AlertsPage() {
                         <Status value={a.status} />
                       </td>
 
-                      <td className="text-muted">
-                        {a.incident_id
-                          ? `#${a.incident_id}`
-                          : "—"}
-                      </td>
 
 
                       {/* =================================================

@@ -106,6 +106,11 @@ def load_unsw(path: str, max_rows: int | None = 200_000) -> pd.DataFrame:
 # ---------------------------------------------------------------- Cleaning
 def clean_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     """Data cleaning: remove infinity, missing values, duplicates and negative numbers."""
+    # Public datasets occasionally contain whitespace, placeholders, or mixed
+    # numeric types.  Convert those safely before applying numeric operations;
+    # unparseable values become missing rows rather than crashing training.
+    df = df.copy()
+    df[FEATURES] = df[FEATURES].apply(pd.to_numeric, errors="coerce")
     df = df.replace([np.inf, -np.inf], np.nan).dropna(subset=FEATURES)
     df = df.drop_duplicates()
     df[FEATURES] = df[FEATURES].clip(lower=0)

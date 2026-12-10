@@ -31,8 +31,11 @@ export default function IntelligencePage() {
 
   async function retrain() {
     setErr(""); setMsg("");
-    try { const r = await api("/api/detection/retrain", { method: "POST" }); setMsg(r.message); }
-    catch (e) { setErr(e.message); }
+    try {
+      const r = await api("/api/detection/retrain", { method: "POST" });
+      setMsg(r.message);
+      metrics.refresh();
+    } catch (e) { setErr(e.message); }
   }
 
   return (
@@ -41,7 +44,7 @@ export default function IntelligencePage() {
         <button className="btn-ghost" onClick={downloadModelReport}>Download model report</button>
         <button className="btn-primary" onClick={downloadReport}>Download threat report</button>
       </>}>
-      <ErrorNote message={intel.error || err} />
+      <ErrorNote message={intel.error || metrics.error || err} />
       {msg && <p className="text-sm text-sev-low">{msg}</p>}
 
       {intel.data && (
@@ -76,9 +79,19 @@ export default function IntelligencePage() {
 }
 
 function ModelSection({ m, isAdmin, onRetrain }) {
-  const max = Math.max(...m.confusion_matrix.flat());
+  const max = Math.max(1, ...m.confusion_matrix.flat());
+  const synthetic = String(m.data_source || "").toLowerCase().includes("synthetic");
   return (
     <>
+      <div className="soc-section-label">AI model performance (Modules 3, 4 &amp; 7)</div>
+      {synthetic && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/[.07] p-3 text-xs text-amber-100">
+          These scores come from the built-in synthetic (CICIDS-style) training data. They show the
+          pipeline works end to end; they are not a claim about accuracy on a real network. Train with
+          CICIDS2017 or UNSW-NB15 for real benchmark numbers.
+        </p>
+      )}
+      {m.last_training_error && <ErrorNote message={`Last retraining failed: ${m.last_training_error}`} />}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat label="Detection accuracy" value={pct(m.classifier.accuracy)} tone="signal" hint={`${m.best_model} classifier`} />
         <Stat label="F1-score" value={pct(m.classifier.f1)} hint={`Precision ${pct(m.classifier.precision)}, recall ${pct(m.classifier.recall)}`} />
