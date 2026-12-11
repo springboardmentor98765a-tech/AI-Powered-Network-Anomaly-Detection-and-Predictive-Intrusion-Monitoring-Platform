@@ -374,17 +374,6 @@ A successful frontend build alone does not prove that the database, packet captu
 
 ---
 
-## Scope not yet implemented
-
-The following are separate capabilities and should not be confused with the currently implemented packet-monitoring and rule-based anomaly-analysis workflows:
-
-- Calibrated production probabilities and broad multiclass coverage beyond the attack labels in the current dataset extract.
-- Automated response/blocking and production-calibrated risk scores.
-- Full threat-intelligence enrichment and integrated security reporting.
-- Production deployment and operational hardening.
-
----
-
 ## Repository structure
 
 ```text
@@ -408,9 +397,4 @@ NetShield-AI/
 │   └── package.json
 └── README.md
 ```
-
 ---
-
-## Development note
-
-Keep local environment files, passwords, database exports, packet captures containing sensitive information, and generated datasets out of Git. Review `git status` and the staged diff before committing.
