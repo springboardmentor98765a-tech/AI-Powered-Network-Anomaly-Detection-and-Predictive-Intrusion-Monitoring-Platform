@@ -11,6 +11,7 @@ import {
   Network,
   ShieldAlert,
   Radar,
+  Bell,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -63,6 +64,12 @@ export default function AppLayout() {
       label: "Intrusion Prediction",
       path: "/intrusion-prediction",
       icon: Radar,
+      roles: networkRoles,
+    },
+    {
+      label: "Alert Management",
+      path: "/alert-management",
+      icon: Bell,
       roles: networkRoles,
     },
     {

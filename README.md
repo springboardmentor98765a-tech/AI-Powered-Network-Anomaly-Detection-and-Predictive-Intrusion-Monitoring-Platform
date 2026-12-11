@@ -16,7 +16,7 @@ The application is being developed incrementally. This README describes the func
 | Network monitoring | Implemented | TShark packet capture, PostgreSQL persistence, packet filtering, protocol statistics, traffic summaries, timelines, and host telemetry |
 | Anomaly detection | Implemented | Network behaviour analysis, suspicious-activity review, recurring-pattern analysis, and explainable risk classification |
 | Intrusion prediction | Implemented; local model trained; application not end-to-end verified | Dataset preprocessing, supervised benign/attack training and evaluation, live flow probabilities, formula-based risk scores, and historical recurrence estimates |
-| Alert management | Not implemented as a standalone module | The anomaly workflow supports team-based suspicious-activity reports and review decisions; a complete alert centre and notification system are separate work |
+| Alert management | Implemented; email requires SMTP credentials | Model-driven alert generation, risk prioritization, persisted incidents, notes/status, and high-priority email digests |
 | Security analytics and reporting | Partially implemented | Security overview and monitoring visualizations are available; broader threat-intelligence reporting and analytics remain future work |
 | Machine-learning prediction | Implemented separately from anomaly detection | Module 4 provides trained-model attack probability and repeat-likelihood estimates; Module 3 remains rule and historical-baseline based |
 
@@ -27,6 +27,7 @@ The authenticated workspace uses a compact sidebar:
 - **Security Overview** — `/dashboard`
 - **Network Monitoring** — `/network-monitoring`
 - **Intrusion Prediction** — `/intrusion-prediction`
+- **Alert Management** — `/alert-management`
 - **Anomaly Detection** — `/anomaly-detection`
 - **User Management** — groups the existing Users, Roles, and Teams pages under one navigation entry. The pages retain their individual routes and permissions.
 - **Audit Logs** — `/audit-logs`, intentionally kept as a separate navigation entry.
@@ -191,9 +192,17 @@ Risk and recurrence formulas are displayed in the application and in [the one-pa
 - `risk_score = round(attack_probability × 100)`
 - `repeat_probability = repeat_active_days ÷ observed_network_days × 100` over the preceding 30 days
 
-Scores of 95–100 show a review recommendation to check affected account passwords and relevant access point configuration. This does not confirm an intrusion or create an alert. The current local CSV has 1,048,575 rows and labels for Benign, FTP-BruteForce, and SSH-Bruteforce; predictions are limited by those represented labels and by the metadata features available to live capture. Model probabilities and evaluation metrics are dataset-specific and should not be treated as production guarantees.
+Scores of 95–100 show a review recommendation to check affected account passwords and relevant access point configuration. A score does not confirm an intrusion; Module 5 can create a corresponding alert for a scored live flow. The current local CSV has 1,048,575 rows and labels for Benign, FTP-BruteForce, and SSH-Bruteforce; predictions are limited by those represented labels and by the metadata features available to live capture. Model probabilities and evaluation metrics are dataset-specific and should not be treated as production guarantees.
 
 An Administrator can train or retrain from the Intrusion Prediction page after the dataset schema check passes. Raw data and model artifacts remain local and ignored by Git.
+
+## 5. Alert management
+
+The alert worker checks live flow predictions every 30 seconds by default and persists a deduplicated incident for scored flows above 0/100. It requires the Module 4 model to be trained and recent packet captures to provide flows. Priority follows the predictor's bands: Low 1–39, Medium 40–69, and High 70–100. Scores of 95/100 or higher show the recommendation to check passwords and access-point security.
+
+The Alert Management page has four selectable sections: **Real-time Alerts**, **Alert Prioritization**, **Incident Management**, and **Security Notifications**. Administrators and Team Leads can add notes and move incidents through Open, In Progress, and Completed. Security Analysts can view and investigate incident details. Reappearing completed incidents reopen, and priority escalation starts a new notification generation.
+
+For the current demo, users can enable email alerts. Only High priority incidents (risk 70+) are emailed; Low and Medium incidents remain visible in the app. High incidents detected in the same scan are grouped into one email per opted-in user. Email uses SMTP; configure `backend/.env` using `backend/.env.example`. Delivery state is recorded, while provider credentials and copies of delivery addresses are not stored in alert records. Administrators can click **Send one demo email** on the Real-time Alerts tab. It creates one clearly labelled synthetic incident and sends one email to the signed-in administrator's address; it is not a live detection and does not notify other users. A successful demo send is one-time per administrator account.
 
 ---
 
@@ -253,6 +262,15 @@ DB_USER=postgres
 DB_PASSWORD=YOUR_POSTGRES_PASSWORD
 SECRET_KEY=REPLACE_WITH_A_LONG_RANDOM_SECRET
 ACCESS_TOKEN_EXPIRE_MINUTES=30
+ALERT_SCAN_INTERVAL_SECONDS=30
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM_NUMBER=
 ```
 
 Do not commit `.env` or real passwords/secrets. The backend settings read the individual `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` variables.
@@ -307,6 +325,7 @@ Depending on the Windows installation and selected interface, packet capture may
 | `/dashboard` | Security Overview | Authenticated users |
 | `/network-monitoring` | Network Monitoring | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/intrusion-prediction` | Intrusion Prediction | Administrator, Security Analyst, Team Lead / Supervisor |
+| `/alert-management` | Alert Management | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/anomaly-detection` | Anomaly Detection | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/users` | Users (inside User Management) | Administrator |
 | `/roles` | Roles (inside User Management) | Administrator |
@@ -347,6 +366,7 @@ npm run lint
 - Start and stop a packet capture and verify that packets are persisted and displayed.
 - Check the four Anomaly Detection sections and their independent data panels.
 - Confirm the CIC-IDS-2018 CSV schema, train the Module 4 model as an Administrator, and review its evaluation metrics and live-flow results.
+- Configure SMTP and/or Twilio, capture traffic with the trained model, and review alert generation, delivery attempts, prioritization, notes, and status changes.
 - Submit a suspicious-activity report as an Analyst and review it as the assigned Team Lead.
 - Verify both Action Taken and Dismissed decisions and confirm the audit events are recorded.
 
@@ -359,7 +379,7 @@ A successful frontend build alone does not prove that the database, packet captu
 The following are separate capabilities and should not be confused with the currently implemented packet-monitoring and rule-based anomaly-analysis workflows:
 
 - Calibrated production probabilities and broad multiclass coverage beyond the attack labels in the current dataset extract.
-- A complete centralized alert centre, configurable notifications, and automated response/blocking.
+- Automated response/blocking and production-calibrated risk scores.
 - Full threat-intelligence enrichment and integrated security reporting.
 - Production deployment and operational hardening.
 

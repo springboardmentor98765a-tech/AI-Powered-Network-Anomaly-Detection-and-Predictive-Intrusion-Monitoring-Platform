@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import (
-    Table, Column, Integer, String, DateTime,
-    ForeignKey, JSON, CheckConstraint
+    Table, Column, Integer, BigInteger, String, DateTime, Boolean, Text,
+    ForeignKey, JSON, CheckConstraint, UniqueConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -43,12 +43,19 @@ class User(Base):
             "security_clearance_level BETWEEN 1 AND 4",
             name="check_user_security_clearance_level"
         ),
+        CheckConstraint(
+            "alert_channel IN ('EMAIL', 'SMS')",
+            name="check_user_alert_channel",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     username: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    phone_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    alert_channel: Mapped[str] = mapped_column(String(10), default="EMAIL", server_default="EMAIL", nullable=False)
+    alerts_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="active")
     # Data clearance is independent of application RBAC roles.
@@ -230,3 +237,59 @@ class AuthSession(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="auth_sessions")
+
+
+class SecurityAlert(Base):
+    __tablename__ = "security_alerts"
+    __table_args__ = (
+        UniqueConstraint("fingerprint", name="uq_security_alert_fingerprint"),
+        CheckConstraint("risk_score BETWEEN 0 AND 100", name="check_alert_risk_score"),
+        CheckConstraint("status IN ('OPEN', 'IN_PROGRESS', 'COMPLETED')", name="check_alert_status"),
+        CheckConstraint("priority IN ('LOW', 'MEDIUM', 'HIGH')", name="check_alert_priority"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str] = mapped_column(String(180), nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    risk_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    priority: Mapped[str] = mapped_column(String(10), nullable=False)
+    source_ip: Mapped[str | None] = mapped_column(String(45))
+    destination_ip: Mapped[str | None] = mapped_column(String(45))
+    source_port: Mapped[int | None] = mapped_column(Integer)
+    destination_port: Mapped[int | None] = mapped_column(Integer)
+    protocol: Mapped[str | None] = mapped_column(String(64))
+    packet_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    total_bytes: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
+    evidence: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="OPEN", nullable=False, index=True)
+    occurrence_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    notification_generation: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+    updated_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class AlertIncidentNote(Base):
+    __tablename__ = "alert_incident_notes"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    alert_id: Mapped[int] = mapped_column(ForeignKey("security_alerts.id", ondelete="CASCADE"), nullable=False, index=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    note: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class AlertNotification(Base):
+    __tablename__ = "alert_notifications"
+    __table_args__ = (UniqueConstraint("alert_id", "user_id", "generation", name="uq_alert_notification_generation"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    alert_id: Mapped[int] = mapped_column(ForeignKey("security_alerts.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    generation: Mapped[int] = mapped_column(Integer, nullable=False)
+    channel: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="PENDING", nullable=False, index=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(240))

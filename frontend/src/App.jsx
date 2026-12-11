@@ -25,6 +25,7 @@ import AuditLogsPage from "./pages/AuditLogsPage";
 import ManagementPage from "./pages/ManagementPage";
 import ProfilePage from "./pages/ProfilePage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
+import AlertManagementPage from "./pages/AlertManagementPage";
 
 function AppRoutes() {
   return (
@@ -34,6 +35,15 @@ function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+
+          <Route
+            path="/alert-management"
+            element={
+              <RoleGuard allowedRoles={["Administrator", "Security Analyst", "Team Lead / Supervisor"]}>
+                <AlertManagementPage />
+              </RoleGuard>
+            }
+          />
 
           <Route
             path="/network-monitoring"

@@ -588,7 +588,9 @@ def build_prediction_analysis(db: Session, window_minutes: int) -> dict:
         predictions.append({
             "source_ip": flow["source_ip"],
             "destination_ip": flow["destination_ip"],
+            "source_port": flow["source_port"],
             "destination_port": flow["destination_port"],
+            "protocol": flow["protocol"],
             "protocol_code": flow["protocol_code"],
             "packet_count": flow["packet_count"],
             "total_bytes": flow["total_bytes"],

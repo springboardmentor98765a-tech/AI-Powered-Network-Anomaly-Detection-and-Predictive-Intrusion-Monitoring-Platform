@@ -86,6 +86,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [alertSummary, setAlertSummary] = useState(null);
+  const [recentAlerts, setRecentAlerts] = useState([]);
 
   const totals = useMemo(() => captures.reduce((acc, item) => ({
     packets: acc.packets + Number(item.packet_count || 0),
@@ -95,15 +97,20 @@ export default function DashboardPage() {
   const loadDashboard = useCallback(async (showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
     try {
-      const [captureResponse, statusResponse, healthResponse] = await Promise.all([
+      const canViewAlerts = (user?.roles || []).some((role) => ["Administrator", "Security Analyst", "Team Lead / Supervisor"].includes(role));
+      const [captureResponse, statusResponse, healthResponse, summaryResponse, alertsResponse] = await Promise.all([
         api.get("/network/captures", { params: { limit: 50, offset: 0 } }),
         api.get("/network/captures/status"),
         api.get("/network/system-health"),
+        canViewAlerts ? api.get("/alerts/summary").catch(() => null) : Promise.resolve(null),
+        canViewAlerts ? api.get("/alerts", { params: { limit: 5 } }).catch(() => null) : Promise.resolve(null),
       ]);
       setCaptures(captureResponse.data.items || []);
       setCaptureTotal(Number(captureResponse.data.total || 0));
       setCaptureStatus(statusResponse.data);
       setHealth(healthResponse.data);
+      if (summaryResponse) setAlertSummary(summaryResponse.data);
+      if (alertsResponse) setRecentAlerts(alertsResponse.data);
       setError("");
     } catch (err) {
       setError(getApiError(err));
@@ -111,7 +118,7 @@ export default function DashboardPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [user?.roles]);
 
   useEffect(() => {
     loadDashboard();
@@ -142,7 +149,7 @@ export default function DashboardPage() {
       ["CPU percent", health?.cpu_percent ?? "Unavailable"],
       ["Memory percent", health?.memory_percent ?? "Unavailable"],
       ["Disk percent", health?.disk_percent ?? "Unavailable"],
-      ["Intrusion alerts", "Detection engine not connected"],
+      ["Persisted intrusion alerts", alertSummary?.total ?? "Unavailable"],
     ];
     const csv = rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -178,7 +185,7 @@ export default function DashboardPage() {
         <div className="nids-welcome-copy">
           <span>NETSHIELD SECURITY OPERATIONS</span>
           <strong>Welcome back, {user?.name?.split(" ")[0] || "Analyst"}</strong>
-          <p>Capture infrastructure is connected. Intrusion detection rules are not yet active.</p>
+          <p>Prediction-based alerts are created when the Module 4 model and live packet capture are active.</p>
         </div>
         <div className={`nids-capture-state ${captureStatus.running ? "is-live" : ""}`}>
           <span className={`nids-live-dot ${captureStatus.running ? "active" : ""}`} />
@@ -187,8 +194,8 @@ export default function DashboardPage() {
       </section>
 
       <section className="nids-stat-grid">
-        <StatCard label="TOTAL ALERTS" value="Not connected" detail="No detection engine yet" icon={Bell} tone="red" pending />
-        <StatCard label="CRITICAL ALERTS" value="—" detail="Awaiting alert integration" icon={ShieldAlert} tone="orange" pending />
+        <StatCard label="TOTAL ALERTS" value={alertSummary?.total ?? "—"} detail="Persisted predicted threat incidents" icon={Bell} tone="red" pending={!alertSummary} />
+        <StatCard label="HIGH PRIORITY ACTIVE" value={alertSummary?.active_by_priority?.HIGH ?? "—"} detail="Risk score 70 and above" icon={ShieldAlert} tone="orange" pending={!alertSummary} />
         <StatCard label="BLOCKED ATTACKS" value="—" detail="Blocking is not implemented" icon={ShieldCheck} tone="purple" pending />
         <StatCard label="TRAFFIC ANALYZED" value={bytes(totals.traffic)} detail={`Across latest ${captures.length} returned sessions`} icon={Activity} tone="teal" />
         <StatCard label="ACTIVE CAPTURES" value={captureStatus.running ? "1" : "0"} detail="Live TShark capture processes" icon={RadioTower} tone="purple" />
@@ -231,14 +238,10 @@ export default function DashboardPage() {
 
       <section className="nids-panel nids-events-panel">
         <div className="nids-panel-heading">
-          <div><h2>Recent security alerts</h2><p>Persisted detection events will appear here</p></div>
-          <span className="nids-pending-badge"><Bell size={13} /> Alert engine pending</span>
+          <div><h2>Recent security alerts</h2><p>Threat predictions saved as incident records</p></div>
+          <button className="nids-text-action" onClick={() => navigate("/alert-management")}>Manage alerts <ArrowRight size={15} /></button>
         </div>
-        <div className="nids-alert-empty">
-          <ShieldCheck size={25} />
-          <strong>No security alerts to display</strong>
-          <span>Packet capture is operational, but intrusion detection and alert persistence have not been implemented yet.</span>
-        </div>
+        {recentAlerts.length ? <div className="nids-alert-list">{recentAlerts.map((alert) => <button key={alert.id} onClick={() => navigate("/alert-management")}><span className={`nids-alert-priority ${alert.priority.toLowerCase()}`}>{alert.priority}</span><span><strong>{alert.title}</strong><small>{alert.source_ip || "Unknown"} → {alert.destination_ip || "Unknown"}</small></span><b>{alert.risk_score}/100</b></button>)}</div> : <div className="nids-alert-empty"><ShieldCheck size={25} /><strong>{alertSummary ? "No predicted threats recorded" : "Alert data unavailable"}</strong><span>{alertSummary ? "Incidents are created when the trained model scores live captured traffic." : "Alert service status will appear once the backend migration is applied."}</span></div>}
       </section>
 
       <section className="nids-panel nids-session-panel">
@@ -265,7 +268,7 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <div className="nids-footer-note"><CheckCircle2 size={15} /> Security overview shows real capture and host telemetry. Attack detection and automatic blocking are not yet enabled.</div>
+      <div className="nids-footer-note"><CheckCircle2 size={15} /> Security overview shows capture, host telemetry, and persisted prediction alerts. Automatic attack blocking is not enabled.</div>
       {loading && <div className="nids-loading"><span className="loader" />Loading security overview...</div>}
     </div>
   );
