@@ -16,6 +16,9 @@ from .models import (
 )
 
 from .schemas import SecurityIncidentResponse
+from .incident_risk_service import synchronize_incident_risk
+from .incident_risk_filters import build_incident_risk_filters
+from .notification_service import notify_incident
 
 
 # ==========================================
@@ -95,6 +98,70 @@ def record_history(
 
     db.add(history)
 
+# ==========================================
+# INCIDENT RISK SYNCHRONIZATION
+# ==========================================
+
+def refresh_incident_risk(db, incident_id, user):
+
+    db.flush()
+
+    result = synchronize_incident_risk(
+        db=db,
+        incident_id=incident_id
+    )
+
+    if not result["updated"]:
+
+        return result
+
+    previous_score = result["previous_risk_score"]
+
+    current_score = result["risk_score"]
+
+    previous_priority = result["previous_priority"]
+
+    current_priority = result["priority"]
+
+    risk_changed = (
+        previous_score != current_score
+        or previous_priority != current_priority
+        or result["previous_risk_level"]
+        != result["risk_level"]
+    )
+
+    if risk_changed:
+
+        action = (
+            "RISK_ESCALATED"
+            if result["priority_escalated"]
+            else "RISK_UPDATED"
+        )
+
+        record_history(
+            db=db,
+            incident_id=incident_id,
+            action=action,
+            user=user,
+            previous_value=(
+                f"Score: {previous_score}, "
+                f"Priority: {previous_priority}"
+            ),
+            new_value=(
+                f"Score: {current_score}, "
+                f"Priority: {current_priority}"
+            ),
+            notes=(
+                f"Risk level: {result['risk_level']}. "
+                f"Assessment: {result['assessment_status']}. "
+                f"{result['recommended_action']}"
+            )
+        )
+
+    if result.get("priority_escalated"):
+        notify_incident(db, db.get(SecurityIncident, incident_id), "INCIDENT_ESCALATED")
+
+    return result
 
 # ==========================================
 # VALIDATE INVESTIGATOR
@@ -197,30 +264,75 @@ def get_incidents(
     status=None,
     severity=None,
     page=1,
-    page_size=10
+    page_size=10,
+    risk_level=None,
+    priority=None,
+    min_risk_score=None,
+    max_risk_score=None,
+    assessment_status=None
 ):
 
     filters = []
 
+    # ==========================================
+    # ROLE-BASED ACCESS CONTROL
+    # ==========================================
+
     if user.role == Role.SECURITY_ANALYST:
+
         filters.append(
             SecurityIncident.assigned_to == user.id
         )
 
+    elif user.role not in SUPERVISOR_ROLES:
+
+        raise HTTPException(
+            status_code=403,
+            detail="Incident access is not permitted."
+        )
+
+    # ==========================================
+    # EXISTING INCIDENT FILTERS
+    # ==========================================
+
     if status is not None:
+
         filters.append(
             SecurityIncident.status == status
         )
 
     if severity is not None:
+
         filters.append(
             SecurityIncident.severity == severity
         )
+
+    # ==========================================
+    # MODULE 5 - INCIDENT RISK FILTERS
+    # ==========================================
+
+    filters.extend(
+        build_incident_risk_filters(
+            risk_level=risk_level,
+            priority=priority,
+            min_risk_score=min_risk_score,
+            max_risk_score=max_risk_score,
+            assessment_status=assessment_status
+        )
+    )
+
+    # ==========================================
+    # COUNT MATCHING INCIDENTS
+    # ==========================================
 
     total = db.scalar(
         select(func.count(SecurityIncident.id))
         .where(*filters)
     ) or 0
+
+    # ==========================================
+    # RETRIEVE PAGINATED INCIDENTS
+    # ==========================================
 
     incidents = db.scalars(
         select(SecurityIncident)
@@ -232,17 +344,20 @@ def get_incidents(
 
     return {
         "page": page,
+
         "page_size": page_size,
+
         "total_records": total,
+
         "total_pages": (
             total + page_size - 1
         ) // page_size,
+
         "records": [
             SecurityIncidentResponse.model_validate(item)
             for item in incidents
         ]
     }
-
 
 # ==========================================
 # CREATE INCIDENT
@@ -250,25 +365,30 @@ def get_incidents(
 
 def create_incident(db, data, user):
 
+    # Only supervisors can create incidents.
     require_incident_supervisor(user)
 
     title = data.title.strip()
     description = data.description.strip()
 
+    # Validate incident details.
     if len(title) < 3 or len(description) < 5:
         raise HTTPException(
             status_code=400,
             detail="Valid title and description are required."
         )
 
+    # Validate the assigned investigator.
     if data.assigned_to is not None:
         validate_investigator(
             db,
             data.assigned_to
         )
 
+    # Remove duplicate alert IDs.
     alert_ids = list(dict.fromkeys(data.alert_ids))
 
+    # Verify that all selected alerts exist.
     for alert_id in alert_ids:
 
         if not db.get(SecurityAlert, alert_id):
@@ -277,6 +397,7 @@ def create_incident(db, data, user):
                 detail=f"Alert {alert_id} not found."
             )
 
+    # Create the incident.
     incident = SecurityIncident(
         title=title,
         description=description,
@@ -289,6 +410,7 @@ def create_incident(db, data, user):
     db.add(incident)
     db.flush()
 
+    # Record incident creation history.
     record_history(
         db,
         incident.id,
@@ -297,6 +419,7 @@ def create_incident(db, data, user):
         new_status=IncidentStatus.OPEN.value
     )
 
+    # Record investigator assignment.
     if data.assigned_to is not None:
         record_history(
             db,
@@ -306,6 +429,7 @@ def create_incident(db, data, user):
             new_value=str(data.assigned_to)
         )
 
+    # Link selected security alerts.
     for alert_id in alert_ids:
 
         db.add(
@@ -324,11 +448,22 @@ def create_incident(db, data, user):
             new_value=str(alert_id)
         )
 
+    # MODULE 5: Calculate incident risk before saving.
+    refresh_incident_risk(
+        db=db,
+        incident_id=incident.id,
+        user=user
+    )
+
+    # Save the incident, alert links and risk assessment.
+    notify_incident(db, incident, "INCIDENT_CREATED")
+    if incident.assigned_to is not None:
+        notify_incident(db, incident, "INCIDENT_ASSIGNED")
+
     db.commit()
     db.refresh(incident)
 
     return incident
-
 
 # ==========================================
 # UPDATE INCIDENT STATUS
@@ -414,6 +549,8 @@ def update_incident_status(
         notes=notes or None
     )
 
+    notify_incident(db, incident, "INCIDENT_STATUS_UPDATED")
+
     db.commit()
     db.refresh(incident)
 
@@ -431,12 +568,15 @@ def assign_incident(
     user
 ):
 
+    # Only supervisors can assign incidents.
     require_incident_supervisor(user)
 
+    # Retrieve and lock the incident.
     incident = get_incident(
         db, incident_id, user, lock=True
     )
 
+    # Protect completed incidents.
     if incident.status in (
         IncidentStatus.RESOLVED,
         IncidentStatus.CLOSED
@@ -446,15 +586,18 @@ def assign_incident(
             detail="This incident cannot be reassigned."
         )
 
+    # Validate the selected investigator.
     validate_investigator(db, assigned_to)
 
     previous = incident.assigned_to
 
+    # Avoid unnecessary duplicate assignments.
     if previous == assigned_to:
         return incident
 
     incident.assigned_to = assigned_to
 
+    # Record assignment history.
     record_history(
         db,
         incident.id,
@@ -466,11 +609,13 @@ def assign_incident(
         new_value=str(assigned_to)
     )
 
+    # Save and return the updated incident.
+    notify_incident(db, incident, "INCIDENT_ASSIGNED")
+
     db.commit()
     db.refresh(incident)
 
     return incident
-
 
 # ==========================================
 # LINK ALERT
@@ -533,11 +678,19 @@ def link_incident_alert(
         new_value=str(alert_id)
     )
 
+        # MODULE 5: Recalculate incident risk
+    # after linking a new security alert.
+    refresh_incident_risk(
+        db=db,
+        incident_id=incident_id,
+        user=user
+    )
+
+    # Save the alert link and updated incident risk.
     db.commit()
     db.refresh(link)
 
     return link
-
 
 # ==========================================
 # ADD INVESTIGATION NOTE

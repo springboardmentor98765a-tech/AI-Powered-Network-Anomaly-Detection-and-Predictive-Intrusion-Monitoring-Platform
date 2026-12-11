@@ -25,4 +25,3 @@ numpy
 scikit-learn
 pyarrow
 joblib
-```

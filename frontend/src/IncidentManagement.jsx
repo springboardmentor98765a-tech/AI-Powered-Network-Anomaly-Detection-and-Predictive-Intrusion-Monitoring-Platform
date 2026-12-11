@@ -78,6 +78,8 @@ export default function IncidentManagement({ user }) {
     const [statusFilter, setStatusFilter] = useState("");
     const [severityFilter, setSeverityFilter] = useState("");
 
+  const [risk, setRisk] = useState("");
+  const [priority, setPriority] = useState("");
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
 
@@ -133,6 +135,8 @@ export default function IncidentManagement({ user }) {
                 page_size: "10"
             });
 
+      if (risk) params.set("risk_level", risk);
+      if (priority) params.set("priority", priority);
             if (statusFilter) {
                 params.set("status", statusFilter);
             }
@@ -165,11 +169,13 @@ export default function IncidentManagement({ user }) {
             setLoading(false);
         }
 
-    }, [page, statusFilter, severityFilter, isSupervisor]);
+    }, [page, statusFilter, severityFilter, isSupervisor, risk, priority]);
 
     useEffect(() => {
         loadData();
-    }, [loadData]);
+        const timer=setInterval(()=>{if(!busy && !selected && !showCreate) loadData()},10000);
+        return ()=>clearInterval(timer);
+    }, [loadData, busy, selected, showCreate]);
 
     async function openIncident(id) {
 
@@ -398,6 +404,8 @@ export default function IncidentManagement({ user }) {
 
                     <h2>Security Incidents</h2>
 
+<select aria-label="Risk level" style={{background:'#0f172a',color:'white',padding:10}} value={risk} onChange={e=>{setRisk(e.target.value);setPage(1)}}><option value="">All risk levels</option>{['LOW','MEDIUM','HIGH','CRITICAL'].map(v=><option key={v}>{v}</option>)}</select>
+<select aria-label="Priority" style={{background:'#0f172a',color:'white',padding:10}} value={priority} onChange={e=>{setPriority(e.target.value);setPage(1)}}><option value="">All priorities</option>{['P1','P2','P3','P4'].map(v=><option key={v}>{v}</option>)}</select>
                     <select
                         value={statusFilter}
                         onChange={e => {
@@ -442,7 +450,7 @@ export default function IncidentManagement({ user }) {
                             <tr>
                                 <th>Incident ID</th>
                                 <th>Title</th>
-                                <th>Severity</th>
+                                <th>Severity</th><th>Risk / Priority</th>
                                 <th>Status</th>
                                 <th>Assigned To</th>
                                 <th>Created At</th>
@@ -468,6 +476,7 @@ export default function IncidentManagement({ user }) {
                                         </span>
                                     </td>
 
+                                    <td><span className={`im-badge im-${(incident.risk_level || "").toLowerCase()}`}>{incident.risk_score ?? "—"} / {incident.risk_level || "UNASSESSED"} / {incident.priority || "—"}</span></td>
                                     <td>
                                         <span className="im-badge">
                                             {incident.status}
@@ -498,7 +507,7 @@ export default function IncidentManagement({ user }) {
 
                             {!incidents.length && (
                                 <tr>
-                                    <td colSpan="7">
+                                    <td colSpan="8">
                                         {loading
                                             ? "Loading incidents..."
                                             : "No incidents found."}
@@ -685,7 +694,7 @@ export default function IncidentManagement({ user }) {
 
                         <p>{selected.description}</p>
 
-                        <div className="im-detail-grid">
+                        <div className="im-detail-grid"><div><span>Calculated risk</span><strong>{selected.risk_score ?? '—'} / {selected.risk_level || 'UNASSESSED'}</strong></div><div><span>Security priority</span><strong>{selected.priority || '—'}</strong></div><div><span>Response due</span><strong>{formatDate(selected.response_due_at)}</strong></div><div><span>Escalation</span><strong>{selected.escalation_reason || 'None recorded'}</strong></div>
 
                             <div>
                                 <span>Severity</span>

@@ -12,6 +12,9 @@ from sqlalchemy.exc import IntegrityError
 
 from .dataset_store import load_dataset, DATASET_PATH
 
+from .risk_service import apply_alert_risk
+from .risk_filters import build_risk_filters
+
 from .models import (
     User,
     Role,
@@ -233,11 +236,17 @@ def import_historical_alert(
             f"imported from network flow {flow_id}."
         ),
 
-        # Dataset timezone is not yet verified.
+         # Dataset timezone is not yet verified.
         detected_at=None,
 
         confidence_score=None
     )
+
+    # ==========================================
+    # MODULE 5 - AUTOMATIC RISK ASSESSMENT
+    # ==========================================
+
+    apply_alert_risk(alert)
 
     try:
 
@@ -326,24 +335,73 @@ def get_managed_alerts(
     severity=None,
     source=None,
     page=1,
-    page_size=10
+    page_size=10,
+    risk_level=None,
+    priority=None,
+    min_risk_score=None,
+    max_risk_score=None,
+    assessment_status=None
 ):
 
     filters = []
 
+    # ==========================================
+    # EXISTING ALERT FILTERS
+    # ==========================================
+
     if status is not None:
-        filters.append(SecurityAlert.status == status)
+
+        filters.append(
+            SecurityAlert.status == status
+        )
 
     if severity is not None:
-        filters.append(SecurityAlert.severity == severity)
+
+        filters.append(
+            SecurityAlert.severity == severity
+        )
 
     if source is not None:
-        filters.append(SecurityAlert.source == source)
+
+        filters.append(
+            SecurityAlert.source == source
+        )
+
+    # ==========================================
+    # MODULE 5 - SECURITY RISK FILTERS
+    # ==========================================
+
+    try:
+
+        risk_conditions = build_risk_filters(
+            risk_level=risk_level,
+            priority=priority,
+            min_risk_score=min_risk_score,
+            max_risk_score=max_risk_score,
+            assessment_status=assessment_status
+        )
+
+        filters.extend(risk_conditions)
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
+
+    # ==========================================
+    # COUNT MATCHING ALERTS
+    # ==========================================
 
     total = db.scalar(
         select(func.count(SecurityAlert.id))
         .where(*filters)
     ) or 0
+
+    # ==========================================
+    # RETRIEVE PAGINATED ALERTS
+    # ==========================================
 
     alerts = db.scalars(
         select(SecurityAlert)
@@ -355,6 +413,10 @@ def get_managed_alerts(
         .offset((page - 1) * page_size)
         .limit(page_size)
     ).all()
+
+    # ==========================================
+    # RETURN API RESPONSE
+    # ==========================================
 
     return {
         "page": page,
@@ -368,7 +430,6 @@ def get_managed_alerts(
             for alert in alerts
         ]
     }
-
 
 # ==========================================
 # ALERT STATUS TRANSITIONS

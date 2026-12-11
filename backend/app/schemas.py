@@ -280,6 +280,32 @@ class SecurityAlertResponse(BaseModel):
 
     detected_at: datetime | None
 
+    # ==========================================
+    # MODULE 5 - RISK AND SECURITY PRIORITY
+    # ==========================================
+
+    risk_score: int | None = None
+
+    risk_level: str | None = None
+
+    priority: str | None = None
+
+    risk_policy_version: str | None = None
+
+    risk_factors: dict | None = None
+
+    is_anomaly: bool | None = None
+
+    occurrence_count: int = 1
+
+    asset_criticality: str = "UNKNOWN"
+
+    response_due_at: datetime | None = None
+
+    last_seen_at: datetime | None = None
+
+    correlation_key: str | None = None
+
     created_at: datetime
 
     updated_at: datetime
@@ -424,6 +450,24 @@ class SecurityIncidentResponse(BaseModel):
 
     closed_at: datetime | None
 
+        # ==========================================
+    # MODULE 5 - INCIDENT RISK AND PRIORITY
+    # ==========================================
+
+    risk_score: int | None = None
+
+    risk_level: str | None = None
+
+    priority: str | None = None
+
+    response_due_at: datetime | None = None
+
+    escalated_at: datetime | None = None
+
+    escalation_reason: str | None = None
+
+    disposition: str | None = None
+
     created_at: datetime
 
     updated_at: datetime
@@ -558,3 +602,97 @@ class MLPredictionResponse(BaseModel):
     isolation_forest: IsolationForestPredictionResponse
 
     assessment: MLRiskAssessmentResponse
+
+# ==========================================
+# TEAM MANAGEMENT SCHEMAS
+# ==========================================
+
+from pydantic import BaseModel, Field, ConfigDict
+from datetime import datetime
+
+
+class TeamCreateRequest(BaseModel):
+
+    name: str = Field(
+        min_length=2,
+        max_length=150
+    )
+
+    description: str | None = Field(
+        default=None,
+        max_length=2000
+    )
+
+    organization_name: str = Field(
+        min_length=2,
+        max_length=180
+    )
+
+
+class TeamUpdateRequest(BaseModel):
+
+    name: str = Field(
+        min_length=2,
+        max_length=150
+    )
+
+    description: str | None = Field(
+        default=None,
+        max_length=2000
+    )
+
+
+class TeamMemberRequest(BaseModel):
+
+    user_id: int = Field(gt=0)
+
+
+class TeamLeaderRequest(BaseModel):
+
+    user_id: int | None = Field(
+        default=None,
+        gt=0
+    )
+
+
+class TeamStatusRequest(BaseModel):
+
+    is_active: bool
+
+
+class TeamMemberResponse(BaseModel):
+
+    user_id: int
+
+    full_name: str
+
+    email: str
+
+    role: str
+
+    is_active: bool
+
+    joined_at: datetime
+
+
+class SecurityTeamResponse(BaseModel):
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+    name: str
+
+    description: str | None
+
+    organization_name: str
+
+    leader_id: int | None
+
+    is_active: bool
+
+    created_by: int
+
+    created_at: datetime
+
+    updated_at: datetime

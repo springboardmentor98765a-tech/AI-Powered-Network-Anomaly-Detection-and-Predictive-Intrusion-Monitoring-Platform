@@ -1,10 +1,13 @@
+import ResponseCenter, { GlobalNotifications } from "./ResponseCenter";
 import React, { useState, useEffect } from "react";
 import Alerts from "./Alerts";
+import SecurityWorkspace from "./SecurityWorkspace";
 import Analysis from "./Analysis";
 import AccountApprovals from "./AccountApprovals";
 import UserManagement from "./UserManagement";
 import IncidentManagement from "./IncidentManagement";
 import HistoricalDetection from "./HistoricalDetection";
+import TeamManagement from "./TeamManagement";
 
 import {
   ShieldCheck,
@@ -51,6 +54,8 @@ const menuItems = [
   { name: "Dashboard", icon: LayoutDashboard, minLevel: 1 },
   { name: "Traffic Monitor", icon: Activity, minLevel: 1 },
   { name: "Alerts", icon: Bell, minLevel: 1 },
+  { name: "Response Tasks", icon: ShieldAlert, minLevel: 1 },
+  { name: "Security Operations", icon: ShieldAlert, minLevel: 1 },
   { name: "Analysis", icon: Network, minLevel: 1 },
   { name: "Reports", icon: FileText, minLevel: 1 },
   { name: "Settings", icon: Settings, minLevel: 1 },
@@ -71,7 +76,7 @@ export default function Dashboard({ user, onLogout }) {
   const userLevel = roleLevels[userRole] || 1;
 
   const visibleMenuItems = menuItems.filter(
-    (item) => userLevel >= item.minLevel
+    (item) => userLevel >= item.minLevel && !(userRole === "ENTERPRISE" && ["Incident Management"].includes(item.name))
   );
   const [activeMenu, setActiveMenu] = useState("Dashboard");
   const [monitoringData, setMonitoringData] = useState(null);
@@ -622,13 +627,21 @@ export default function Dashboard({ user, onLogout }) {
           </div>
         </header>
 
-        {activeMenu === "Alerts" ? (
+        {activeMenu === "Response Tasks" ? (
+          <ResponseCenter user={user} />
+        ) : activeMenu === "Security Operations" ? (
+          <SecurityWorkspace user={user} />
+        ) : activeMenu === "Alerts" ? (
           <Alerts user={user} />
         ) : activeMenu === "Analysis" ? (
           <>
               <Analysis />
               <HistoricalDetection />
           </>
+        ) : activeMenu === "Account Approvals" ? (
+          <AccountApprovals user={user} />
+        ) : activeMenu === "Team Overview" ? (
+          <TeamManagement user={user} />
         ) : activeMenu === "Account Approvals" ? (
           <AccountApprovals user={user} />
         ) : activeMenu === "User Management" ? (
@@ -941,6 +954,7 @@ export default function Dashboard({ user, onLogout }) {
           </p>
         </>
         )}
+      <GlobalNotifications user={user} onOpen={()=>setActiveMenu("Security Operations")} />
       </main>
     </div>
   );

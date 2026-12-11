@@ -3,6 +3,7 @@ import enum
 from datetime import datetime, timezone
 
 from sqlalchemy import (
+    Column,
     String,
     Boolean,
     DateTime,
@@ -11,10 +12,12 @@ from sqlalchemy import (
     Integer,
     Text,
     Float,
-    UniqueConstraint
+    UniqueConstraint,
+    func
 )
 
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import JSON
 
 from .database import Base
 
@@ -153,6 +156,7 @@ class AlertStatus(str, enum.Enum):
 # SECURITY ALERT DATABASE MODEL
 # ==========================================
 
+ 
 class SecurityAlert(Base):
 
     __tablename__ = "security_alerts"
@@ -275,6 +279,70 @@ class SecurityAlert(Base):
         nullable=True
     )
 
+   # ==========================================
+    # MODULE 5 - SECURITY RISK ASSESSMENT
+    # ==========================================
+
+    risk_score: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    risk_level: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True
+    )
+
+    priority: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True
+    )
+
+    risk_policy_version: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True
+    )
+
+    risk_factors: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True
+    )
+
+    is_anomaly: Mapped[bool | None] = mapped_column(
+        Boolean,
+        nullable=True
+    )
+
+    occurrence_count: Mapped[int] = mapped_column(
+        Integer,
+        default=1,
+        server_default="1",
+        nullable=False
+    )
+
+    asset_criticality: Mapped[str] = mapped_column(
+        String(20),
+        default="UNKNOWN",
+        server_default="UNKNOWN",
+        nullable=False
+    )
+
+    response_due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    last_seen_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    correlation_key: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True
+    )
+
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -365,6 +433,8 @@ class IncidentStatus(str, enum.Enum):
 # SECURITY INCIDENT DATABASE MODEL
 # ==========================================
 
+    
+
 class SecurityIncident(Base):
 
     __tablename__ = "security_incidents"
@@ -436,6 +506,45 @@ class SecurityIncident(Base):
 
     closed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
+        nullable=True
+    )
+
+# ==========================================
+    # MODULE 5 - INCIDENT RISK AND PRIORITY
+    # ==========================================
+
+    risk_score: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    risk_level: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True
+    )
+
+    priority: Mapped[str | None] = mapped_column(
+        String(10),
+        nullable=True
+    )
+
+    response_due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    escalated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    escalation_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    disposition: Mapped[str | None] = mapped_column(
+        String(30),
         nullable=True
     )
 
@@ -557,3 +666,218 @@ class IncidentHistory(Base):
         default=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+
+# ==========================================
+# SECURITY TEAM DATABASE MODEL
+# ==========================================
+
+class SecurityTeam(Base):
+
+    __tablename__ = "security_teams"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_name",
+            "name",
+            name="uq_security_team_name"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+        index=True
+    )
+
+    name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False
+    )
+
+    description: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    organization_name: Mapped[str] = mapped_column(
+        String(180),
+        nullable=False,
+        index=True
+    )
+
+    leader_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False
+    )
+
+    created_by: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+
+# ==========================================
+# SECURITY TEAM MEMBERSHIP MODEL
+# ==========================================
+
+class SecurityTeamMember(Base):
+
+    __tablename__ = "security_team_members"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "team_id",
+            "user_id",
+            name="uq_security_team_member"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+        index=True
+    )
+
+    team_id: Mapped[int] = mapped_column(
+        ForeignKey("security_teams.id"),
+        nullable=False,
+        index=True
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+
+    assigned_by: Mapped[int] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=False
+    )
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        nullable=False
+    )
+
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    removed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+
+# ==========================================
+# MODULE 5 - SECURITY ALERT EVENT TRACKING
+# ==========================================
+
+class SecurityAlertEvent(Base):
+
+    __tablename__ = "security_alert_events"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "source",
+            "source_reference",
+            name="uq_security_alert_event_reference"
+        ),
+    )
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    alert_id = Column(
+        Integer,
+        ForeignKey("security_alerts.id"),
+        nullable=False,
+        index=True
+    )
+
+    source = Column(
+        String(30),
+        nullable=False
+    )
+
+    source_reference = Column(
+        String(255),
+        nullable=False
+    )
+
+    confidence_score = Column(
+        Float,
+        nullable=True
+    )
+
+    is_anomaly = Column(
+        Boolean,
+        nullable=True
+    )
+
+    event_type = Column(
+        String(30),
+        nullable=False
+    )
+
+    risk_score = Column(
+        Integer,
+        nullable=True
+    )
+
+    priority = Column(
+        String(10),
+        nullable=True
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
+class SecurityNotification(Base):
+    __tablename__ = "security_notifications"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    event_type = Column(String(40), nullable=False)
+    title = Column(String(200), nullable=False)
+    message = Column(Text, nullable=False)
+    priority = Column(String(10), nullable=True)
+    alert_id = Column(Integer, ForeignKey("security_alerts.id"), nullable=True)
+    incident_id = Column(Integer, ForeignKey("security_incidents.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    read_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class NotificationPreference(Base):
+    __tablename__ = "notification_preferences"
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    threat_alerts = Column(Boolean, nullable=False, default=True)
+    escalations = Column(Boolean, nullable=False, default=True)
+    incident_updates = Column(Boolean, nullable=False, default=True)
+    minimum_priority = Column(String(10), nullable=False, default="P2")

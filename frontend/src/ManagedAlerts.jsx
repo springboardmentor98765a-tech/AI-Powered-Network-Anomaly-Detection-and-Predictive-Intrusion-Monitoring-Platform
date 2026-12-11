@@ -68,11 +68,14 @@ export default function ManagedAlerts({ user }) {
   const [analysts, setAnalysts] = useState([]);
   const [selected, setSelected] = useState(null);
   const [history, setHistory] = useState([]);
+  const [events,setEvents]=useState(null);
 
   const [status, setStatus] = useState("");
   const [severity, setSeverity] = useState("");
   const [source, setSource] = useState("");
 
+  const [risk, setRisk] = useState("");
+  const [priority, setPriority] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
 
@@ -116,6 +119,8 @@ export default function ManagedAlerts({ user }) {
         page_size: "10"
       });
 
+      if (risk) params.set("risk_level", risk);
+      if (priority) params.set("priority", priority);
       if (status) params.set("status", status);
       if (severity) params.set("severity", severity);
       if (source) params.set("source", source);
@@ -134,11 +139,13 @@ export default function ManagedAlerts({ user }) {
     } finally {
       setLoading(false);
     }
-  }, [page, status, severity, source]);
+  }, [page, status, severity, source, risk, priority]);
 
   useEffect(() => {
     loadAlerts();
-  }, [loadAlerts]);
+    const timer=setInterval(()=>{if(!busy && !selected) loadAlerts()},10000);
+    return ()=>clearInterval(timer);
+  }, [loadAlerts, busy, selected]);
 
   useEffect(() => {
     if (isSupervisor) {
@@ -161,6 +168,8 @@ export default function ManagedAlerts({ user }) {
 
       setSelected(alert);
       setHistory(auditHistory);
+      setEvents(null);
+      if(isOperator) { try { setEvents(await apiRequest(`/alerts/managed/${id}/events`)); } catch(err) { setEvents({error:err.message}); } }
 
       setAssignedTo(alert.assigned_to || "");
       setNewSeverity(alert.severity);
@@ -301,6 +310,8 @@ export default function ManagedAlerts({ user }) {
           marginBottom: "20px"
         }}>
 
+<select aria-label="Risk level" style={{background:'#0f172a',color:'white',padding:10}} value={risk} onChange={e=>{setRisk(e.target.value);setPage(1)}}><option value="">All risk levels</option>{['LOW','MEDIUM','HIGH','CRITICAL'].map(v=><option key={v}>{v}</option>)}</select>
+<select aria-label="Priority" style={{background:'#0f172a',color:'white',padding:10}} value={priority} onChange={e=>{setPriority(e.target.value);setPage(1)}}><option value="">All priorities</option>{['P1','P2','P3','P4'].map(v=><option key={v}>{v}</option>)}</select>
           <select
             style={control}
             value={status}
@@ -376,6 +387,8 @@ export default function ManagedAlerts({ user }) {
                     "Attack Type",
                     "Source",
                     "Severity",
+                    "Risk / Priority",
+                    "Events",
                     "Status",
                     "Assigned To",
                     "Action"
@@ -412,6 +425,8 @@ export default function ManagedAlerts({ user }) {
                       {alert.severity}
                     </td>
 
+                    <td style={{padding:12,color:severityColors[alert.risk_level] || '#94a3b8'}}>{alert.risk_score ?? '—'} / {alert.risk_level || 'UNASSESSED'} / {alert.priority || '—'}</td>
+                    <td style={{padding:12}}>{alert.occurrence_count ?? 1}</td>
                     <td style={{
                       padding: "12px",
                       color: statusColors[alert.status]
@@ -499,7 +514,8 @@ export default function ManagedAlerts({ user }) {
 
           <p>Attack Type: {selected.attack_type}</p>
           <p>Source: {selected.source}</p>
-          <p>Severity: {selected.severity}</p>
+          <p>Severity: {selected.severity}</p><p>Risk: {selected.risk_score ?? '—'} / {selected.risk_level || 'UNASSESSED'} | Priority: {selected.priority || '—'}</p><p>Response due: {formatDate(selected.response_due_at)} | Occurrences: {selected.occurrence_count ?? 1}</p>
+          <h3>Correlated detection events</h3>{events?.error && <p>{events.error}</p>}{events && !events.error && <p>{events.total_events} recorded events (latest 20)</p>}{events?.records?.map(e=><p key={e.event_id}>{formatDate(e.created_at)} — {e.event_type} — {e.risk_score} / {e.priority}</p>)}
           <p>Status: {selected.status}</p>
           <p>Protocol: {selected.protocol || "—"}</p>
           <p>Source IP: {selected.source_ip || "Unavailable"}</p>

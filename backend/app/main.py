@@ -1,5 +1,19 @@
 from datetime import datetime, timezone
+from .incident_risk_summary import get_incident_risk_summary
+
+from .risk_filters import (
+    RiskLevel,
+    SecurityPriority,
+    RiskAssessmentStatus
+)
+
+from .risk_summary import get_risk_summary
+
 from .analysis import get_analysis_summary
+
+from .ml_alert_schemas import MLAlertDetectionRequest
+from .ml_alert_api import execute_ml_alert_detection
+from .alert_event_history import get_alert_event_history
 
 from .models import IncidentStatus, AlertSeverity
 
@@ -63,6 +77,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, or_
 from authlib.integrations.starlette_client import OAuth
 from starlette.middleware.sessions import SessionMiddleware
+from fastapi import HTTPException
 
 from .config import settings
 from .database import Base, engine, get_db
@@ -776,6 +791,17 @@ def managed_alert_summary_api(
 ):
     return get_managed_alert_summary(db)
 
+@app.get(
+    "/alerts/managed/risk-summary",
+    tags=["Operational Alert Management"]
+)
+def managed_alert_risk_summary_api(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+
+    return get_risk_summary(db)
+
 
 @app.get(
     "/alerts/managed",
@@ -785,20 +811,60 @@ def managed_alert_list_api(
     status: AlertStatus | None = None,
     severity: AlertSeverity | None = None,
     source: AlertSource | None = None,
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=10, ge=1, le=100),
+
+    # MODULE 5 - SECURITY RISK FILTERS
+
+    risk_level: RiskLevel | None = None,
+
+    priority: SecurityPriority | None = None,
+
+    min_risk_score: int | None = Query(
+        default=None,
+        ge=0,
+        le=100
+    ),
+
+    max_risk_score: int | None = Query(
+        default=None,
+        ge=0,
+        le=100
+    ),
+
+    assessment_status: RiskAssessmentStatus | None = None,
+
+    # EXISTING PAGINATION
+
+    page: int = Query(
+        default=1,
+        ge=1
+    ),
+
+    page_size: int = Query(
+        default=10,
+        ge=1,
+        le=100
+    ),
+
+    # EXISTING AUTHENTICATION AND DATABASE
+
     user: User = Depends(current_user),
+
     db: Session = Depends(get_db)
 ):
+
     return get_managed_alerts(
         db=db,
         status=status,
         severity=severity,
         source=source,
         page=page,
-        page_size=page_size
+        page_size=page_size,
+        risk_level=risk_level,
+        priority=priority,
+        min_risk_score=min_risk_score,
+        max_risk_score=max_risk_score,
+        assessment_status=assessment_status
     )
-
 
 @app.get(
     "/alerts/managed/analysts",
@@ -967,18 +1033,36 @@ def incident_list_api(
     severity: AlertSeverity | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
+        risk_level: RiskLevel | None = None,
+
+    priority: SecurityPriority | None = None,
+
+    min_risk_score: int | None = Query(
+        None, ge=0, le=100
+    ),
+
+    max_risk_score: int | None = Query(
+        None, ge=0, le=100
+    ),
+
+    assessment_status: RiskAssessmentStatus | None = None,
     user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    return get_incidents(
+        return get_incidents(
         db=db,
         user=user,
         status=status,
         severity=severity,
         page=page,
-        page_size=page_size
+        page_size=page_size,
+        risk_level=risk_level,
+        priority=priority,
+        min_risk_score=min_risk_score,
+        max_risk_score=max_risk_score,
+        assessment_status=assessment_status
     )
-
+     
 
 @app.post(
     "/incidents",
@@ -993,6 +1077,23 @@ def incident_create_api(
 ):
     return create_incident(db, data, user)
 
+# ==========================================
+# INCIDENT RISK SUMMARY
+# ==========================================
+
+@app.get(
+    "/incidents/risk-summary",
+    tags=["Incident Management"]
+)
+def incident_risk_summary_api(
+    user=Depends(current_user),
+    db: Session = Depends(get_db)
+):
+
+    return get_incident_risk_summary(
+        db=db,
+        user=user
+    )
 
 @app.get(
     "/incidents/{incident_id}",
@@ -1300,3 +1401,290 @@ def detection_report_api(
     return generate_detection_report(
         detection["records"]
     )
+
+# ==========================================
+# TEAM MANAGEMENT API ENDPOINTS
+# ==========================================
+
+from .schemas import (
+    TeamCreateRequest,
+    TeamUpdateRequest,
+    TeamMemberRequest,
+    TeamLeaderRequest,
+    TeamStatusRequest
+)
+
+from .team_management import (
+    get_teams,
+    get_team,
+    get_team_summary,
+    get_team_members,
+    create_team,
+    update_team,
+    add_team_member,
+    remove_team_member,
+    assign_team_leader,
+    update_team_status,
+    get_available_team_users,
+    get_organizations,
+    serialize_team
+)
+
+
+@app.get(
+    "/teams/summary",
+    tags=["Team Management"]
+)
+def team_summary_api(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+
+    return get_team_summary(db, user)
+
+
+@app.get(
+    "/teams/organizations",
+    tags=["Team Management"]
+)
+def team_organizations_api(
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return get_organizations(db, user)
+
+
+@app.get(
+    "/teams",
+    tags=["Team Management"]
+)
+def team_list_api(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+
+    return get_teams(db, user)
+
+
+@app.post(
+    "/teams",
+    status_code=201,
+    tags=["Team Management"]
+)
+def team_create_api(
+    data: TeamCreateRequest,
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return create_team(db, data, user)
+
+
+@app.get(
+    "/teams/{team_id}",
+    tags=["Team Management"]
+)
+def team_details_api(
+    team_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+
+    team = get_team(db, team_id, user)
+
+    return {
+        **serialize_team(db, team),
+        "members": get_team_members(
+            db, team_id, user
+        )
+    }
+
+
+@app.patch(
+    "/teams/{team_id}",
+    tags=["Team Management"]
+)
+def team_update_api(
+    team_id: int,
+    data: TeamUpdateRequest,
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return update_team(db, team_id, data, user)
+
+
+@app.get(
+    "/teams/{team_id}/members",
+    tags=["Team Management"]
+)
+def team_members_api(
+    team_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+
+    return get_team_members(db, team_id, user)
+
+
+@app.get(
+    "/teams/{team_id}/available-users",
+    tags=["Team Management"]
+)
+def team_available_users_api(
+    team_id: int,
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return get_available_team_users(
+        db, team_id, user
+    )
+
+
+@app.post(
+    "/teams/{team_id}/members",
+    status_code=201,
+    tags=["Team Management"]
+)
+def team_add_member_api(
+    team_id: int,
+    data: TeamMemberRequest,
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return add_team_member(
+        db,
+        team_id,
+        data.user_id,
+        user
+    )
+
+
+@app.delete(
+    "/teams/{team_id}/members/{user_id}",
+    tags=["Team Management"]
+)
+def team_remove_member_api(
+    team_id: int,
+    user_id: int,
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return remove_team_member(
+        db,
+        team_id,
+        user_id,
+        user
+    )
+
+
+@app.patch(
+    "/teams/{team_id}/leader",
+    tags=["Team Management"]
+)
+def team_leader_api(
+    team_id: int,
+    data: TeamLeaderRequest,
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return assign_team_leader(
+        db,
+        team_id,
+        data.user_id,
+        user
+    )
+
+
+@app.patch(
+    "/teams/{team_id}/status",
+    tags=["Team Management"]
+)
+def team_status_api(
+    team_id: int,
+    data: TeamStatusRequest,
+    user: User = Depends(require_administrator),
+    db: Session = Depends(get_db)
+):
+
+    return update_team_status(
+        db,
+        team_id,
+        data.is_active,
+        user
+    )
+
+@app.post(
+    "/ml/detect-and-alert",
+    tags=["ML Threat Detection"]
+)
+def ml_detect_and_alert_api(
+    request: MLAlertDetectionRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db)
+):
+
+    role = getattr(user.role, "value", user.role)
+
+    if role not in {
+        "SECURITY_ANALYST",
+        "SOC_TEAM",
+        "ADMINISTRATOR"
+    }:
+
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to generate security alerts."
+        )
+
+    return execute_ml_alert_detection(
+        db=db,
+        request=request
+    )
+
+@app.get(
+    "/alerts/managed/{alert_id}/events",
+    tags=["Operational Alert Management"]
+)
+def managed_alert_event_history_api(
+    alert_id: int,
+
+    page: int = Query(1, ge=1),
+
+    page_size: int = Query(20, ge=1, le=100),
+
+    user: User = Depends(current_user),
+
+    db: Session = Depends(get_db)
+):
+
+    role = getattr(user.role, "value", user.role)
+
+    if role not in {
+        "SECURITY_ANALYST",
+        "SOC_TEAM",
+        "ADMINISTRATOR"
+    }:
+
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to view threat events."
+        )
+
+    return get_alert_event_history(
+        db=db,
+        alert_id=alert_id,
+        page=page,
+        page_size=page_size
+    )
+
+from .notification_api import build_notification_router
+app.include_router(build_notification_router(current_user))
+
+from .response_tasks import build_task_router
+app.include_router(build_task_router(current_user))
