@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine
 from app.models import Base
-from app.api.routers import auth, audit_logs, teams, users, traffic, anomaly, intrusion
+from app.api.routers import auth, audit_logs, teams, users, traffic, anomaly, intrusion, alerts
 
 # Create database tables automatically if not using external migrations
 Base.metadata.create_all(bind=engine)
@@ -29,6 +29,7 @@ app.include_router(audit_logs.router)
 app.include_router(traffic.router)
 app.include_router(anomaly.router)
 app.include_router(intrusion.router)
+app.include_router(alerts.router)
 
 @app.get("/")
 def root():

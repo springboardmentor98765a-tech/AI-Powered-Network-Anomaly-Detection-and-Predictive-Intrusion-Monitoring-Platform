@@ -1,6 +1,6 @@
 # NetShield AI — AI-Powered Network Anomaly Detection & Predictive Intrusion Monitoring Platform
 
-[![Project Status: Active Development](https://img.shields.io/badge/Status-Module%204%20Completed-success.svg)]()
+[![Project Status: Active Development](https://img.shields.io/badge/Status-Module%205%20Completed-success.svg)]()
 [![Backend: FastAPI](https://img.shields.io/badge/Backend-FastAPI-005571?logo=fastapi)]()
 [![Frontend: React & Vite](https://img.shields.io/badge/Frontend-React%20%2F%20Vite%20%2F%20TS-61DAFB?logo=react&logoColor=black)]()
 [![Database: PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)]()
@@ -10,7 +10,7 @@
 ## Current Project Status
 
 ```text
-Module 4 implementation completed; code pushed to GitHub on 04/12/2026.
+Module 5 implementation completed, code pushed to GitHub on 11/12/2026.
 ```
 
 ---
@@ -31,8 +31,9 @@ Module 4 implementation completed; code pushed to GitHub on 04/12/2026.
 | **Module 1**       | **User Management & RBAC** | **Completed** | **15 Nov 2026** |
 | **Module 2**       | **Network Monitoring**     | **Completed** | **20 Nov 2026** |
 | **Module 3**       | **Anomaly Detection**      | **Completed** | **27 Nov 2026** |
-| **Module 4**       | **Intrusion Prediction**   | **Completed** | **4 dec 2026**  |
-| **Module 5**       | **-**                      |   **Next**    |      **-**      |
+| **Module 4**       | **Intrusion Prediction**   | **Completed** | **4 Dec 2026**  |
+| **Module 5**       | **Alert Management**       | **Completed** | **11 Dec 2026** |
+| **Module 6**       | **-**                      |   **Next**    |      **-**      |
 
 ---
 
@@ -135,11 +136,11 @@ npm run dev
 
 - **SOC Web Portal:** Open the local Vite URL provided in your terminal (typically `http://localhost:5173`).
 
-## 📸 UI & API Previews (Module 1,2,3 & 4)
+## 📸 UI & API Previews (Modules 1–5)
 
-|                                                       Authentication (Login & Registration)                                                       |                             User Management & RBAC                             |
-| :-----------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------: |
-| <img src="docs/screenshots/login.png" alt="Login Page" width="200" /> <img src="docs/screenshots/register.png" alt="Register Page" width="200" /> | <img src="docs/screenshots/dashboard.png" alt="User Management" width="420" /> |
+|                                                         Authentication (Login & Registration)                                                         |                                  User Management & RBAC                                  |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/login.png" alt="Login Page" width="200" /> <img src="docs/screenshots/register.png" alt="Registration Page" width="200" /> | <img src="docs/screenshots/dashboard.png" alt="User Management Dashboard" width="420" /> |
 
 |                              Team Operations                               |                                Audit Logs                                 |
 | :------------------------------------------------------------------------: | :-----------------------------------------------------------------------: |
@@ -149,6 +150,10 @@ npm run dev
 | :-----------------------------------------------------------------------------: | :--------------------------------------------------------------------------: |
 | <img src="docs/screenshots/network.png" alt="Network Monitoring" width="420" /> | <img src="docs/screenshots/threat.png" alt="Threat Analytics" width="420" /> |
 
-|                                 Anomaly Detection                                 |                                Intrusion Prediction                                 |
-| :-------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------: |
-| <img src="docs/screenshots/anomaly.png" alt="Intrusion Prediction" width="420" /> | <img src="docs/screenshots/intrusion.png" alt="Intrusion Prediction" width="420" /> |
+|                               Anomaly Detection                                |                                Intrusion Prediction                                 |
+| :----------------------------------------------------------------------------: | :---------------------------------------------------------------------------------: |
+| <img src="docs/screenshots/anomaly.png" alt="Anomaly Detection" width="420" /> | <img src="docs/screenshots/intrusion.png" alt="Intrusion Prediction" width="420" /> |
+
+|                               Alert Management                               |     |
+| :--------------------------------------------------------------------------: | :-: |
+| <img src="docs/screenshots/alerts.png" alt="Alert Management" width="420" /> |     |

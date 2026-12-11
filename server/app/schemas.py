@@ -234,3 +234,52 @@ class IntrusionOverviewResponse(BaseModel):
 class IntrusionMitigationAction(BaseModel):
     decision: str  # MITIGATE or IGNORE
     note: str | None = None
+
+class SecurityAlertRow(BaseModel):
+    id: int
+    title: str
+    source_ip: str
+    target_ip: str
+    protocol: str
+    port: int
+    category: str
+    severity: str
+    priority_score: int
+    priority_tier: str
+    alert_status: str
+    incident_id: str | None = None
+    assigned_owner: str | None = None
+    playbook_note: str | None = None
+    notification_channel: str
+    notification_sent: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class AlertNotificationLog(BaseModel):
+    id: int
+    alert_id: int
+    title: str
+    severity: str
+    priority_tier: str
+    channel: str
+    recipient_group: str
+    status: str
+    dispatched_at: datetime
+
+
+class AlertOverviewResponse(BaseModel):
+    alerts: list[SecurityAlertRow]
+    prioritized_alerts: list[SecurityAlertRow]
+    incidents: list[SecurityAlertRow]
+    notifications: list[AlertNotificationLog]
+
+
+class AlertTriageAction(BaseModel):
+    action: str  # ACKNOWLEDGE, PRIORITIZE, CREATE_INCIDENT, CONTAIN, RESOLVE, NOTIFY
+    priority_score: int | None = None
+    assigned_owner: str | None = None
+    playbook_note: str | None = None
+    channel: str | None = None

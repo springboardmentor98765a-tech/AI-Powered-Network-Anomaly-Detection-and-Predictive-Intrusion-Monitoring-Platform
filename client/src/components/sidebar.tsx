@@ -10,6 +10,7 @@ import {
   Shield,
   ShieldAlert,
   Users,
+  Bell
 } from "lucide-react";
 import { useAuth } from "../context/authContext";
 
@@ -33,6 +34,7 @@ export default function Sidebar() {
     { link: "/teams", label: "Team Management", icon: <FolderKanban size={19} /> },
     { link: "/anomaly-detection", label: "Anomaly Detection", icon: <Cpu size={19} /> },
     { link: "/intrusion-monitoring", label: "Intrusion Monitoring", icon: <AlertTriangle size={19} /> },
+    { link: "/alert-management", label: "Alert Management", icon: <Bell size={19} /> },
     {
       link: "/users",
       label: "User Administration",

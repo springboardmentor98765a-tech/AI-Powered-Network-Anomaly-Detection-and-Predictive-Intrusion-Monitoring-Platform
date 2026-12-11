@@ -140,3 +140,24 @@ class IntrusionForecast(Base):
     mitigation_status = Column(String(32), default="OPEN")  # OPEN, MITIGATED, IGNORED
     forecast_rationale = Column(Text, nullable=False)
     predicted_at = Column(DateTime, default=datetime.utcnow)
+
+class SecurityAlert(Base):
+    __tablename__ = "security_alerts"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    source_ip = Column(String(64), nullable=False, index=True)
+    target_ip = Column(String(64), nullable=False)
+    protocol = Column(String(24), default="TCP")
+    port = Column(Integer, default=0)
+    category = Column(String(64), nullable=False)  # Anomaly, Intrusion, Clearance, Flow
+    severity = Column(String(24), nullable=False)  # Critical, High, Medium, Low
+    priority_score = Column(Integer, default=50)  # 0 - 100
+    priority_tier = Column(String(24), default="P2")  # P1, P2, P3, P4
+    alert_status = Column(String(32), default="ACTIVE")  # ACTIVE, ACKNOWLEDGED, CONTAINED, RESOLVED
+    incident_id = Column(String(64), nullable=True)
+    assigned_owner = Column(String(120), nullable=True)
+    playbook_note = Column(Text, nullable=True)
+    notification_channel = Column(String(64), default="SOC Console + Webhook")
+    notification_sent = Column(Integer, default=1)  # 1 = dispatched, 0 = queued
+    created_at = Column(DateTime, default=datetime.utcnow)
