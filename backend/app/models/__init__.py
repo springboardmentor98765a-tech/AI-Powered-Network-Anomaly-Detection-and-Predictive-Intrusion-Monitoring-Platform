@@ -12,4 +12,7 @@ __all__ = [
     "Team",
     "TeamMember",
     "AuditLog",
+    "Alert", "Incident", "IncidentNote", "Notification", "NotificationPreference", "IncidentEvent",
 ]
+
+from app.models.alert import Alert, Incident, IncidentNote, Notification, NotificationPreference, IncidentEvent
