@@ -109,7 +109,16 @@ The dashboard integrates network monitoring, traffic visualization, suspicious a
 - F1 Score: 80.83%
 - ROC-AUC: 97.34%
 
-**Progress:** Modules 1–4 completed.
+### Module 5 – Alert Management
+
+- Real-time threat alert generation.
+- Three severity levels: Medium, High, and Critical.
+- Alert prioritization based on threat severity.
+- Incident management and status tracking.
+- Role-based alert access and management.
+- Security notifications for important threats.
+
+**Progress:** Modules 1–5 completed.
 
 
 
