@@ -66,6 +66,7 @@ export default function ManagedAlerts({ user }) {
   const [summary, setSummary] = useState(null);
   const [records, setRecords] = useState([]);
   const [analysts, setAnalysts] = useState([]);
+  const [analystError, setAnalystError] = useState("");
   const [selected, setSelected] = useState(null);
   const [history, setHistory] = useState([]);
   const [events,setEvents]=useState(null);
@@ -147,13 +148,19 @@ export default function ManagedAlerts({ user }) {
     return ()=>clearInterval(timer);
   }, [loadAlerts, busy, selected]);
 
-  useEffect(() => {
-    if (isSupervisor) {
-      apiRequest("/alerts/managed/analysts")
-        .then(setAnalysts)
-        .catch(err => setError(err.message));
+  const loadAnalysts = useCallback(async () => {
+    if (!isSupervisor) return;
+    setAnalystError("");
+    try {
+      const users = await apiRequest("/alerts/managed/analysts");
+      setAnalysts(users);
+    } catch (err) {
+      setAnalysts([]);
+      setAnalystError(err.message);
     }
   }, [isSupervisor]);
+
+  useEffect(() => { loadAnalysts(); }, [loadAnalysts]);
 
   async function openAlert(id) {
     setBusy(true);
@@ -540,6 +547,9 @@ export default function ManagedAlerts({ user }) {
           {isSupervisor && !isResolved && (
             <div style={panel}>
               <h3>Assign Alert</h3>
+              {analystError && <p role="alert" style={{color:"#f87171"}}>{analystError}. Check your current login session.</p>}
+              {!analystError && analysts.length === 0 && <p>No eligible analysts loaded.</p>}
+              <button style={control} onClick={loadAnalysts} type="button">Reload analysts</button>
 
               <select
                 style={control}
@@ -550,7 +560,7 @@ export default function ManagedAlerts({ user }) {
 
                 {analysts.map(analyst => (
                   <option key={analyst.id} value={analyst.id}>
-                    {analyst.full_name} — {analyst.role}
+                    {analyst.employee_code || `#${analyst.id}`} — {analyst.full_name} — {analyst.role}
                   </option>
                 ))}
               </select>

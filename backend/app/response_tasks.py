@@ -1,3 +1,4 @@
+from .employee_identity import employee_code
 from datetime import datetime, timezone
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
@@ -41,7 +42,7 @@ def active_users():
     return select(User).where(User.is_active.is_(True), User.approval_status==ApprovalStatus.APPROVED)
 
 def employee(u):
-    return dict(id=u.id, employee_code=f'NS-{u.id:06d}', full_name=u.full_name, role=u.role.value, organization=u.organization_name)
+    return dict(id=u.id, employee_code=employee_code(u), full_name=u.full_name, role=u.role.value, organization=u.organization_name)
 
 def team_members(db, team_id, organization):
     return db.scalars(active_users().join(SecurityTeamMember,SecurityTeamMember.user_id==User.id).join(SecurityTeam,SecurityTeam.id==SecurityTeamMember.team_id).where(SecurityTeam.id==team_id,SecurityTeam.is_active.is_(True),SecurityTeam.organization_name==organization,SecurityTeamMember.is_active.is_(True),User.organization_name==organization)).all()

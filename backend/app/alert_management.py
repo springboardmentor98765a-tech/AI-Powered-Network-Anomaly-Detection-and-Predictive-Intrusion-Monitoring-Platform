@@ -1,3 +1,4 @@
+from .employee_identity import employee_code
 from datetime import datetime, timezone
 from functools import lru_cache
 from hashlib import sha256
@@ -596,6 +597,10 @@ def assign_alert(
         new_value=str(assigned_to)
     )
 
+    from .notification_service import notify
+    notify(db, "ALERT_ASSIGNED", "Security alert assigned",
+           f"Alert #{alert.id} has been assigned to you.",
+           priority=alert.priority, alert=alert, assignment_only=True)
     db.commit()
 
     db.refresh(alert)
@@ -764,6 +769,7 @@ def get_available_analysts(db: Session):
         {
             "id": user.id,
             "full_name": user.full_name,
+            "employee_code": employee_code(user),
             "role": user.role.value
         }
         for user in users
