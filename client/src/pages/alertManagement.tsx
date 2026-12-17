@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+    Activity,
     AlertOctagon,
     Bell,
     CheckCircle2,
@@ -11,7 +12,12 @@ import {
 import api from "../api/axios";
 import Sidebar from "../components/sidebar";
 
-type ActiveTab = "realtime" | "prioritization" | "incidents" | "notifications";
+type ActiveTab =
+    | "realtime"
+    | "prioritization"
+    | "incidents"
+    | "notifications"
+    | "intel_trends";
 
 interface SecurityAlertRow {
     id: number;
@@ -45,11 +51,53 @@ interface AlertNotificationLog {
     dispatched_at: string;
 }
 
+interface AlertTrafficMetric {
+    protocol: string;
+    flow_count: number;
+    total_bytes: number;
+    flagged_flows: number;
+}
+
+interface AlertThreatIntelItem {
+    id: number;
+    source_ip: string;
+    destination_ip: string;
+    severity: string;
+    status: string;
+    reason: string;
+    clearance_violation: string;
+}
+
+interface AlertSecurityMetricSummary {
+    total_alerts: number;
+    p1_alerts: number;
+    acknowledged_alerts: number;
+    active_incidents: number;
+    resolved_incidents: number;
+    mtta_minutes: number;
+    mttr_minutes: number;
+}
+
+interface AlertAttackTrendPoint {
+    label: string;
+    attack_vector: string;
+    avg_probability: number;
+    alert_volume: number;
+}
+
+interface AlertContextSummary {
+    traffic_analytics: AlertTrafficMetric[];
+    threat_intelligence_reports: AlertThreatIntelItem[];
+    security_metrics: AlertSecurityMetricSummary;
+    attack_trend_monitoring: AlertAttackTrendPoint[];
+}
+
 interface AlertOverviewResponse {
     alerts: SecurityAlertRow[];
     prioritized_alerts: SecurityAlertRow[];
     incidents: SecurityAlertRow[];
     notifications: AlertNotificationLog[];
+    context: AlertContextSummary;
 }
 
 export default function AlertManagement() {
@@ -120,7 +168,7 @@ export default function AlertManagement() {
     };
 
     const statusBadge = (st: string) => {
-        if (st === "RESOLVED" || st === "CONTAINED") {
+        if (st === "RESOLVED" || st === "CONTAINED" || st === "ACTION_TAKEN") {
             return "bg-success/15 text-success border border-success/30";
         }
         if (st === "ACKNOWLEDGED") {
@@ -133,6 +181,12 @@ export default function AlertManagement() {
     const prioritizedAlerts = data?.prioritized_alerts || [];
     const incidents = data?.incidents || [];
     const notifications = data?.notifications || [];
+    const ctx = data?.context;
+
+    const trafficAnalytics = ctx?.traffic_analytics || [];
+    const threatIntelReports = ctx?.threat_intelligence_reports || [];
+    const secMetrics = ctx?.security_metrics;
+    const attackTrends = ctx?.attack_trend_monitoring || [];
 
     const filteredAlerts = alerts.filter((a) =>
         severityFilter === "ALL" ? true : a.severity === severityFilter
@@ -207,6 +261,25 @@ export default function AlertManagement() {
     const pieCircumference = 2 * Math.PI * pieRadius;
     let pieOffset = 0;
 
+    // Attack trend line geometry
+    const maxTrendProb = Math.max(...attackTrends.map((t) => t.avg_probability), 100);
+    const trendW = 640;
+    const trendH = 185;
+    const padLeft = 48;
+    const padRight = 36;
+    const padTop = 24;
+    const padBottom = 145;
+    const plotW = trendW - padLeft - padRight;
+    const plotH = padBottom - padTop;
+    const trendPts = attackTrends.map((pt, idx) => {
+        const x =
+            attackTrends.length <= 1
+                ? padLeft + plotW / 2
+                : padLeft + (idx / (attackTrends.length - 1)) * plotW;
+        const y = padBottom - (pt.avg_probability / maxTrendProb) * plotH;
+        return { x, y, ...pt };
+    });
+
     const tabs: {
         id: ActiveTab;
         label: string;
@@ -237,6 +310,12 @@ export default function AlertManagement() {
                 icon: <Bell size={16} />,
                 count: notifications.length,
             },
+            {
+                id: "intel_trends",
+                label: "Intelligence & Trends",
+                icon: <Activity size={16} />,
+                count: threatIntelReports.length + trafficAnalytics.length,
+            },
         ];
 
     const barSvgW = 560;
@@ -258,7 +337,7 @@ export default function AlertManagement() {
                             <AlertOctagon className="text-primary" size={24} /> Alert Management Module
                         </h1>
                         <p className="text-sm text-muted mt-1">
-                            Real-time threat alerts, priority ranking, incident response, and security notifications
+                            Real-time alerts, prioritization, incidents, notifications, traffic analytics, threat intel & trends
                         </p>
                     </div>
 
@@ -290,6 +369,7 @@ export default function AlertManagement() {
                     </div>
                 </header>
 
+                {/* SIDE-BY-SIDE OVERVIEW BAR & PIE CHARTS */}
                 <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     <div className="lg:col-span-7 bg-[#0B1220] border border-[#1E293B] rounded-2xl p-6 flex flex-col justify-between gap-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -297,14 +377,14 @@ export default function AlertManagement() {
                                 Common Alert Metrics (Bar Chart)
                             </h2>
                             <div className="flex items-center gap-4 text-xs font-mono">
-                                <span className="flex items-center gap-1.5 text-danger">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-danger" /> Critical / P1
+                                <span className="flex items-center gap-1.5 text-[#F43F5E]">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#F43F5E]" /> Critical / P1
                                 </span>
-                                <span className="flex items-center gap-1.5 text-warning">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-warning" /> High
+                                <span className="flex items-center gap-1.5 text-[#F59E0B]">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" /> High
                                 </span>
-                                <span className="flex items-center gap-1.5 text-primary">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-primary" /> Med / Incidents
+                                <span className="flex items-center gap-1.5 text-[#22D3EE]">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#22D3EE]" /> Med / Incidents
                                 </span>
                             </div>
                         </div>
@@ -431,6 +511,7 @@ export default function AlertManagement() {
                     </div>
                 </section>
 
+                {/* TABS */}
                 <div
                     role="tablist"
                     aria-label="Alert Management Sub-Sections"
@@ -475,6 +556,7 @@ export default function AlertManagement() {
                     </div>
                 )}
 
+                {/* TAB 1: REAL-TIME THREAT ALERTS */}
                 {activeTab === "realtime" && (
                     <section className="bg-surface border border-border rounded-xl overflow-hidden">
                         <div className="p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -546,6 +628,7 @@ export default function AlertManagement() {
                     </section>
                 )}
 
+                {/* TAB 2: ALERT PRIORITIZATION */}
                 {activeTab === "prioritization" && (
                     <section className="bg-surface border border-border rounded-xl overflow-hidden">
                         <div className="p-5 border-b border-border flex items-center justify-between">
@@ -616,6 +699,7 @@ export default function AlertManagement() {
                     </section>
                 )}
 
+                {/* TAB 3: INCIDENT MANAGEMENT */}
                 {activeTab === "incidents" && (
                     <section className="bg-surface border border-border rounded-xl overflow-hidden">
                         <div className="p-5 border-b border-border flex items-center justify-between">
@@ -699,6 +783,7 @@ export default function AlertManagement() {
                     </section>
                 )}
 
+                {/* TAB 4: SECURITY NOTIFICATIONS */}
                 {activeTab === "notifications" && (
                     <section className="bg-surface border border-border rounded-xl p-6 space-y-5">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -748,6 +833,169 @@ export default function AlertManagement() {
                             ))}
                         </div>
                     </section>
+                )}
+
+                {/* TAB 5: TRAFFIC ANALYTICS, THREAT INTEL REPORTS, SECURITY METRICS & ATTACK TRENDS */}
+                {activeTab === "intel_trends" && (
+                    <div className="space-y-6">
+                        {/* Security Metrics */}
+                        <section className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono">
+                            <div className="bg-surface border border-border rounded-xl p-4">
+                                <p className="text-muted">Acknowledged</p>
+                                <p className="text-xl font-bold text-primary mt-1">
+                                    {secMetrics?.acknowledged_alerts ?? 0}
+                                </p>
+                            </div>
+                            <div className="bg-surface border border-border rounded-xl p-4">
+                                <p className="text-muted">Resolved Incidents</p>
+                                <p className="text-xl font-bold text-success mt-1">
+                                    {secMetrics?.resolved_incidents ?? 0}
+                                </p>
+                            </div>
+                            <div className="bg-surface border border-border rounded-xl p-4">
+                                <p className="text-muted">Avg MTTA</p>
+                                <p className="text-xl font-bold text-text-h mt-1">
+                                    {secMetrics?.mtta_minutes ?? 0}m
+                                </p>
+                            </div>
+                            <div className="bg-surface border border-border rounded-xl p-4">
+                                <p className="text-muted">Avg MTTR</p>
+                                <p className="text-xl font-bold text-warning mt-1">
+                                    {secMetrics?.mttr_minutes ?? 0}m
+                                </p>
+                            </div>
+                        </section>
+
+                        {/* Attack Trend Monitoring */}
+                        <section className="bg-[#0B1220] border border-[#1E293B] rounded-2xl p-6 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h2 className="text-base font-heading font-semibold text-text-h">
+                                    Attack Trend Monitoring
+                                </h2>
+                                <span className="flex items-center gap-1.5 text-xs font-mono text-[#22D3EE]">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#22D3EE]" /> Avg Intrusion Probability %
+                                </span>
+                            </div>
+
+                            <svg viewBox={`0 0 ${trendW} ${trendH}`} className="w-full h-44">
+                                {[0, 0.5, 1].map((tick, i) => {
+                                    const yLine = padBottom - tick * plotH;
+                                    return (
+                                        <g key={i}>
+                                            <line
+                                                x1={padLeft}
+                                                y1={yLine}
+                                                x2={trendW - padRight}
+                                                y2={yLine}
+                                                stroke="#1E293B"
+                                                strokeDasharray="3 3"
+                                                strokeWidth="1"
+                                            />
+                                            <text
+                                                x={padLeft - 8}
+                                                y={yLine + 3}
+                                                textAnchor="end"
+                                                fill="#64748B"
+                                                fontSize="9.5"
+                                                fontFamily="JetBrains Mono, monospace"
+                                            >
+                                                {Math.round(tick * maxTrendProb)}%
+                                            </text>
+                                        </g>
+                                    );
+                                })}
+
+                                {trendPts.length > 1 && (
+                                    <polyline
+                                        fill="none"
+                                        stroke="#22D3EE"
+                                        strokeWidth="2.5"
+                                        strokeLinejoin="round"
+                                        strokeLinecap="round"
+                                        points={trendPts.map((p) => `${p.x},${p.y}`).join(" ")}
+                                    />
+                                )}
+
+                                {trendPts.map((pt, i) => (
+                                    <g key={i}>
+                                        <circle cx={pt.x} cy={pt.y} r="4" fill="#22D3EE">
+                                            <title>{`${pt.attack_vector}: ${pt.avg_probability}% (${pt.alert_volume} flows)`}</title>
+                                        </circle>
+                                        <text
+                                            x={pt.x}
+                                            y={trendH - 10}
+                                            textAnchor="middle"
+                                            fill="#64748B"
+                                            fontSize="9.5"
+                                            fontFamily="JetBrains Mono, monospace"
+                                        >
+                                            {pt.label}
+                                        </text>
+                                    </g>
+                                ))}
+                            </svg>
+                        </section>
+
+                        {/* Traffic Analytics + Threat Intelligence Reports */}
+                        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div className="bg-surface border border-border rounded-xl overflow-hidden">
+                                <div className="p-4 border-b border-border">
+                                    <h3 className="text-sm font-heading font-semibold text-text-h">
+                                        Traffic Analytics by Protocol
+                                    </h3>
+                                </div>
+                                <div className="divide-y divide-border text-xs font-mono">
+                                    {trafficAnalytics.length > 0 ? (
+                                        trafficAnalytics.map((t) => (
+                                            <div key={t.protocol} className="p-3.5 flex items-center justify-between">
+                                                <span className="text-primary font-bold">{t.protocol}</span>
+                                                <span className="text-text-h">{t.flow_count} flows</span>
+                                                <span className="text-warning">{t.flagged_flows} flagged</span>
+                                                <span className="text-muted">{t.total_bytes.toLocaleString()} B</span>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="p-5 text-center text-muted">No traffic flow metrics yet.</div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="bg-surface border border-border rounded-xl overflow-hidden">
+                                <div className="p-4 border-b border-border">
+                                    <h3 className="text-sm font-heading font-semibold text-text-h">
+                                        Threat Intelligence Reports
+                                    </h3>
+                                </div>
+                                <div className="divide-y divide-border text-xs">
+                                    {threatIntelReports.length > 0 ? (
+                                        threatIntelReports.map((rep) => (
+                                            <div key={rep.id} className="p-3.5 space-y-1">
+                                                <div className="flex items-center gap-2 font-mono">
+                                                    <span className="text-primary font-semibold">
+                                                        {rep.source_ip} → {rep.destination_ip}
+                                                    </span>
+                                                    <span className={`px-2 py-0.5 rounded font-bold ${severityBadge(rep.severity)}`}>
+                                                        {rep.severity}
+                                                    </span>
+                                                    <span className={`px-2 py-0.5 rounded font-bold ${statusBadge(rep.status)}`}>
+                                                        {rep.status}
+                                                    </span>
+                                                </div>
+                                                <p className="text-text-h">{rep.reason}</p>
+                                                <p className="text-[11px] font-mono text-muted">
+                                                    Clearance: {rep.clearance_violation}
+                                                </p>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="p-5 text-center text-muted">
+                                            No threat intelligence reports submitted yet.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </section>
+                    </div>
                 )}
             </main>
         </div>

@@ -11,7 +11,8 @@ import NetworkStream from "./pages/networkStream";
 import ThreatAnalytics from "./pages/threatAnalytics";
 import AnomalyDetection from "./pages/anomalyDetection";
 import IntrusionMonitoring from "./pages/intrusionMonitoring";
-import AlertManagement from './pages/alertManagaement';
+import AlertManagement from "./pages/alertManagement";
+import AnalyticsDashboard from "./pages/analyticsDashboard";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -116,6 +117,15 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["Administrator", "Team Lead", "Security Analyst"]}>
               <AlertManagement />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/analytics-dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["Administrator", "Team Lead", "Security Analyst"]}>
+              <AnalyticsDashboard />
             </ProtectedRoute>
           }
         />
