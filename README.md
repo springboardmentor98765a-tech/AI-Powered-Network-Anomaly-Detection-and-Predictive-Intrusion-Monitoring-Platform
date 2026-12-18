@@ -118,7 +118,31 @@ The dashboard integrates network monitoring, traffic visualization, suspicious a
 - Role-based alert access and management.
 - Security notifications for important threats.
 
-**Progress:** Modules 1–5 completed.
+
+### Module 6 – Security Analytics Dashboard
+
+**Features:**
+- Historical security traffic and threat analytics.
+- Attack detection trend visualization.
+- Threat category analysis and classification.
+- Source IP frequency analysis.
+- Critical, High and Medium alert severity distribution.
+- Security performance metrics and incident resolution tracking.
+- Mean Time to Acknowledge (MTTA) and Mean Time to Resolve (MTTR).
+- Configurable analysis periods: 7, 30 and 90 days.
+- Refresh analytics and export security reports.
+
+**Technology:**
+- Backend: Python, FastAPI, SQLAlchemy.
+- Frontend: React, CSS.
+- Database: PostgreSQL.
+- Data visualization: Interactive analytics charts.
+
+**Outcome:**
+
+Provides a consolidated security intelligence dashboard to analyze historical alerts, identify recurring threat patterns and evaluate incident response performance.
+
+**Progress:** Modules 1–6 completed.
 
 
 
