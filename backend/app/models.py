@@ -95,3 +95,7 @@ class RevokedToken(Base):
     id = Column(Integer, primary_key=True)
     jti = Column(String(64), unique=True, index=True, nullable=False)  # unique token ID
     expires_at = Column(DateTime(timezone=True), nullable=False)
+
+
+
+# ---------- Network Monitoring Models ----------

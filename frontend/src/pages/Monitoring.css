@@ -1,0 +1,812 @@
+
+/* =========================================
+   NETWORK MONITORING PAGE
+========================================= */
+
+.network-monitoring-page {
+  width: 100%;
+  min-width: 0;
+  color: #ffffff;
+  padding-bottom: 30px;
+  box-sizing: border-box;
+}
+
+.network-monitoring-page * {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   PAGE HEADER
+========================================= */
+
+.monitor-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.monitor-page-header h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.monitor-page-header p {
+  margin: 0;
+  color: #9eb3d3;
+  font-size: 14px;
+}
+
+.monitor-refresh-button {
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid #3b82f6;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.monitor-refresh-button:hover {
+  background: #1d4ed8;
+}
+
+.monitor-refresh-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   PANELS
+========================================= */
+
+.monitor-panel {
+  width: 100%;
+  min-width: 0;
+  background: #0d2045;
+  border: 1px solid #1b3566;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.monitor-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.monitor-panel-header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* =========================================
+   CAPTURE CONTROLS
+========================================= */
+
+.monitor-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.monitor-control-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 160px;
+}
+
+.monitor-control-field label {
+  color: #b9cbe5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.monitor-control-field input,
+.monitor-control-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #294778;
+  border-radius: 7px;
+  background: #07152f;
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.monitor-control-field input:focus,
+.monitor-control-field select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.monitor-control-field input::placeholder {
+  color: #7188aa;
+}
+
+.monitor-control-field select option {
+  background: #07152f;
+  color: #ffffff;
+}
+
+.monitor-control-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.monitor-start-button,
+.monitor-stop-button,
+.monitor-search-button,
+.monitor-clear-button,
+.monitor-export-button,
+.monitor-inspect-button {
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 11px 17px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+
+.monitor-start-button {
+  background: #16a34a;
+  border-color: #22c55e;
+}
+
+.monitor-start-button:hover {
+  background: #15803d;
+}
+
+.monitor-stop-button {
+  background: #dc2626;
+  border-color: #ef4444;
+}
+
+.monitor-stop-button:hover {
+  background: #b91c1c;
+}
+
+.monitor-search-button {
+  background: #2563eb;
+  border-color: #3b82f6;
+}
+
+.monitor-search-button:hover {
+  background: #1d4ed8;
+}
+
+.monitor-clear-button {
+  background: #334155;
+  border-color: #475569;
+}
+
+.monitor-clear-button:hover {
+  background: #475569;
+}
+
+.monitor-export-button {
+  background: #7c3aed;
+  border-color: #8b5cf6;
+}
+
+.monitor-export-button:hover {
+  background: #6d28d9;
+}
+
+.monitor-inspect-button {
+  background: #0e7490;
+  border-color: #0891b2;
+  padding: 7px 12px;
+}
+
+.monitor-inspect-button:hover {
+  background: #155e75;
+}
+
+.monitor-start-button:disabled,
+.monitor-stop-button:disabled,
+.monitor-search-button:disabled,
+.monitor-clear-button:disabled,
+.monitor-export-button:disabled,
+.monitor-inspect-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* =========================================
+   MONITORING STATUS
+========================================= */
+
+.monitor-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #dce8fa;
+  font-size: 13px;
+  font-weight: 600;
+  padding-bottom: 10px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.status-dot.running {
+  background: #22c55e;
+  box-shadow: 0 0 9px rgba(34, 197, 94, 0.6);
+}
+
+.status-dot.stopped {
+  background: #ef4444;
+}
+
+.monitor-session-info {
+  color: #9eb3d3;
+  font-size: 13px;
+  padding-bottom: 10px;
+}
+
+/* =========================================
+   ERROR AND LOADING
+========================================= */
+
+.monitor-error {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  border: 1px solid #b91c1c;
+  border-radius: 8px;
+  background: #451a1a;
+  color: #fecaca;
+  font-size: 13px;
+}
+
+.monitor-error button {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.monitor-loading {
+  padding: 40px;
+  text-align: center;
+  color: #9eb3d3;
+}
+
+/* =========================================
+   STATISTICS CARDS
+========================================= */
+
+.monitor-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.monitor-stat-card {
+  min-width: 0;
+  padding: 20px;
+  background: #0d2045;
+  border: 1px solid #1b3566;
+  border-radius: 12px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.monitor-stat-card:hover {
+  border-color: #3b82f6;
+  transform: translateY(-2px);
+}
+
+.monitor-stat-title {
+  color: #9eb3d3;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.monitor-stat-value {
+  color: #ffffff;
+  font-size: 27px;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.monitor-stat-subtitle {
+  color: #8da6ca;
+  font-size: 12px;
+  margin: 9px 0 0;
+  line-height: 1.5;
+}
+
+/* =========================================
+   CHART LAYOUT
+========================================= */
+
+.monitor-content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.monitor-chart-wrapper {
+  width: 100%;
+  overflow: hidden;
+}
+
+.monitor-traffic-svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.monitor-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  color: #8da6ca;
+  font-size: 11px;
+}
+
+/* =========================================
+   PROTOCOL DISTRIBUTION
+========================================= */
+
+.monitor-protocol-list {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.monitor-protocol-item {
+  width: 100%;
+}
+
+.monitor-protocol-info {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #dce8fa;
+  font-size: 12px;
+}
+
+.monitor-protocol-track {
+  width: 100%;
+  height: 9px;
+  background: #07152f;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.monitor-protocol-fill {
+  height: 100%;
+  background: #3b82f6;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+/* =========================================
+   SYSTEM HEALTH
+========================================= */
+
+.monitor-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 13px;
+}
+
+.monitor-health-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  background: #07152f;
+  border: 1px solid #1b3566;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.monitor-health-item span {
+  color: #9eb3d3;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.monitor-health-item strong {
+  color: #ffffff;
+  font-size: 14px;
+}
+
+/* =========================================
+   SECURITY INDICATORS
+========================================= */
+
+.monitor-indicator-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.monitor-indicator-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: #07152f;
+  border: 1px solid #1b3566;
+  border-radius: 8px;
+}
+
+.monitor-indicator-item strong {
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.monitor-indicator-item p {
+  margin: 7px 0 0;
+  color: #9eb3d3;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.monitor-indicator-value {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.monitor-indicator-value span {
+  color: #9eb3d3;
+  margin-left: 5px;
+  font-size: 11px;
+}
+
+.monitor-warmup-message {
+  padding: 13px;
+  margin-bottom: 15px;
+  background: #422d0c;
+  border: 1px solid #a16207;
+  border-radius: 8px;
+  color: #fde68a;
+  font-size: 13px;
+}
+
+.monitor-indicator-note {
+  color: #9eb3d3;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.monitor-empty {
+  padding: 25px 12px;
+  text-align: center;
+  color: #9eb3d3;
+  font-size: 13px;
+}
+
+/* =========================================
+   PACKET INVESTIGATION FILTERS
+========================================= */
+
+.monitor-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.monitor-filter-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.monitor-packet-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #9eb3d3;
+  font-size: 13px;
+  margin: 18px 0;
+}
+
+.monitor-packet-summary strong {
+  color: #ffffff;
+}
+
+/* =========================================
+   PACKET TABLE
+========================================= */
+
+.monitor-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #1b3566;
+  border-radius: 8px;
+}
+
+.monitor-packet-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.monitor-packet-table th,
+.monitor-packet-table td {
+  text-align: left;
+  padding: 13px;
+  border-bottom: 1px solid #1b3566;
+  white-space: nowrap;
+}
+
+.monitor-packet-table th {
+  background: #07152f;
+  color: #9eb3d3;
+  font-weight: 600;
+}
+
+.monitor-packet-table td {
+  color: #dce8fa;
+}
+
+.monitor-packet-table tbody tr:hover {
+  background: #142c52;
+}
+
+.monitor-packet-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* =========================================
+   PAGINATION
+========================================= */
+
+.monitor-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  color: #9eb3d3;
+  font-size: 12px;
+}
+
+.monitor-pagination button {
+  min-width: 100px;
+  padding: 9px 15px;
+  border: 1px solid #294778;
+  border-radius: 7px;
+  background: #173b67;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.monitor-pagination button:hover:not(:disabled) {
+  background: #2563eb;
+}
+
+.monitor-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   PACKET DETAILS
+========================================= */
+
+.monitor-packet-details {
+  margin-top: 25px;
+  padding: 20px;
+  background: #07152f;
+  border: 1px solid #31507e;
+  border-radius: 10px;
+}
+
+.monitor-packet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.monitor-packet-header h3 {
+  margin: 0 0 6px;
+  color: #ffffff;
+  font-size: 17px;
+}
+
+.monitor-packet-header p {
+  margin: 0;
+  color: #9eb3d3;
+  font-size: 12px;
+}
+
+.monitor-packet-header button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #31507e;
+  border-radius: 6px;
+  background: #142c52;
+  color: #ffffff;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.monitor-packet-header button:hover {
+  background: #dc2626;
+}
+
+.monitor-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.monitor-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 13px;
+  background: #0d2045;
+  border: 1px solid #1b3566;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.monitor-detail-item span {
+  color: #9eb3d3;
+  font-size: 12px;
+}
+
+.monitor-detail-item strong {
+  color: #ffffff;
+  font-size: 13px;
+  word-break: break-word;
+}
+
+.monitor-packet-stack {
+  padding: 15px;
+  background: #0d2045;
+  border: 1px solid #24437f;
+  border-radius: 7px;
+  color: #b9dcff;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.monitor-packet-stack p {
+  margin: 9px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1100px) {
+  .monitor-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .monitor-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .monitor-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .monitor-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .monitor-panel {
+    padding: 15px;
+  }
+
+  .monitor-page-header h1 {
+    font-size: 22px;
+  }
+
+  .monitor-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .monitor-filter-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .monitor-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .monitor-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .monitor-control-actions {
+    width: 100%;
+  }
+
+  .monitor-start-button,
+  .monitor-stop-button {
+    width: 100%;
+  }
+
+  .monitor-status {
+    padding-bottom: 0;
+  }
+
+  .monitor-indicator-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .monitor-indicator-value {
+    text-align: left;
+  }
+
+  .monitor-pagination {
+    gap: 10px;
+  }
+}

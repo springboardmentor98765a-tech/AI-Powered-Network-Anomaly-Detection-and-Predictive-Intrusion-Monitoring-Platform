@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
+from app.anomaly.denials import record_denial
 from app.database import get_db
 from app.models import User, RevokedToken
 from app.security import decode_access_token
@@ -53,11 +54,18 @@ def require_roles(*allowed_roles: str):
     """
     Role-based access control (RBAC).
     Usage: Depends(require_roles("administrator"))
+    A refused request is also recorded for the Anomaly Detection module.
     """
 
-    def role_checker(current_user: User = Depends(get_current_user)) -> User:
+    def role_checker(
+        request: Request,
+        current_user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> User:
         user_role_names = {role.role_name for role in current_user.roles}
         if not user_role_names.intersection(allowed_roles):
+            # Never blocks the 403: record_denial swallows its own errors.
+            record_denial(db, current_user.id, user_role_names, request, allowed_roles)
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission to perform this action",

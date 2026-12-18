@@ -1,0 +1,136 @@
+/* Network Monitoring styles. Every class starts with "mon-" so nothing else in the app is affected. */
+
+.mon-page { width: 100%; min-width: 0; color: #E5ECF8; padding-bottom: 30px; }
+.mon-page *, .mon-page *::before, .mon-page *::after { box-sizing: border-box; }
+.mono { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 12px; }
+
+/* ---------- control bar ---------- */
+.mon-control { background: #0D2045; border: 1px solid #1B3566; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.mon-control-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.mon-control-top h1 { margin: 0 0 4px; font-size: 24px; }
+.mon-control-top p { margin: 0; color: #AFC4E5; font-size: 14px; }
+.mon-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mon-status-meta { color: #AFC4E5; font-size: 13px; }
+.mon-control-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.mon-live-note { margin-top: 12px; color: #8DA6CA; font-size: 12px; }
+
+/* ---------- form fields ---------- */
+.mon-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #AFC4E5; min-width: 170px; flex: 1; }
+.mon-field select, .mon-field input {
+  width: 100%; padding: 10px 12px; border-radius: 7px; border: 1px solid #294778;
+  background: #07152F; color: #FFFFFF; font-size: 13px;
+}
+.mon-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+.mon-filter-actions { display: flex; gap: 8px; }
+
+/* ---------- buttons ---------- */
+.mon-btn { border: 1px solid transparent; border-radius: 7px; padding: 10px 16px; color: #FFFFFF; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.mon-btn-start { background: #16A34A; border-color: #22C55E; }
+.mon-btn-stop { background: #DC2626; border-color: #EF4444; }
+.mon-btn-ghost { background: #16346F; border-color: #24437F; }
+.mon-btn-small { padding: 6px 11px; font-size: 12px; }
+
+/* ---------- badges, chips, banners ---------- */
+.mon-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #1B3566; color: #AFC4E5; }
+.mon-badge-success { background: #0F2E1D; color: #4ADE80; }
+.mon-badge-danger { background: #3B1219; color: #F87171; }
+.mon-badge-warn { background: #3A2A0B; color: #FBBF24; }
+.mon-badge-info { background: #0B2A55; color: #7DD3FC; }
+.mon-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.mon-chip { padding: 5px 11px; border-radius: 999px; border: 1px solid #24437F; background: #0D2045; color: #AFC4E5; font-size: 12px; }
+.mon-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid; font-size: 13px; margin-bottom: 12px; }
+.mon-banner-danger { background: #3B1219; border-color: #7F1D1D; color: #FCA5A5; }
+.mon-banner-warn { background: #3A2A0B; border-color: #92400E; color: #FDE68A; }
+.mon-banner-info { background: #0B2A55; border-color: #1E4A94; color: #BAE6FD; }
+.mon-banner-hint { margin-top: 4px; font-size: 12px; opacity: 0.9; }
+
+/* ---------- tabs and section header ---------- */
+.mon-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid #1B3566; }
+.mon-tab { padding: 11px 16px; text-decoration: none; color: #AFC4E5; font-size: 14px; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.mon-tab.active { color: #FFFFFF; border-bottom-color: #20C5F5; }
+.mon-section-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.mon-section-header h2 { margin: 0 0 6px; font-size: 21px; }
+.mon-section-header p { margin: 0; max-width: 760px; color: #AFC4E5; font-size: 14px; line-height: 1.6; }
+
+/* ---------- cards and grids ---------- */
+.mon-card { min-width: 0; background: #0D2045; border: 1px solid #1B3566; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.mon-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.mon-card-head h3 { margin: 0 0 4px; font-size: 16px; color: #20C5F5; }
+.mon-card-head p { margin: 0; color: #8DA6CA; font-size: 12px; line-height: 1.5; }
+.mon-grid { display: grid; gap: 16px; margin-bottom: 16px; }
+.mon-grid > .mon-card { margin-bottom: 0; }
+.mon-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mon-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mon-grid-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.mon-grid-5 { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+.mon-stat { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 18px; background: #0D2045; border: 1px solid #1B3566; border-radius: 12px; }
+.mon-stat-label { color: #AFC4E5; font-size: 12px; }
+.mon-stat-value { color: #FFFFFF; font-size: 24px; overflow-wrap: anywhere; }
+.mon-stat-hint { color: #8DA6CA; font-size: 11px; line-height: 1.5; }
+
+/* ---------- tables ---------- */
+.mon-table-wrap { overflow-x: auto; border: 1px solid #1B3566; border-radius: 8px; }
+.mon-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mon-table th { text-align: left; padding: 11px 12px; background: #0A1A3C; color: #20C5F5; font-weight: 600; white-space: nowrap; }
+.mon-table td { padding: 10px 12px; border-top: 1px solid #1B3566; color: #E5ECF8; white-space: nowrap; }
+.mon-table tr.is-selected td { background: #12306A; }
+.mon-clickable { cursor: pointer; }
+.mon-pager { display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 16px; color: #AFC4E5; font-size: 12px; }
+
+/* ---------- empty state, notes, lists ---------- */
+.mon-empty { padding: 28px 14px; text-align: center; color: #8DA6CA; font-size: 13px; line-height: 1.6; }
+.mon-note { margin: 12px 0 0; color: #8DA6CA; font-size: 12px; line-height: 1.6; }
+.mon-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 13px; }
+.mon-list li { padding-left: 22px; position: relative; }
+.mon-list li::before { position: absolute; left: 0; font-weight: 700; }
+.mon-list-yes li::before { content: "✓"; color: #4ADE80; }
+.mon-list-no li::before { content: "✕"; color: #F87171; }
+.mon-explain { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: #07152F; border: 1px solid #1B3566; border-radius: 8px; align-items: flex-start; }
+.mon-explain p { margin: 0; color: #AFC4E5; font-size: 12px; line-height: 1.6; }
+
+/* ---------- pipeline ---------- */
+.mon-pipeline { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+.mon-stage { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 6px; padding: 16px; background: #07152F; border: 1px solid #1B3566; border-radius: 10px; }
+.mon-stage span { color: #AFC4E5; font-size: 12px; }
+.mon-stage strong { font-size: 26px; color: #FFFFFF; }
+.mon-stage small { color: #8DA6CA; font-size: 11px; line-height: 1.5; }
+.mon-arrow { align-self: center; color: #20C5F5; font-size: 22px; }
+
+/* ---------- charts ---------- */
+.mon-chart { position: relative; width: 100%; height: 300px; }
+.mon-chart-short { height: 260px; }
+
+/* ---------- meters ---------- */
+.mon-meter { display: flex; flex-direction: column; gap: 7px; padding: 14px; background: #07152F; border: 1px solid #1B3566; border-radius: 8px; min-width: 0; }
+.mon-meter-head { display: flex; justify-content: space-between; color: #AFC4E5; font-size: 12px; }
+.mon-meter-head strong { color: #FFFFFF; }
+.mon-meter small { color: #8DA6CA; font-size: 11px; overflow-wrap: anywhere; }
+.mon-meter-track { height: 8px; background: #0D2045; border-radius: 20px; overflow: hidden; }
+.mon-meter-fill { height: 100%; border-radius: 20px; }
+.mon-meter-ok { background: #1677E8; }
+.mon-meter-warn { background: #F59E0B; }
+.mon-meter-danger { background: #EF4444; }
+
+/* ---------- indicators and packet details ---------- */
+.mon-indicators { display: flex; flex-direction: column; gap: 12px; }
+.mon-indicator { padding: 14px; background: #07152F; border: 1px solid #1B3566; border-left: 3px solid #F59E0B; border-radius: 8px; }
+.mon-indicator-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.mon-indicator-head span { color: #8DA6CA; font-size: 12px; }
+.mon-indicator p { margin: 0 0 10px; color: #AFC4E5; font-size: 13px; line-height: 1.6; }
+.mon-indicator-nums { display: flex; gap: 18px; flex-wrap: wrap; color: #8DA6CA; font-size: 12px; }
+.mon-indicator-nums b { color: #FFFFFF; }
+.mon-details { margin-top: 18px; padding: 18px; background: #07152F; border: 1px solid #31507E; border-radius: 10px; }
+.mon-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.mon-detail-grid div { display: flex; flex-direction: column; gap: 5px; padding: 11px; background: #0D2045; border: 1px solid #1B3566; border-radius: 7px; min-width: 0; }
+.mon-detail-grid span { color: #8DA6CA; font-size: 11px; }
+.mon-detail-grid strong { color: #FFFFFF; font-size: 12px; overflow-wrap: anywhere; }
+
+/* ---------- small screens ---------- */
+@media (max-width: 900px) {
+  .mon-grid-2, .mon-grid-3 { grid-template-columns: 1fr; }
+  .mon-arrow { display: none; }
+}
+@media (max-width: 600px) {
+  .mon-card { padding: 14px; }
+  .mon-field { min-width: 100%; }
+}

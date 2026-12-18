@@ -1,28 +1,170 @@
+import logging
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import Base, engine
+# Register database models
 from app import models  # noqa: F401
-from app.routers import auth, users, roles, teams, audit_logs
+from app.alerts import db_models as _alert_models  # noqa: F401
+from app.anomaly import db_models as _anomaly_models  # noqa: F401
+from app.monitoring import db_models as _monitoring_models  # noqa: F401
 
+# Database configuration
+from app.database import Base, SessionLocal, engine
+
+# Existing maintenance services
+from app.anomaly.denials import purge_old_denials
+from app.anomaly.patterns import harvest_daily_stats
+from app.monitoring.retention import purge_old_packets
+from app.monitoring.session_manager import monitoring_manager
+from app.alerts.escalation_service import process_sla_escalations
+
+# API routers
+from app.routers import (
+    alerts,
+    anomaly,
+    audit_logs,
+    auth,
+    monitoring,
+    prediction,
+    roles,
+    teams,
+    users,
+    security_reports,
+)
+
+logger = logging.getLogger("netshield.maintenance")
+
+# Create every table that does not exist yet
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Network Security Platform API")
+MAINTENANCE_FIRST_DELAY = 30
+MAINTENANCE_INTERVAL = 600
+ESCALATION_FIRST_DELAY = 30
+ESCALATION_INTERVAL = 60
 
-# Allow the React app (running on port 5173) to call this API
+
+def maintenance_loop(stop: threading.Event) -> None:
+    """Existing housekeeping worker."""
+    delay = MAINTENANCE_FIRST_DELAY
+
+    while not stop.wait(delay):
+        delay = MAINTENANCE_INTERVAL
+        db = SessionLocal()
+
+        try:
+            harvest_daily_stats(db)
+            purge_old_denials(db)
+        except Exception:
+            db.rollback()
+            logger.exception(
+                "Pattern harvest or denial cleanup failed"
+            )
+        finally:
+            db.close()
+
+        try:
+            purge_old_packets()
+        except Exception:
+            logger.exception("Packet cleanup failed")
+
+
+def escalation_loop(stop: threading.Event) -> None:
+    """Check overdue incidents every minute and notify escalation recipients."""
+    delay = ESCALATION_FIRST_DELAY
+
+    while not stop.wait(delay):
+        delay = ESCALATION_INTERVAL
+        db = SessionLocal()
+
+        try:
+            count = process_sla_escalations(db)
+
+            if count:
+                logger.warning(
+                    "Automatically escalated %s overdue incident(s)",
+                    count,
+                )
+
+        except Exception:
+            db.rollback()
+            logger.exception("Automatic incident escalation failed")
+
+        finally:
+            db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Mark interrupted monitoring sessions
+    try:
+        monitoring_manager.mark_interrupted_sessions()
+    except Exception:
+        logger.exception(
+            "Could not mark interrupted sessions"
+        )
+
+    stop = threading.Event()
+
+    maintenance_worker = threading.Thread(
+        target=maintenance_loop,
+        args=(stop,),
+        name="maintenance",
+        daemon=True,
+    )
+
+    escalation_worker = threading.Thread(
+        target=escalation_loop,
+        args=(stop,),
+        name="sla-escalation",
+        daemon=True,
+    )
+
+    maintenance_worker.start()
+    escalation_worker.start()
+
+    yield
+
+    stop.set()
+
+    maintenance_worker.join(timeout=5)
+    escalation_worker.join(timeout=5)
+
+    monitoring_manager.shutdown()
+
+
+app = FastAPI(
+    title="Network Security Platform API",
+    lifespan=lifespan,
+)
+
+
+# React frontend CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# Register API routers
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(roles.router)
 app.include_router(teams.router)
 app.include_router(audit_logs.router)
+app.include_router(monitoring.router)
+app.include_router(anomaly.router)
+app.include_router(prediction.router)
+app.include_router(alerts.router)
+app.include_router(security_reports.router)
 
 
 @app.get("/")

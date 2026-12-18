@@ -78,3 +78,18 @@ aside button:hover:not(:disabled) {
   background: rgba(32, 197, 245, 0.18) !important;
   filter: none;
 }
+
+/* NetShield responsive application shell */
+.ns-sidebar { box-sizing: border-box; }
+.ns-main { box-sizing: border-box; }
+@media (max-width: 900px) {
+  .ns-sidebar { width: 224px !important; min-width: 224px !important; padding: 14px !important; }
+  .ns-main { padding: 20px !important; }
+}
+@media (max-width: 640px) {
+  .ns-layout { display: block !important; }
+  .ns-sidebar { width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; position: relative !important; padding: 12px 14px !important; border-right: 0 !important; border-bottom: 1px solid #1B3566 !important; }
+  .ns-sidebar nav { max-height: 42vh; }
+  .ns-sidebar > div:last-child { margin-top: 12px; }
+  .ns-main { padding: 16px !important; }
+}
