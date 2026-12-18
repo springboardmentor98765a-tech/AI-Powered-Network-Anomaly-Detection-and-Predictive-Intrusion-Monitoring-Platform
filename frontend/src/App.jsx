@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import "./App.css";
 import AlertManagement from "./AlertManagement";
+import SecurityAnalytics from "./SecurityAnalytics";
 
 const API = "http://127.0.0.1:8000";
 
@@ -1316,17 +1317,19 @@ function App() {
             {analystCanAccessAnomaly && <button className={`sidebar-link ${activeSection === "anomaly" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("anomaly")}><span className="nav-icon">◈</span><span>Anomaly Detection</span><span className="sidebar-badge">Live</span></button>}
             {analystCanAccessAnomaly && <button className={`sidebar-link ${activeSection === "module4" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("module4")}><span className="nav-icon">⌁</span><span>Intrusion Prediction</span><span className="sidebar-badge">ML</span></button>}
             <button className={`sidebar-link ${activeSection === "alerts" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("alerts")}><span className="nav-icon">⚑</span><span>Alert Management</span></button>
+            <button className={`sidebar-link ${activeSection === "analytics" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("analytics")}><span className="nav-icon">▥</span><span>Security Analytics</span><span className="sidebar-badge">M6</span></button>
             <div className="sidebar-footer"><div className="sidebar-user-dot">{(roleName || "U").slice(0,1).toUpperCase()}</div><div><strong>{roleName}</strong><small>{roleName} access</small></div></div>
           </aside>
           <main className="dashboard-content sidebar-content">
             {!hasValidRole ? <section className="users-section"><h2>Session Update Required</h2><p>Your saved login session does not contain role information. Please log out and sign in again.</p><button onClick={handleLogout}>Log Out and Sign In Again</button></section> : (
               <>
-                <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{activeSection === "anomaly" ? "Anomaly Detection" : activeSection === "module4" ? "Intrusion Prediction" : activeSection === "alerts" ? "Alert Management" : "Team Directory"}</h2><p>{activeSection === "anomaly" ? "Shared monitoring, suspicious observations, analyst reports and review status." : activeSection === "module4" ? "ML-based attack probability, risk scoring and recurrence forecasting." : activeSection === "alerts" ? "Threat triage, incident response and security notifications." : "Access your team membership and directory information."}</p></div><span className="role-tag role-analyst">{roleName}</span></div>
+                <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{activeSection === "anomaly" ? "Anomaly Detection" : activeSection === "module4" ? "Intrusion Prediction" : activeSection === "alerts" ? "Alert Management" : activeSection === "analytics" ? "Security Analytics" : "Team Directory"}</h2><p>{activeSection === "anomaly" ? "Shared monitoring, suspicious observations, analyst reports and review status." : activeSection === "module4" ? "ML-based attack probability, risk scoring and recurrence forecasting." : activeSection === "alerts" ? "Threat triage, incident response and security notifications." : activeSection === "analytics" ? "Historical attack intelligence, threat-source analysis and SOC performance." : "Access your team membership and directory information."}</p></div><span className="role-tag role-analyst">{roleName}</span></div>
                 {message && <p className="dashboard-message">{message}</p>}
                 {activeSection === "teams" && <section className="users-section"><h2>{roleId === 2 ? "My Assigned Teams" : "Team Directory"}</h2><p>{roleId === 2 ? "You can view only teams to which your account has been assigned." : "You have read-only access to team and membership information."}</p><label>Select Team</label><select className="team-selector" value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}><option value="">Choose a team</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select>{selectedTeam && <div className="table-container"><table><thead><tr><th>User ID</th><th>Full Name</th><th>Email Address</th><th>Joined At</th></tr></thead><tbody>{members.map((member) => <tr key={member.id}><td>{member.user_id}</td><td>{member.user_full_name || `User #${member.user_id}`}</td><td>{member.user_email || "-"}</td><td>{member.joined_at ? new Date(member.joined_at).toLocaleString() : "-"}</td></tr>)}{members.length === 0 && <tr><td colSpan="4">No members found in this team.</td></tr>}</tbody></table></div>}{teams.length === 0 && <p>No teams are currently available to your account.</p>}</section>}
                 {activeSection === "anomaly" && analystCanAccessAnomaly && renderAnomalyDashboard()}
                 {activeSection === "module4" && analystCanAccessAnomaly && renderModule4Dashboard()}
                 {activeSection === "alerts" && <AlertManagement token={token} roleId={roleId} />}
+                {activeSection === "analytics" && <SecurityAnalytics token={token} roleId={roleId} />}
               </>
             )}
           </main>
@@ -1369,10 +1372,11 @@ function App() {
           <button className={`sidebar-link ${activeSection === "anomaly" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("anomaly")}><span className="nav-icon">◈</span><span>Anomaly Detection</span><span className="sidebar-badge">Live</span></button>
           <button className={`sidebar-link ${activeSection === "module4" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("module4")}><span className="nav-icon">⌁</span><span>Intrusion Prediction</span><span className="sidebar-badge">ML</span></button>
           <button className={`sidebar-link ${activeSection === "alerts" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("alerts")}><span className="nav-icon">⚑</span><span>Alert Management</span></button>
+          <button className={`sidebar-link ${activeSection === "analytics" ? "sidebar-active" : ""}`} onClick={() => setActiveSection("analytics")}><span className="nav-icon">▥</span><span>Security Analytics</span><span className="sidebar-badge">M6</span></button>
           <div className="sidebar-footer"><div className="sidebar-user-dot">A</div><div><strong>Administrator</strong><small>Admin · Review authority</small></div></div>
         </aside>
         <main className="dashboard-content sidebar-content">
-          <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{({overview:"Overview",users:"User Management",teams:"Team Management",audit:"Audit Logs",network:"Network Monitoring",anomaly:"Anomaly Detection",module4:"Intrusion Prediction",alerts:"Alert Management"})[activeSection] || "Dashboard"}</h2><p>Network Security Management Platform</p></div><span className="role-tag role-admin">ADMIN</span></div>
+          <div className="page-title-row"><div><span className="eyebrow">SECURITY WORKSPACE</span><h2>{({overview:"Overview",users:"User Management",teams:"Team Management",audit:"Audit Logs",network:"Network Monitoring",anomaly:"Anomaly Detection",module4:"Intrusion Prediction",alerts:"Alert Management",analytics:"Security Analytics"})[activeSection] || "Dashboard"}</h2><p>Network Security Management Platform</p></div><span className="role-tag role-admin">ADMIN</span></div>
 
         {message && (
           <p className="dashboard-message">{message}</p>
@@ -2054,6 +2058,7 @@ function App() {
         {activeSection === "anomaly" && renderAnomalyDashboard()}
         {activeSection === "module4" && renderModule4Dashboard()}
         {activeSection === "alerts" && <AlertManagement token={token} roleId={roleId} />}
+        {activeSection === "analytics" && <SecurityAnalytics token={token} roleId={roleId} />}
         </main>
       </div>
     </div>

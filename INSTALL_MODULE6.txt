@@ -1,0 +1,34 @@
+NETSHIELD AI - MODULE 6 SECURITY ANALYTICS REFRESH
+
+This patch replaces the earlier Module 6 page that duplicated live network-monitoring KPIs.
+
+COPY THE FOLDER CONTENTS INTO YOUR EXISTING PROJECT ROOT, PRESERVING THE FOLDER STRUCTURE.
+Allow these existing files to be replaced:
+  backend/app/main.py
+  frontend/src/App.jsx
+
+New files:
+  backend/app/api/routes/analytics.py
+  backend/tests/test_analytics.py
+  frontend/src/SecurityAnalytics.jsx
+  frontend/src/SecurityAnalytics.css
+  README_MODULE6.md
+
+Then run backend tests from the backend directory:
+  & "D:\Infosys Project\NetShield-AI-Module1\backend\venv\Scripts\python.exe" -m pytest tests -q
+
+Then build frontend from the frontend directory:
+  npm.cmd run build
+
+Start/restart the backend and frontend, log in, and select Security Analytics in the sidebar.
+
+DATA / FEATURE NOTES:
+- The dashboard uses persisted NetShield alert and incident records.
+- It does not reuse the live packet count/protocol dashboard as its primary analytics.
+- Attack trends represent persisted alerts/detections, not verified attacks.
+- There is no external threat-intelligence provider integration in this patch.
+- MTTA/MTTR are displayed only when stored timestamps are available.
+- PDF export is not implemented; CSV export is included.
+- Admin and Viewer see organization-wide read-only analytics. Analysts see unassigned and personally assigned alerts.
+
+Do not copy .env, credentials, venv, node_modules, datasets, or packet captures into the repository or ZIP.

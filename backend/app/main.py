@@ -12,6 +12,7 @@ from app.api.routes.network import router as network_router
 from app.api.routes.anomaly import router as anomaly_router
 from app.api.routes.module4 import router as module4_router
 from app.api.routes.alerts import router as alerts_router, incident_router, notification_router
+from app.api.routes.analytics import router as analytics_router
 from app.db.database import Base, engine
 from app.models import Alert, Incident, IncidentNote, Notification, NotificationPreference, IncidentEvent
 
@@ -52,6 +53,7 @@ app.include_router(module4_router)
 app.include_router(alerts_router)
 app.include_router(incident_router)
 app.include_router(notification_router)
+app.include_router(analytics_router)
 
 @app.on_event("startup")
 def create_module5_tables():
