@@ -1,119 +1,175 @@
-<div align="center">
+# NetShield – AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform
 
-# 🛡️ NetShield
+NetShield is a modular network-security platform that combines network packet monitoring, traffic analytics, anomaly analysis, machine-learning-based intrusion prediction, and security alert/incident workflows. The application uses a React frontend and a FastAPI backend backed by PostgreSQL through SQLAlchemy.
 
-### Secure Authentication & Role-Based Access Control Module
-**AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform**
-
-![React](https://img.shields.io/badge/Frontend-React%20(Vite)-61DAFB?logo=react&logoColor=white)
-![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)
-![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)
-![bcrypt](https://img.shields.io/badge/Passwords-bcrypt-1677E8)
-![Google](https://img.shields.io/badge/Sign--in-Google%20Identity-4285F4?logo=google&logoColor=white)
-
-*Secure · Monitor · Protect*
-
-</div>
-
----
-
-## 📌 Overview
-
-NetShield is a cybersecurity monitoring platform. This repository contains **Module 1: the secure
-login and access-control foundation** that every other feature of the platform depends on.
-
-Before anyone can view network alerts or investigate intrusions, the platform must know **who they
-are** (authentication) and **what they are allowed to do** (authorization). This module delivers
-both, with an audit trail of every important action.
-
-Built as part of the **Infosys Springboard Internship**.
+> **Implementation note:** This README is based on the source files supplied in `NetShield_Final_Source.zip`. It describes the features and routes visible in that source snapshot. Runtime behavior still depends on environment configuration, database contents, network-capture permissions, and the separately supplied trained model artifact.
 
 ---
 
 ## 📑 Table of Contents
 
-1. [Key Features](#-key-features)
-2. [Screenshots](#-screenshots)
-3. [Tech Stack](#-tech-stack)
-4. [System Architecture](#-system-architecture)
-5. [Authentication Flow](#-authentication-flow)
-6. [Role-Based Access Control](#-role-based-access-control)
-7. [Database Design](#-database-design)
-8. [Security Design](#-security-design)
-9. [API Reference](#-api-reference)
-10. [Project Structure](#-project-structure)
-11. [Getting Started](#-getting-started)
-12. [Google Sign-In Setup](#-google-sign-in-setup-optional)
-13. [Testing Checklist](#-testing-checklist)
-14. [Design Decisions](#-design-decisions)
-15. [Roadmap](#-roadmap)
-16. [Author](#-author)
+- [Project Overview](#-project-overview)
+- [Key Features](#-key-features)
+- [Screenshots](#-screenshots)
+- [Tech Stack](#-tech-stack)
+- [System Architecture](#-system-architecture)
+- [Module 1 – Authentication and Administration](#-module-1--authentication-and-administration)
+- [Module 2 – Network Monitoring](#-module-2--network-monitoring)
+- [Module 3 – Anomaly Detection](#-module-3--anomaly-detection)
+- [Module 4 – Intrusion Prediction](#-module-4--intrusion-prediction)
+- [Module 5 – Alert and Incident Management](#-module-5--alert-and-incident-management)
+- [Authentication Flow](#-authentication-flow)
+- [Role-Based Access Control](#-role-based-access-control)
+- [Database Design](#-database-design)
+- [Machine Learning Workflow](#-machine-learning-workflow)
+- [Security Design](#-security-design)
+- [API Reference](#-api-reference)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+- [Configuration](#-configuration)
+- [Testing Checklist](#-testing-checklist)
+- [Design Decisions](#-design-decisions)
+- [Known Requirements and Limitations](#-known-requirements-and-limitations)
+- [Roadmap](#-roadmap)
+- [Author](#-author)
 
 ---
 
+## 🎯 Project Overview
+
+Network environments generate large volumes of traffic that are difficult to inspect manually. NetShield is designed to help administrators and security analysts collect network traffic, inspect communication patterns, identify unusual activity, estimate intrusion probability, and manage detected security events.
+
+The platform is organized into five functional modules:
+
+1. Authentication, user and platform administration.
+2. Network packet collection and traffic analysis.
+3. Network anomaly and suspicious-activity analysis.
+4. ML-backed intrusion prediction and risk scoring.
+5. Security alerts, incident assignments, investigation activity, notifications and reporting.
+
 ## ✨ Key Features
 
-### Authentication
-- 🔑 Sign in with **email or username** plus password, using a single field
-- 🔵 **Google sign-in** for accounts created by an administrator (no public registration)
-- 🔒 Passwords stored only as **bcrypt hashes** with a per-password random salt
-- 🎟️ **JWT** access tokens with expiry and a unique token ID
-- 💾 **Remember Me**: 7-day token (persistent) or 30-minute token (session only)
-- 🚪 **Logout that really works**: the token is revoked on the server and rejected afterwards
-- 🙈 **Generic error message**: never reveals whether the username or the password was wrong
-- 🔁 **Forgot Password** request workflow, recorded for administrators
+### Module 1 – Authentication and Administration
 
-### Access control
-- 👥 Three roles: **Administrator**, **Security Analyst**, **Team Lead**
-- 🧭 Role-based menus and pages in the UI, **enforced again in the backend** (401 vs 403)
-- 🚫 Inactive accounts are blocked immediately, even if they already hold a valid token
-- 🧱 No role dropdown on the login page: the backend decides the role
+- Email/username and password login.
+- Google sign-in endpoint for administrator-created accounts.
+- JWT-based authentication.
+- Password hashing and verification.
+- Token revocation on logout.
+- Current-user profile endpoint.
+- User creation, listing, updating and account status management.
+- Role assignment and permissions.
+- Team creation and team membership management.
+- Audit-log viewing.
+- Self-service password change.
 
-### Administration
-- 👤 **User management**: create, search, filter, activate/deactivate, assign roles, reset passwords
-- 🏢 **Team management**: create teams, add and remove members (team leads manage only their own teams)
-- 📜 **Audit log**: filter by action, status and date range, with pagination
-- 🙋 **Profile page** with self-service password change
+### Module 2 – Network Monitoring
+
+- Network interface discovery.
+- Start and stop packet capture.
+- Capture session management.
+- TShark-based packet capture integration.
+- Packet parsing and protocol identification.
+- Packet persistence using a batch writer.
+- Session summaries and traffic analytics.
+- Protocol distribution.
+- Traffic timeline.
+- Flow summaries.
+- Network indicators and packet search.
+- Monitoring health information.
+- Configurable packet-retention period.
+
+### Module 3 – Anomaly Detection
+
+- Network behavior analysis.
+- Traffic statistics by source IP and protocol.
+- Identification of newly observed IP addresses.
+- Suspicious activity analysis, including port-sweep and host-fanout findings where supported by the analysis logic.
+- Access-denial activity review.
+- Pattern analysis and daily statistics harvesting.
+- Anomaly classification.
+- Finding/report submission and review decisions.
+- Team-aware report access.
+
+> A newly observed IP is treated as a first sighting, not automatically as proof of an attack. Access-denial events represent authorization denials in the application and should not be interpreted as network intrusion detections.
+
+### Module 4 – Intrusion Prediction
+
+- Live flow construction from captured packets.
+- Feature preparation using the project's live feature specification.
+- Loading a trained model bundle from `models/intrusion_model.joblib`.
+- Binary prediction: `Benign` or `Attack`.
+- Attack probability calculation.
+- Configurable model threshold stored in the model bundle.
+- Risk score derived from attack probability.
+- Risk-level assignment for displayed predictions.
+- Results sorted by attack probability.
+- Prediction API includes packet/flow counts and model information.
+
+### Module 5 – Alert and Incident Management
+
+- Alert generation from recent captured traffic and prediction results.
+- Risk-based alert severity.
+- Alert listing, detail and summary endpoints.
+- Conversion/linking of alerts to incidents.
+- Incident assignment and assignee listing.
+- Analyst-assigned incident view.
+- Incident status updates.
+- Incident comments.
+- Incident activity history.
+- In-app notification listing, unread count and read-state updates.
+- Notification broadcast/test endpoints.
+- SLA escalation service and periodic escalation worker.
+- Security reporting endpoints.
+
+**Notification implementation note:** The supplied source snapshot also contains `email_service.py` and SMTP-related configuration fields. The project owner previously specified an in-app-only notification direction. Review/remove the email implementation and its settings before claiming that the repository is entirely email-free.
 
 ---
 
 ## 🖼️ Screenshots
 
+Add current screenshots to `docs/screenshots/` and update the paths below.
 
-<table>
-  <tr>
-    <th align="center">Login</th>
-    <th align="center">Dashboard</th>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><img src="https://github.com/user-attachments/assets/d30c250f-8fba-4477-992c-bdbb5da8813f" alt="NetShield login page" width="100%"></td>
-    <td align="center" width="50%"><img src="https://github.com/user-attachments/assets/5dd4b1b0-12df-4a2b-a944-3a57d037ff6a" alt="NetShield dashboard" width="100%"></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://github.com/user-attachments/assets/71b81c91-f73e-4f58-8746-c4889e42a019" alt="NetShield application screenshot 3" width="100%"></td>
-    <td align="center"><img src="https://github.com/user-attachments/assets/37e508d1-82d1-402a-9c27-41b6cb857263" alt="NetShield application screenshot 4" width="100%"></td>
-  </tr>
-  <tr>
-    <th align="center">User Management</th>
-    <th align="center">Audit Logs</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="https://github.com/user-attachments/assets/91f69ddc-c7f5-4e0d-a0ce-27e9b0641df0" alt="NetShield user management page" width="100%"></td>
-    <td align="center"><img src="https://github.com/user-attachments/assets/7f659492-8c75-404e-b2b2-104bf7a0f7d3" alt="NetShield audit logs page" width="100%"></td>
-  </tr>
-</table>
+| Screen | Preview |
+|---|---|
+| Login | `docs/screenshots/login.png` |
+| Main Dashboard | `docs/screenshots/dashboard.png` |
+| Network Monitoring | `docs/screenshots/network-monitoring.png` |
+| Anomaly Detection | `docs/screenshots/anomaly-detection.png` |
+| Intrusion Prediction | `docs/screenshots/intrusion-prediction.png` |
+| Security Alerts | `docs/screenshots/security-alerts.png` |
+| Incident Management | `docs/screenshots/incident-management.png` |
+| User Management | `docs/screenshots/user-management.png` |
+| Audit Logging | `docs/screenshots/audit-logging.png` |
+
+Example:
+
+```md
+![NetShield Dashboard](docs/screenshots/dashboard.png)
+```
+
+---
 
 ## 🧰 Tech Stack
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| Frontend | React 18 (Vite), React Router, Axios | UI, routing, API calls with automatic token handling |
-| Backend | FastAPI (Python 3.10+) | REST API with automatic interactive docs |
-| ORM | SQLAlchemy 2.0 | Database access with Python classes |
-| Database | PostgreSQL | Users, roles, teams, audit logs, revoked tokens |
-| Auth | python-jose (JWT), bcrypt, google-auth | Tokens, password hashing, Google ID-token verification |
-| Validation | Pydantic v2 | Request validation and safe response models |
+| Frontend | React 19, Vite | User interface |
+| Routing | React Router 7 | Client-side navigation |
+| API client | Axios | HTTP requests |
+| Charts | Chart.js 4, react-chartjs-2 | Dashboard and analytics charts |
+| Backend | FastAPI | REST API |
+| ORM | SQLAlchemy 2 | Database access |
+| Database | PostgreSQL | Application, monitoring and security records |
+| Authentication | JWT (`python-jose`) | Signed access tokens |
+| Password security | bcrypt | Password hashing and verification |
+| Validation | Pydantic 2 | Request and response validation |
+| Network capture | TShark | Packet capture and interface discovery |
+| System metrics | psutil | Host/system health information |
+| Reporting | ReportLab | PDF report generation support |
+| Google authentication | google-auth | Google ID-token verification support |
+
+The exact installed versions are defined in `backend/requirements.txt` and `frontend/package.json`.
 
 ---
 
@@ -121,244 +177,459 @@ Built as part of the **Infosys Springboard Internship**.
 
 ```mermaid
 flowchart LR
-    U[User Browser] -->|HTTPS requests + Bearer token| F[React Frontend<br/>Vite :5173]
-    F -->|Axios + JWT header| B[FastAPI Backend<br/>:8000]
-    B -->|SQLAlchemy| D[(PostgreSQL)]
-    B -.->|Verify ID token| G[Google Identity]
-    F -.->|Sign-in button| G
+    U[Administrator / Analyst / Team Lead]
+    FE[React + Vite Frontend]
+    API[FastAPI REST API]
+    AUTH[Authentication and RBAC]
+    MON[Network Monitoring Services]
+    AN[Anomaly Analysis Services]
+    ML[Intrusion Prediction Service]
+    ALERT[Alert and Incident Services]
+    DB[(PostgreSQL)]
+    TS[TShark / Network Interfaces]
+    MODEL[Trained Model Bundle]
+
+    U --> FE
+    FE -->|Axios requests + JWT| API
+    API --> AUTH
+    API --> MON
+    API --> AN
+    API --> ML
+    API --> ALERT
+    MON --> TS
+    MON --> DB
+    AN --> DB
+    ML --> MODEL
+    ML --> DB
+    ALERT --> DB
+    AUTH --> DB
 ```
 
-**Backend layers**
+### Backend processing layers
 
+```text
+HTTP Request
+    ↓
+FastAPI Router
+    ↓
+Authentication / Role Dependencies
+    ↓
+Service Layer
+    ↓
+SQLAlchemy Models and Database
+    ↓
+Validated JSON Response
 ```
-Router (endpoints)  →  Dependencies (auth + role checks)  →  Models (database)
-        ↓
-   Schemas (validation)        Audit helper (activity log)
-```
+
+The backend registers routers for authentication, users, roles, teams, audit logs, monitoring, anomaly detection, prediction, alerts and security reports.
 
 ---
 
-## 🔐 Authentication Flow
+## 🔐 Module 1 – Authentication and Administration
+
+### Authentication
+
+- `POST /auth/login` – authenticate using configured login credentials.
+- `POST /auth/google` – Google ID-token sign-in.
+- `POST /auth/forgot-password` – record a password-reset request.
+- `POST /auth/logout` – revoke the current token.
+- `GET /auth/me` – return the authenticated user's profile.
+
+### User administration
+
+- Create and list users.
+- Search and filter users.
+- Retrieve and update user records.
+- Activate and deactivate accounts.
+- Assign roles.
+- Reset user passwords.
+- Change the current user's password.
+
+### Teams, roles and audit
+
+- Role listing and permission information.
+- Team creation and listing.
+- Add and remove team members.
+- Restrict team-lead membership management to teams they belong to.
+- View audit events with supported filters.
+
+---
+
+## 📡 Module 2 – Network Monitoring
+
+The network-monitoring backend is organized into packet capture, parsing, persistence, session management and analytics services.
+
+### Main capabilities
+
+1. Discover available network interfaces.
+2. Start a capture session on a selected interface.
+3. Stop the active capture session.
+4. Parse captured packets and extract metadata.
+5. Store packet records through a batch-writing service.
+6. Inspect traffic summaries and protocol statistics.
+7. Explore traffic timelines and flow summaries.
+8. Search packets using IP, protocol, port, direction and time filters.
+9. Review monitoring service health.
+
+### Monitoring API routes
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/monitoring/interfaces` | Discover capture interfaces |
+| POST | `/monitoring/start` | Start packet capture |
+| POST | `/monitoring/stop` | Stop packet capture |
+| GET | `/monitoring/status` | Current capture status |
+| GET | `/monitoring/health` | Monitoring/system health |
+| GET | `/monitoring/sessions` | Recent capture sessions |
+| GET | `/monitoring/sessions/{session_id}/summary` | Session summary |
+| GET | `/monitoring/sessions/{session_id}/protocols` | Protocol statistics |
+| GET | `/monitoring/sessions/{session_id}/timeline` | Traffic timeline |
+| GET | `/monitoring/sessions/{session_id}/flows` | Flow summary |
+| GET | `/monitoring/sessions/{session_id}/indicators` | Network indicators |
+| GET | `/monitoring/sessions/{session_id}/packets` | Search captured packets |
+
+Packet capture may require TShark installation, suitable interface permissions and operating-system-specific capture drivers.
+
+---
+
+## 🧠 Module 3 – Anomaly Detection
+
+The anomaly module analyzes captured network metadata and produces behavior summaries, suspicious findings, pattern statistics and classifications.
+
+### Submodules
+
+| Submodule | Purpose |
+|---|---|
+| Network Behavior Analysis | Analyze traffic volume, source IP activity and protocol behavior |
+| Suspicious Activity Detection | Review suspicious findings such as port sweeps, host fan-outs, new IPs and access denials |
+| Pattern Recognition | Analyze recurring network activity patterns and historical statistics |
+| Anomaly Classification | Classify findings using the implemented classification rules |
+
+### Anomaly API routes
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/anomaly/overview` | Anomaly overview metrics |
+| GET | `/anomaly/behavior` | Network behavior analysis |
+| GET | `/anomaly/suspicious` | Suspicious activity summary |
+| GET | `/anomaly/patterns` | Pattern analysis |
+| GET | `/anomaly/classification` | Finding classification |
+| GET | `/anomaly/teams` | Teams available for reporting |
+| POST | `/anomaly/reports` | Submit a finding report |
+| GET | `/anomaly/reports` | List reports |
+| POST | `/anomaly/reports/{report_id}/decision` | Record a report decision |
+
+The anomaly router applies role-based access to viewing, reporting and decision actions.
+
+---
+
+## 🤖 Module 4 – Intrusion Prediction
+
+The prediction module builds network flows from captured packets, extracts the expected feature set and evaluates each flow using the trained model bundle.
+
+### Prediction workflow
+
+```mermaid
+flowchart TD
+    A[Captured Packets] --> B[Build Live Flows]
+    B --> C[Extract Model Features]
+    C --> D[Load Trained Model Bundle]
+    D --> E[Predict Attack Probability]
+    E --> F{Probability >= Model Threshold?}
+    F -->|Yes| G[Attack]
+    F -->|No| H[Benign]
+    G --> I[Calculate Risk Score and Level]
+    H --> I
+    I --> J[Return Prediction Results]
+```
+
+### Prediction output
+
+The live prediction response includes:
+
+- Source IP.
+- Destination IP.
+- Transport protocol.
+- Packet count.
+- Prediction (`Attack` or `Benign`).
+- Attack probability.
+- Risk score.
+- Risk level.
+- Model threshold.
+- Model name.
+
+### Prediction API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/prediction/flows` | Generate predictions for recently captured flows |
+
+Query parameters include `hours` and `limit`.
+
+**Important model dependency:** The prediction service expects a trained model bundle at:
+
+```text
+backend/models/intrusion_model.joblib
+```
+
+The supplied ZIP does not contain this model artifact. Obtain the authorized trained model file and place it at the expected location before using live prediction. Do not commit a large or restricted dataset/model artifact unless repository policy permits it.
+
+The prediction response also documents that packet-size features use stored frame lengths as approximations of CICFlowMeter packet lengths. This should be considered when interpreting model results.
+
+---
+
+## 🚨 Module 5 – Alert and Incident Management
+
+Module 5 connects prediction results with an operational alert and incident workflow.
+
+### Alert management
+
+- Generate alerts from recent captured packets and predicted flows.
+- Apply an alert threshold and risk-based severity.
+- List alerts and retrieve individual alert details.
+- View alert summary statistics.
+- Link an alert to an incident.
+- Update alert status.
+
+### Incident management
+
+- List incidents.
+- List incidents assigned to the current analyst.
+- Retrieve available assignees.
+- Assign incidents.
+- Update incident fields/status.
+- Add and retrieve incident comments.
+- Retrieve incident activity history.
+
+### In-app notifications
+
+- Retrieve notifications.
+- Retrieve unread notification count.
+- Mark a notification as read.
+- Mark all notifications as read.
+- Notification broadcast and test endpoints.
+
+### SLA and escalation
+
+The backend includes an escalation service. The application startup code launches a background worker that checks for overdue incident escalations periodically.
+
+### Alert and incident API routes
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/alerts/generate` | Generate alerts from captured traffic |
+| GET | `/alerts/summary` | Alert summary |
+| GET | `/alerts/incidents` | List incidents |
+| GET | `/alerts/incidents/my-assigned` | Current analyst's assigned incidents |
+| GET | `/alerts/assignees` | List eligible assignees |
+| POST | `/alerts/incidents/{incident_id}/assign` | Assign an incident |
+| PATCH | `/alerts/incidents/{incident_id}` | Update an incident |
+| POST | `/alerts/incidents/{incident_id}/comments` | Add an incident comment |
+| GET | `/alerts/incidents/{incident_id}/comments` | List incident comments |
+| GET | `/alerts/incidents/{incident_id}/activity` | Retrieve incident activity |
+| POST | `/alerts/{alert_id}/incident` | Create/link an incident for an alert |
+| PATCH | `/alerts/{alert_id}/status` | Update alert status |
+| GET | `/alerts/` | List alerts |
+| GET | `/alerts/{alert_id}` | Retrieve alert details |
+| GET | `/alerts/notifications` | List in-app notifications |
+| GET | `/alerts/notifications/unread-count` | Unread notification count |
+| PATCH | `/alerts/notifications/{notification_id}/read` | Mark one notification read |
+| PATCH | `/alerts/notifications/read-all` | Mark all notifications read |
+
+The router also contains notification test and broadcast endpoints. Use the interactive API documentation to inspect their request schemas and access requirements.
+
+---
+
+## 🔄 Authentication Flow
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant R as React
-    participant A as FastAPI
-    participant D as PostgreSQL
+    actor User
+    participant UI as React Frontend
+    participant API as FastAPI
+    participant DB as PostgreSQL
 
-    U->>R: Enter email/username + password
-    R->>A: POST /auth/login
-    A->>D: Find user by email or username
-    A->>A: Verify bcrypt hash and check account is active
-    alt Valid
-        A->>D: Write audit log (success)
-        A-->>R: Signed JWT (id, roles, expiry, jti)
-        R->>A: GET /auth/me (Bearer token)
-        A-->>R: Profile + roles
-        R-->>U: Role-based dashboard
-    else Invalid
-        A->>D: Write audit log (failure + real reason)
-        A-->>R: 401 "Invalid username/email or password."
-    end
-    U->>R: Click Logout
-    R->>A: POST /auth/logout
-    A->>D: Store token ID in revoked_tokens
-    Note over A,D: The same token is rejected from now on
+    User->>UI: Submit login credentials
+    UI->>API: POST /auth/login
+    API->>DB: Find and validate account
+    DB-->>API: Account record
+    API-->>UI: Access token and user details
+    UI->>UI: Store token according to app behavior
+    UI->>API: Protected request with Bearer token
+    API->>DB: Validate account and token revocation
+    API-->>UI: Authorized response
+    User->>UI: Logout
+    UI->>API: POST /auth/logout
+    API->>DB: Record token revocation
+    API-->>UI: Logout response
 ```
 
 ---
 
 ## 👥 Role-Based Access Control
 
-| Capability | Administrator | Team Lead | Security Analyst |
-|---|:---:|:---:|:---:|
-| View own profile, change own password | ✅ | ✅ | ✅ |
-| Manage users (create, update, activate/deactivate) | ✅ | ❌ | ❌ |
-| Assign roles, reset passwords | ✅ | ❌ | ❌ |
-| View roles and permission matrix | ✅ | ❌ | ❌ |
-| Create teams | ✅ | ❌ | ❌ |
-| View teams | All teams | Own teams | Own teams |
-| Add / remove team members | All teams | Own teams | ❌ |
-| View audit logs | ✅ | ✅ | ❌ |
+The application defines three primary roles:
 
-**Two layers of protection:** the frontend hides what a role cannot use, and the backend
-**rejects it anyway** (`401` not logged in, `403` not allowed). Typing a restricted address
-in the browser shows *Access denied*.
+- **Administrator**
+- **Security Analyst**
+- **Team Lead**
+
+The backend uses role dependencies on protected routes. The frontend also uses protected routes and role-aware navigation.
+
+| Capability | Administrator | Security Analyst | Team Lead |
+|---|---:|---:|---:|
+| Access authenticated dashboard | Yes | Yes | Yes |
+| User administration | Yes | No | No |
+| Role administration | Yes | No | No |
+| Create teams | Yes | No | No |
+| View teams | All teams | Own teams | Own teams |
+| Manage own team's membership | Yes | No | Yes |
+| View audit logs | Yes | No | Yes |
+| View network monitoring | Yes | Yes | Yes |
+| Start/stop packet capture | Yes | Yes | No |
+| View anomaly findings | Yes | Yes | Yes |
+| Submit anomaly reports | Yes | Yes | No |
+| Decide anomaly reports | Yes | No | Yes |
+| View intrusion predictions | Yes | Yes | Yes |
+| Access alert/incident workflows | Subject to endpoint permissions | Subject to endpoint permissions | Subject to endpoint permissions |
+
+> The table summarizes permissions visible in the supplied router dependencies and should be checked against the latest application behavior before release. Frontend menu visibility is not a replacement for backend authorization.
 
 ---
 
 ## 🗄️ Database Design
 
+The source registers database models for the core platform, network monitoring, anomaly detection and alert/incident management.
+
+### Core platform entities
+
+- Users
+- Roles
+- Teams
+- User-role associations
+- Team membership associations
+- Audit logs
+- Revoked tokens
+
+### Network monitoring entities
+
+The monitoring model module defines persistence for capture sessions and captured packet records used by the monitoring and prediction services.
+
+### Anomaly entities
+
+The anomaly model module contains persistence used by anomaly findings, reports and supporting analysis services.
+
+### Alert and incident entities
+
+The alert model module contains alert, incident, notification and supporting incident-workflow records.
+
+### Conceptual relationship diagram
+
 ```mermaid
 erDiagram
-    USERS ||--o{ USER_ROLES : has
-    ROLES ||--o{ USER_ROLES : assigned
-    USERS ||--o{ TEAM_MEMBERS : joins
-    TEAMS ||--o{ TEAM_MEMBERS : contains
+    USERS ||--o{ USER_ROLES : assigned
+    ROLES ||--o{ USER_ROLES : contains
+    USERS }o--o{ TEAMS : belongs_to
     USERS ||--o{ AUDIT_LOGS : performs
-
-    USERS {
-        int id PK
-        string name
-        string username UK
-        string email UK
-        string password_hash
-        string status
-        datetime created_at
-    }
-    ROLES {
-        int id PK
-        string role_name UK
-        string description
-    }
-    USER_ROLES {
-        int user_id FK
-        int role_id FK
-    }
-    TEAMS {
-        int id PK
-        string team_name UK
-        string description
-        datetime created_at
-    }
-    TEAM_MEMBERS {
-        int team_id FK
-        int user_id FK
-        datetime assigned_at
-    }
-    AUDIT_LOGS {
-        int id PK
-        int actor_user_id FK
-        string action
-        string target_type
-        int target_id
-        string status
-        text details
-        datetime created_at
-    }
-    REVOKED_TOKENS {
-        int id PK
-        string jti UK
-        datetime expires_at
-    }
+    USERS ||--o{ INCIDENTS : assigned_to
+    ALERTS ||--o| INCIDENTS : linked_to
+    USERS ||--o{ SECURITY_NOTIFICATIONS : receives
+    ALERTS ||--o{ SECURITY_NOTIFICATIONS : relates_to
+    INCIDENTS ||--o{ INCIDENT_COMMENTS : contains
+    INCIDENTS ||--o{ INCIDENT_ACTIVITY : records
 ```
 
-| Design choice | Reason |
-|---|---|
-| `user_roles` and `team_members` link tables | Many-to-many relationships (a user can hold several roles and join several teams) |
-| Unique, indexed `email` and `username` | No duplicates, and fast lookup on every login |
-| `ON DELETE SET NULL` on audit logs | Audit records survive even if a user is removed |
-| `ON DELETE CASCADE` on link tables | No orphaned role or team links |
-| `revoked_tokens` table | JWTs are stateless, so logout needs a server-side blocklist |
+This is a conceptual view of the relationships represented by the application. Refer to the SQLAlchemy model files for exact columns, constraints and foreign-key behavior.
 
 ---
 
 ## 🛡️ Security Design
 
-| Threat | Protection |
+| Area | Implementation visible in source |
 |---|---|
-| Stolen database | Passwords stored as **bcrypt** hashes with random salts. Plain text never stored. |
-| Password guessing | bcrypt is deliberately slow. Server-enforced strength rules (8+ chars, upper, lower, number). |
-| Username discovery | **One generic error** for every failure. Same response time for unknown users (dummy hash check). |
-| Token forgery | JWT signed with a secret key. Any modified token is rejected. |
-| Stolen token after logout | Token ID is stored in `revoked_tokens` and rejected. |
-| Disabled employee | Account status is re-checked on **every request**. |
-| Privilege escalation | Roles checked in the **backend**, not only the UI. Admins can't remove their own admin role or deactivate themselves. |
-| Fake Google tokens | ID token verified on the server (signature, audience, expiry, verified email). |
-| Unauthorized Google accounts | Google sign-in only works for **accounts an administrator already created**. |
-| Oversized or malformed input | Pydantic validation with length limits and email checks. |
-| Cross-site calls | CORS allows only the frontend address. |
-| Log tampering | Audit logs are **read-only** through the API. |
-| Leaked secrets | `.env` files are git-ignored. Only `.env.example` templates are committed. |
+| Authentication | JWT-based login and protected endpoints |
+| Password handling | bcrypt hash and verification helpers |
+| Token logout | Revoked-token persistence |
+| Authorization | Backend role dependencies |
+| Input validation | Pydantic request models and field constraints |
+| Database access | SQLAlchemy ORM |
+| Auditability | Audit helper and audit-log router |
+| Monitoring control | Role-restricted start/stop operations |
+| Incident accountability | Incident comments and activity records |
+| Configuration | Environment-based settings |
 
-**Audit trail records:** successful and failed logins (with the real reason, visible only to
-authorized roles), logouts, user changes, role assignments, password changes and resets,
-password-reset requests, and team changes.
+Keep `.env` files, database passwords, JWT secrets, Google credentials and other private keys out of version control.
 
 ---
 
 ## 📡 API Reference
 
-Interactive documentation is available at **http://127.0.0.1:8000/docs** when the backend runs.
+FastAPI provides interactive API documentation when the backend is running:
 
-### Authentication
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/auth/login` | Public | Email or username + password. Optional `remember`. |
-| POST | `/auth/google` | Public | Sign in with a Google ID token (existing accounts only) |
-| POST | `/auth/forgot-password` | Public | Record a password-reset request for administrators |
-| POST | `/auth/logout` | Logged in | Revoke the current token |
-| GET | `/auth/me` | Logged in | Current user profile and roles |
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- OpenAPI schema: `http://127.0.0.1:8000/openapi.json`
 
-### Users
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| POST | `/users` | Admin | Create a user |
-| GET | `/users` | Admin | List users (search, status filter, pagination) |
-| GET | `/users/{id}` | Admin | View one user |
-| PUT | `/users/{id}` | Admin | Update name, email or status |
-| POST | `/users/{id}/activate` · `/deactivate` | Admin | Enable or disable an account |
-| PUT | `/users/{id}/roles` | Admin | Assign roles |
-| POST | `/users/{id}/reset-password` | Admin | Set a new password for a user |
-| PUT | `/users/me/password` | Logged in | Change your own password (revokes current token) |
+### Core platform endpoints
 
-### Roles, Teams, Audit
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| GET | `/roles` | Admin | List roles |
-| GET | `/roles/permissions` | Logged in | Permission matrix |
-| POST | `/teams` | Admin | Create a team |
-| GET | `/teams` | Logged in | All teams (admin) or own teams |
-| GET | `/teams/{id}/members` | Admin / team member | List members |
-| POST · DELETE | `/teams/{id}/members` | Admin / team lead (own team) | Add or remove a member |
-| GET | `/audit-logs` | Admin, Team Lead | Filter by action, status, user, date range |
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/auth/login` | Login |
+| POST | `/auth/google` | Google sign-in |
+| POST | `/auth/forgot-password` | Record password-reset request |
+| POST | `/auth/logout` | Revoke current token |
+| GET | `/auth/me` | Current user |
+| POST | `/users` | Create user |
+| GET | `/users` | List/search users |
+| GET | `/users/{user_id}` | Retrieve user |
+| PUT | `/users/{user_id}` | Update user |
+| PUT | `/users/me/password` | Change own password |
+| GET | `/roles` | List roles |
+| GET | `/roles/permissions` | Permission information |
+| POST | `/teams` | Create team |
+| GET | `/teams` | List visible teams |
+| GET | `/teams/{team_id}/members` | List team members |
+| POST | `/teams/{team_id}/members` | Add team member |
+| DELETE | `/teams/{team_id}/members/{user_id}` | Remove team member |
+| GET | `/audit-logs` | View audit records |
+
+See the module sections above for monitoring, anomaly, prediction and alert/incident endpoints.
 
 ---
 
 ## 📂 Project Structure
 
-```
-netshield/
+```text
+NetShield/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py            # App entry point, CORS, router registration
-│   │   ├── config.py          # Settings loaded from .env
-│   │   ├── database.py        # Engine, session, Base
-│   │   ├── models.py          # Database tables
-│   │   ├── schemas.py         # Request/response validation
-│   │   ├── security.py        # bcrypt hashing and JWT creation/verification
-│   │   ├── dependencies.py    # Auth guard, active-account check, role guard
-│   │   ├── audit.py           # Audit log helper
-│   │   ├── permissions.py     # Role → permitted actions matrix
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── dependencies.py
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── security.py
+│   │   ├── permissions.py
+│   │   ├── audit.py
+│   │   ├── alerts/
+│   │   ├── anomaly/
+│   │   ├── monitoring/
+│   │   ├── prediction/
 │   │   └── routers/
-│   │       ├── auth.py        # Login, Google, forgot password, logout, me
-│   │       ├── users.py       # User management and password change
-│   │       ├── roles.py       # Roles and permissions
-│   │       ├── teams.py       # Teams and members
-│   │       └── audit_logs.py  # Audit log viewing
-│   ├── seed.py                # Creates the 3 roles and the first administrator
 │   ├── requirements.txt
-│   └── .env.example
+│   └── models/
+│       └── intrusion_model.joblib  # required trained model artifact
 ├── frontend/
 │   ├── src/
-│   │   ├── api/api.js                 # Axios instance with automatic JWT header
-│   │   ├── context/AuthContext.jsx    # Login state shared across the app
+│   │   ├── api/
+│   │   ├── assets/
 │   │   ├── components/
-│   │   │   ├── Layout.jsx             # Sidebar with role-based menu
-│   │   │   └── ProtectedRoute.jsx     # Login + role route guard
-│   │   ├── pages/
-│   │   │   ├── Login.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── Profile.jsx
-│   │   │   ├── Users.jsx
-│   │   │   ├── Roles.jsx
-│   │   │   ├── Teams.jsx
-│   │   │   └── AuditLogs.jsx
-│   │   ├── App.jsx                    # Routes
-│   │   └── index.css
-│   └── .env.example
-├── docs/screenshots/
+│   │   ├── context/
+│   │   └── pages/
+│   │       ├── anomaly/
+│   │       └── monitoring/
+│   ├── index.html
+│   └── package.json
 ├── .gitignore
 └── README.md
 ```
@@ -368,131 +639,252 @@ netshield/
 ## 🚀 Getting Started
 
 ### Prerequisites
-Python 3.10+ · Node.js (LTS) · PostgreSQL · Git
 
-### 1. Database
-Create an empty PostgreSQL database:
+- Python version compatible with the backend dependencies.
+- Node.js compatible with the installed Vite version.
+- PostgreSQL.
+- Git.
+- TShark/Wireshark command-line tools for packet capture.
+- Suitable permissions to capture traffic on the selected network interface.
+- Trained model bundle for Module 4 prediction.
+
+### 1. Clone the repository
+
+```bash
+git clone -b Akanksha-Mothukuri https://github.com/springboardmentor98765a-tech/AI-Powered-Network-Anomaly-Detection-and-Predictive-Intrusion-Monitoring-Platform.git
+cd AI-Powered-Network-Anomaly-Detection-and-Predictive-Intrusion-Monitoring-Platform
+```
+
+### 2. Create the PostgreSQL database
+
+Create a database, for example:
+
 ```sql
 CREATE DATABASE network_security_db;
 ```
 
-### 2. Backend
+### 3. Configure the backend
+
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\activate            # Windows   (Mac/Linux: source .venv/bin/activate)
+```
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and fill in the values:
+Create `backend/.env` using the settings required by `app/config.py`:
+
 ```env
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/network_security_db
-SECRET_KEY=<generate with the command below>
+SECRET_KEY=REPLACE_WITH_A_RANDOM_SECRET
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
 GOOGLE_CLIENT_ID=
+
+TSHARK_PATH=
+MONITOR_ALLOWED_INTERFACES=
+MONITOR_RETENTION_HOURS=24
 ```
-Generate a secret key:
+
+Generate a random secret key:
+
 ```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Create the tables, the three roles and the first administrator (edit the values inside `seed.py` first):
+Do not commit `.env`.
+
+The supplied `main.py` calls SQLAlchemy `create_all()` during application import. Initialize the first administrator and roles using the project's approved seed/bootstrap procedure if one is available in your working copy.
+
+Start the backend from the `backend` directory:
+
 ```bash
-python seed.py
+python -m uvicorn app.main:app --reload
 ```
 
-Start the API:
-```bash
-python -m uvicorn app.main:app --reload --reload-dir app
-```
-→ API docs: **http://127.0.0.1:8000/docs**
+Backend URL: `http://127.0.0.1:8000`
 
-### 3. Frontend
+API documentation: `http://127.0.0.1:8000/docs`
+
+### 4. Configure the frontend
+
+Open a second terminal:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-→ App: **http://localhost:5173**
 
-> Keep both terminals running at the same time.
+Frontend URL: `http://localhost:5173`
+
+Keep the backend and frontend terminals running.
+
+### 5. Configure network capture
+
+Install TShark and configure `TSHARK_PATH` if it is not available through the system PATH. Select an available interface in the Network Monitoring page. Capture may require administrator/root privileges or an installed capture driver.
+
+### 6. Configure the trained model
+
+Place the authorized model bundle at:
+
+```text
+backend/models/intrusion_model.joblib
+```
+
+The bundle must contain the keys expected by `app/prediction/model_service.py`:
+
+- `model`
+- `model_name`
+- `features`
+- `threshold`
+- `classes`
+
+The feature list must match the live feature specification. The model must support `predict_proba`.
 
 ---
 
-## 🔵 Google Sign-In Setup (optional)
+## ⚙️ Configuration
 
-1. Open [Google Cloud Console](https://console.cloud.google.com) and create a project.
-2. Configure the **OAuth consent screen** (External) and add your test users.
-3. Create credentials → **OAuth client ID** → *Web application*.
-4. Add the authorized JavaScript origin `http://localhost:5173`.
-5. Put the **same Client ID** in both files, then restart both servers:
+Settings are loaded through Pydantic Settings from the backend `.env` file.
 
-| File | Variable |
+| Variable | Purpose |
 |---|---|
-| `backend/.env` | `GOOGLE_CLIENT_ID=...` |
-| `frontend/.env` | `VITE_GOOGLE_CLIENT_ID=...` |
+| `DATABASE_URL` | PostgreSQL connection URL |
+| `SECRET_KEY` | JWT signing secret |
+| `ALGORITHM` | JWT signing algorithm |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Default access-token lifetime |
+| `GOOGLE_CLIENT_ID` | Google sign-in client ID |
+| `TSHARK_PATH` | TShark executable path |
+| `MONITOR_ALLOWED_INTERFACES` | Optional capture-interface allowlist |
+| `MONITOR_RETENTION_HOURS` | Packet retention period |
 
-Only users **already created by an administrator** (matching email) can sign in with Google.
+The supplied source snapshot also contains SMTP/email configuration fields. Decide whether to remove those settings and `email_service.py` if the intended release is strictly in-app notifications only.
 
 ---
 
 ## ✅ Testing Checklist
 
-| Area | What to verify |
-|---|---|
-| Login | Wrong password and unknown user show the **same** error |
-| Login | Email and username both work. Show/hide password works |
-| Remember Me | Ticked: still logged in after closing the browser. Unticked: logged out |
-| Logout | Back button does not reopen the dashboard. The old token returns 401 |
-| Inactive user | Deactivated account cannot log in and existing sessions stop working |
-| RBAC | Analyst sees no User Management or Audit Logs. Restricted URLs show *Access denied* |
-| Users | Create, duplicate email (409), deactivate, change role, reset password |
-| Teams | Create, add, remove. Analysts and leads see only their own teams |
-| Audit | Success and failure entries appear and filters work |
-| Google | Existing account signs in. Unknown Gmail is rejected and logged |
+Use this checklist during local verification. Mark an item complete only after testing it in the running application.
+
+### Module 1 – Authentication and Administration
+
+- [ ] Login with valid credentials.
+- [ ] Invalid credentials are rejected.
+- [ ] Protected routes require authentication.
+- [ ] Logout revokes the current token.
+- [ ] Current-user profile loads.
+- [ ] Administrator can create and manage users.
+- [ ] Role restrictions are enforced by the backend.
+- [ ] Team membership permissions are enforced.
+- [ ] Audit records are visible to permitted roles.
+
+### Module 2 – Network Monitoring
+
+- [ ] Network interfaces load.
+- [ ] Capture starts on a permitted interface.
+- [ ] Capture status updates.
+- [ ] Capture stops successfully.
+- [ ] Captured packets are persisted.
+- [ ] Session summary loads.
+- [ ] Protocol statistics load.
+- [ ] Traffic timeline loads.
+- [ ] Packet search filters work.
+- [ ] Monitoring health endpoint responds.
+
+### Module 3 – Anomaly Detection
+
+- [ ] Anomaly overview loads.
+- [ ] Network behavior analysis returns data.
+- [ ] Suspicious activity endpoint returns findings.
+- [ ] Pattern analysis returns results when history exists.
+- [ ] Classification endpoint returns results.
+- [ ] Report submission and decision permissions work.
+
+### Module 4 – Intrusion Prediction
+
+- [ ] Model artifact is present.
+- [ ] Model feature names match live feature generation.
+- [ ] Prediction endpoint processes captured packets.
+- [ ] Attack probability is returned.
+- [ ] Risk score and level are returned.
+- [ ] Empty packet windows return a clear response.
+- [ ] Missing model produces a handled service-unavailable response.
+
+### Module 5 – Alert and Incident Management
+
+- [ ] Alert generation works with captured traffic.
+- [ ] Alert summary loads.
+- [ ] Alert details load.
+- [ ] Alert can be linked to an incident.
+- [ ] Incident assignment works.
+- [ ] Analyst can view assigned incidents.
+- [ ] Incident comments are saved and retrieved.
+- [ ] Incident activity history loads.
+- [ ] In-app notifications and unread count work.
+- [ ] SLA escalation behavior is verified.
+- [ ] Security reports load and export as expected.
 
 ---
 
 ## 🧠 Design Decisions
 
-- **Why JWT plus a revocation table?** JWTs are stateless and can't be "deleted", so logout stores the token ID and every request checks it.
-- **Why one generic login error?** Specific messages let attackers discover valid usernames.
-- **Why re-check account status on every request?** Deactivating a user must take effect immediately, not when their token expires.
-- **Why administrator-created accounts?** For a security platform, public self-registration is a risk. Google sign-in follows the same rule.
-- **Why `sessionStorage` by default?** The token disappears when the tab closes. `localStorage` is used only when the user chooses Remember Me.
-- **Why a link table for roles?** It allows users to hold more than one role without changing the schema.
+| Decision | Reason |
+|---|---|
+| FastAPI backend | Typed REST API and automatic OpenAPI documentation |
+| SQLAlchemy ORM | Structured database models and query layer |
+| PostgreSQL | Persistent relational storage |
+| React and Vite | Component-based frontend and development workflow |
+| Separate monitoring services | Keeps capture, parsing, analytics and persistence responsibilities organized |
+| Separate anomaly services | Allows behavior, classification, patterns and reporting to evolve independently |
+| Model bundle validation | Prevents prediction when feature order or required model metadata is incompatible |
+| Backend role checks | Prevents access-control enforcement from depending only on frontend visibility |
+| Incident activity records | Provides an operational history for investigation and review |
 
 ---
 
 ## 🗺️ Roadmap
 
-**Current module (complete)**
-- [x] Secure login, JWT, bcrypt, logout with revocation
-- [x] Google sign-in (admin-created accounts only)
-- [x] Role-based access control with three roles
-- [x] User, role, team and audit log management
+Potential improvements to consider after validating the current implementation:
 
-**Possible improvements**
-- [ ] Refresh tokens and login-attempt lockout
-- [ ] Password reset by email link
-- [ ] Notification badge for pending password-reset requests
-- [ ] Team leads able to search users by name
-- [ ] Automated tests (pytest and React Testing Library)
-
-**Upcoming platform modules**
-- [ ] Network traffic monitoring
-- [ ] AI-based anomaly detection
-- [ ] Predictive intrusion alerts and incident investigation
+- [ ] Add automated backend tests with pytest.
+- [ ] Add frontend component and route tests.
+- [ ] Add database migrations with Alembic.
+- [ ] Add model evaluation reports and version tracking.
+- [ ] Add explicit model-drift and prediction-quality monitoring.
+- [ ] Improve historical trend aggregation for dashboards.
+- [ ] Add evidence-file upload, integrity hashing and controlled access if not already present.
+- [ ] Add configurable incident SLA policies and escalation rules.
+- [ ] Complete the in-app-only notification cleanup if email is not part of the release.
+- [ ] Add deployment configuration and production hardening.
+- [ ] Add screenshots and a short project demonstration video.
 
 ---
 
+## 👩‍💻 Author
 
+**Akanksha Mothukuri**
+
+- GitHub: [m-akanksha49](https://github.com/m-akanksha49)
+- LinkedIn: [Akanksha Mothukuri](https://linkedin.com/in/akanksha-mothukuri49)
+- Portfolio: [Akanksha Portfolio](https://akanksha-showcase-creator.lovable.app)
 
 ---
 
-<div align="center">
-
-**NetShield: Secure · Monitor · Protect** 🛡️
-
-</div>
+**NetShield – AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform**
