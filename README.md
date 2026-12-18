@@ -1,8 +1,7 @@
-# NetShield – AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform
+# 🛡️ NetShield – AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform
 
 NetShield is a modular network-security platform that combines network packet monitoring, traffic analytics, anomaly analysis, machine-learning-based intrusion prediction, and security alert/incident workflows. The application uses a React frontend and a FastAPI backend backed by PostgreSQL through SQLAlchemy.
 
-> **Implementation note:** This README is based on the source files supplied in `NetShield_Final_Source.zip`. It describes the features and routes visible in that source snapshot. Runtime behavior still depends on environment configuration, database contents, network-capture permissions, and the separately supplied trained model artifact.
 
 ---
 
