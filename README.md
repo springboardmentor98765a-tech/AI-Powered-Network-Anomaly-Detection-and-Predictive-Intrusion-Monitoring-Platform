@@ -17,7 +17,7 @@ The application is being developed incrementally. This README describes the func
 | Anomaly detection | Implemented | Network behaviour analysis, suspicious-activity review, recurring-pattern analysis, and explainable risk classification |
 | Intrusion prediction | Implemented; local model trained; application not end-to-end verified | Dataset preprocessing, supervised benign/attack training and evaluation, live flow probabilities, formula-based risk scores, and historical recurrence estimates |
 | Alert management | Implemented; email requires SMTP credentials | Model-driven alert generation, risk prioritization, persisted incidents, notes/status, and high-priority email digests |
-| Security analytics and reporting | Partially implemented | Security overview and monitoring visualizations are available; broader threat-intelligence reporting and analytics remain future work |
+| Analytics dashboard | Implemented; values depend on captured and persisted data | Traffic assessment, combined XLSX threat report, security and service metrics, and weekday/hour attack-trend grouping |
 | Machine-learning prediction | Implemented separately from anomaly detection | Module 4 provides trained-model attack probability and repeat-likelihood estimates; Module 3 remains rule and historical-baseline based |
 
 ## Application navigation
@@ -28,6 +28,7 @@ The authenticated workspace uses a compact sidebar:
 - **Network Monitoring** — `/network-monitoring`
 - **Intrusion Prediction** — `/intrusion-prediction`
 - **Alert Management** — `/alert-management`
+- **Analytics Dashboard** — `/analytics-dashboard`
 - **Anomaly Detection** — `/anomaly-detection`
 - **User Management** — groups the existing Users, Roles, and Teams pages under one navigation entry. The pages retain their individual routes and permissions.
 - **Audit Logs** — `/audit-logs`, intentionally kept as a separate navigation entry.
@@ -204,6 +205,17 @@ The Alert Management page has four selectable sections: **Real-time Alerts**, **
 
 For the current demo, users can enable email alerts. Only High priority incidents (risk 70+) are emailed; Low and Medium incidents remain visible in the app. High incidents detected in the same scan are grouped into one email per opted-in user. Email uses SMTP; configure `backend/.env` using `backend/.env.example`. Delivery state is recorded, while provider credentials and copies of delivery addresses are not stored in alert records. Administrators can click **Send one demo email** on the Real-time Alerts tab. It creates one clearly labelled synthetic incident and sends one email to the signed-in administrator's address; it is not a live detection and does not notify other users. A successful demo send is one-time per administrator account.
 
+## 6. Analytics dashboard
+
+The Analytics Dashboard has four selectable tabs:
+
+- **Traffic Analytics** — reuses the latest capture's existing packet and protocol data, links to the full Network Monitoring page, and adds an **Analysis of this traffic** label. The latest five-minute average is compared with the earlier selected-window baseline. `ABNORMAL` begins at `max(mean + 1σ, 1.5 × mean, 5 packets/min)` and `SPIKE` at `max(mean + 2σ, 2 × mean, 10 packets/min)`. Fewer than three active minutes or no baseline traffic returns **Insufficient data**. This heuristic is not proof of an attack.
+- **Threat Intelligence Reports** — combines Module 4 predicted flows, Module 5 persisted alerts, Module 3 anomaly findings, and attack trend groups into a downloadable Excel workbook with separate sheets.
+- **Security Metrics** — shows Module 4's actual holdout accuracy when available, the current rule-based suspicious-activity level, database/API availability, and historical forecast-evidence coverage. The forecasting score uses Module 4 holdout accuracy as a clearly labelled estimate because the application does not store labelled future outcomes; it is not a direct future-event accuracy measurement.
+- **Attack Trend Monitoring** — groups persisted predicted alerts and analyst-submitted suspicious reports by weekday/hour over the last 90 days. A time window is marked recurring when its events span at least two separate dates. This is historical clustering, not a guarantee of future attacks.
+
+All sections read existing traffic, anomaly, prediction, and alert records. New captures and labelled events are needed before meaningful time-series or recurring-window results appear.
+
 ---
 
 ## Technology stack
@@ -326,6 +338,7 @@ Depending on the Windows installation and selected interface, packet capture may
 | `/network-monitoring` | Network Monitoring | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/intrusion-prediction` | Intrusion Prediction | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/alert-management` | Alert Management | Administrator, Security Analyst, Team Lead / Supervisor |
+| `/analytics-dashboard` | Analytics Dashboard | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/anomaly-detection` | Anomaly Detection | Administrator, Security Analyst, Team Lead / Supervisor |
 | `/users` | Users (inside User Management) | Administrator |
 | `/roles` | Roles (inside User Management) | Administrator |
@@ -367,6 +380,7 @@ npm run lint
 - Check the four Anomaly Detection sections and their independent data panels.
 - Confirm the CIC-IDS-2018 CSV schema, train the Module 4 model as an Administrator, and review its evaluation metrics and live-flow results.
 - Configure SMTP and/or Twilio, capture traffic with the trained model, and review alert generation, delivery attempts, prioritization, notes, and status changes.
+- Open all four Analytics Dashboard tabs, download the combined XLSX report, confirm accuracy availability labels, and review time-window trends after multiple days of captured/report data.
 - Submit a suspicious-activity report as an Analyst and review it as the assigned Team Lead.
 - Verify both Action Taken and Dismissed decisions and confirm the audit events are recorded.
 

@@ -15,6 +15,7 @@ from app.api.network import router as network_router
 from app.api.anomaly import router as anomaly_router
 from app.api.intrusion_prediction import router as intrusion_prediction_router
 from app.api.alerts import router as alerts_router
+from app.api.analytics import router as analytics_router
 from app.services.alert_management import worker_loop
 
 
@@ -55,6 +56,7 @@ app.include_router(network_router, prefix=API_PREFIX)
 app.include_router(anomaly_router, prefix=API_PREFIX)
 app.include_router(intrusion_prediction_router, prefix=API_PREFIX)
 app.include_router(alerts_router, prefix=API_PREFIX)
+app.include_router(analytics_router, prefix=API_PREFIX)
 
 
 @app.get("/")

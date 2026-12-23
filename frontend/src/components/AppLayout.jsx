@@ -12,6 +12,7 @@ import {
   ShieldAlert,
   Radar,
   Bell,
+  BarChart3,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -70,6 +71,12 @@ export default function AppLayout() {
       label: "Alert Management",
       path: "/alert-management",
       icon: Bell,
+      roles: networkRoles,
+    },
+    {
+      label: "Analytics Dashboard",
+      path: "/analytics-dashboard",
+      icon: BarChart3,
       roles: networkRoles,
     },
     {
