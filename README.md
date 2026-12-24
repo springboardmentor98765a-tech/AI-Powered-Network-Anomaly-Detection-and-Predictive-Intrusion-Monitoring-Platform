@@ -3,11 +3,11 @@
 ## Project Overview
 NetShield AI is a project focused on detecting network anomalies and monitoring potential security threats using AI-based techniques.
 
-The project is being developed in modules. **Module 1 – User Management** has been completed.
+The project is being developed in modules.
 
 ## Module 1: User Management
 
-**Development Period:** 10 November 2026 – 14 November 2026  
+
 **Status:** Completed
 
 ### Work Completed
@@ -142,7 +142,54 @@ The dashboard integrates network monitoring, traffic visualization, suspicious a
 
 Provides a consolidated security intelligence dashboard to analyze historical alerts, identify recurring threat patterns and evaluate incident response performance.
 
-**Progress:** Modules 1–6 completed.
+# Module 7 – Multiclass Intrusion Detection
+
+## Overview
+Module 7 is an AI-powered intrusion detection module in NetShield AI. It uses a CatBoost machine learning model to classify network traffic into benign traffic and different cyberattack categories using the CIC-IDS2017 dataset.
+
+## Key Features
+- CatBoost-based multiclass classification.
+- Detection of 15 traffic categories.
+- Single and batch intrusion prediction.
+- Prediction probabilities and confidence scores.
+- Model information and performance metrics.
+- Integration with the NetShield AI dashboard.
+
+## Technology Stack
+- Python, FastAPI
+- CatBoost, Scikit-learn
+- Pandas, NumPy
+- React.js, JavaScript, CSS
+
+## Dataset
+**CIC-IDS2017** – Uses 78 network traffic features for classification.
+
+## Model Performance
+
+| Metric | Score |
+|---|---:|
+| Accuracy | 97.55% |
+| Balanced Accuracy | 91.74% |
+| Macro F1-Score | 91.77% |
+| Weighted F1-Score | 97.62% |
+
+*Results are from the initial 47,362-record baseline sample evaluation.*
+
+## API Endpoints
+- `GET /module7/model-info` – Model information.
+- `POST /module7/predict` – Single prediction.
+- `POST /module7/predict/batch` – Batch prediction (maximum 100 records).
+
+## Model Artifacts
+- CatBoost trained model (`.cbm`)
+- Feature columns
+- Imputation values
+- Classification labels
+- Model metadata
+
+**Project:** NetShield AI – Infosys Internship Project.
+
+**Progress:** ALL Modules completed.
 
 
 
