@@ -1,0 +1,15 @@
+{
+    "model_name": "NetShield AI Multiclass Intrusion Detection",
+    "algorithm": "CatBoost",
+    "task": "Multiclass Classification",
+    "number_of_classes": 15,
+    "number_of_features": 78,
+    "training_records": 33152,
+    "validation_records": 7105,
+    "final_test_records": 7105,
+    "accuracy": 97.55,
+    "balanced_accuracy": 91.74,
+    "macro_f1": 91.77,
+    "weighted_f1": 97.62,
+    "gpu": "NVIDIA Tesla T4"
+}

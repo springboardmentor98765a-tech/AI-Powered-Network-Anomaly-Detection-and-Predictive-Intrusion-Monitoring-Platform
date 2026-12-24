@@ -1,0 +1,24 @@
+NetShield AI - Module 4 frontend update
+
+1. Back up your current files:
+   frontend/src/App.jsx
+   frontend/src/App.css
+
+2. Replace them with App.jsx and App.css from this package.
+
+3. No package.json dependency changes are required.
+
+4. From the repository root, run:
+   Set-Location .\frontend
+   npm.cmd run lint
+   npm.cmd run build
+
+5. Start/restart the backend and frontend, sign in as Admin or Analyst, then open:
+   Intrusion Prediction
+
+Important:
+- The prediction form expects a JSON object containing all 78 required CIC-IDS2017 model feature names with numeric values.
+- It does not treat raw captured packet metadata as the model feature vector.
+- The anomaly score input is supplied manually (0-100).
+- Forecast recurrence uses the backend's current in-memory capture buffer and is reset when the backend restarts.
+- Saved model metrics are CIC-IDS2017 test-set metrics, not live production performance.
