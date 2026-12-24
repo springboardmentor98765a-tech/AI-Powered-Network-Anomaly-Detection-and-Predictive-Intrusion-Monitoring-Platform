@@ -32,7 +32,8 @@ from app import models, schemas
 from app.audit import log_action
 from app.auth import get_current_user, require_role
 from app.database import get_db, utcnow
-from app.ml.features import CICIDS_COLUMNS, FEATURES, PROTOCOL_NAME
+from app.ml.features import ATTACK_CLASSES, CICIDS_COLUMNS, FEATURES, PROTOCOL_NAME, map_cicids_label
+from app.ml.predictor import predictor
 from app.services.pipeline import analyze, process_flow
 from app.services.live_sensor import sensor_status, start_live_sensor, stop_live_sensor
 
@@ -1258,6 +1259,26 @@ def analyze_flow(
     return analyze(body.to_flow())
 
 
+def _known_label(value) -> str | None:
+    """Correct answer from a labelled CSV (CICIDS2017 names or ours), otherwise None."""
+    text = str(value).strip() if value is not None else ""
+    return text if text in ATTACK_CLASSES else map_cicids_label(text)
+
+
+def _protocol_label(record: dict) -> str:
+    """Protocol name to store for an uploaded row (TCP, UDP, ARP, IP_47, ...)."""
+    try:
+        number = int(record.get("protocol_num", 6))
+    except (TypeError, ValueError):
+        number = 0
+    if number in PROTOCOL_NAME:
+        return PROTOCOL_NAME[number]
+    name = str(record.get("protocol") or "").strip()
+    if name and not name.isdigit():
+        return name.upper()[:10]
+    return f"IP_{number}"[:10] if number >= 0 else "OTHER"
+
+
 # =========================================================
 # CSV UPLOAD
 # =========================================================
@@ -1402,58 +1423,29 @@ async def upload_flows(
     rows_rejected = conversion_rejected
     failed_records = 0
     rows_processed = 0
+    labelled = correct = 0
 
     try:
 
+        records = []
         for record in df.to_dict(orient="records"):
-
             record = _clean_upload_record(record)
             if record is None:
                 rows_rejected += 1
-                continue
-
-            try:
-                protocol_number = int(
-                    record.get("protocol_num", 6)
-                )
-            except (TypeError, ValueError):
-                protocol_number = 0
-
-            mapped_protocol = PROTOCOL_NAME.get(protocol_number)
-
-            raw_protocol = record.get("protocol")
-
-            if mapped_protocol:
-
-                record["protocol"] = mapped_protocol
-
-            elif (
-                raw_protocol is not None
-                and str(raw_protocol).strip()
-                and not str(raw_protocol).strip().isdigit()
-            ):
-
-                record["protocol"] = (
-                    str(raw_protocol).strip().upper()[:10]
-                )
-
-            elif protocol_number >= 0:
-
-                record["protocol"] = f"IP_{protocol_number}"[:10]
-
             else:
-                record["protocol"] = "OTHER"
+                record["protocol"] = _protocol_label(record)
+                record["true_label"] = _known_label(record.get("label"))
+                records.append(record)
 
+        # The AI judges the whole file at once, which is far faster than row by row
+        for record, prediction in zip(records, predictor.predict_many(records)):
             try:
                 with db.begin_nested():
-                    row = process_flow(
-                        db,
-                        record,
-                        source=upload_source,
-                        commit=False
-                    )
+                    row = process_flow(db, record, source=upload_source, commit=False, prediction=prediction)
                     counts[row.predicted_attack] += 1
                     rows_processed += 1
+                    labelled += row.true_label is not None
+                    correct += row.true_label == row.predicted_attack
             except Exception:
                 failed_records += 1
 
@@ -1484,4 +1476,7 @@ async def upload_flows(
         "capture_packets": capture_packets,
         "ingestion_source": upload_source,
         "predictions": dict(counts),
+        # Only when the file has a Label column: how many rows the AI got right
+        "labelled_rows": labelled,
+        "correct_rows": correct,
     }

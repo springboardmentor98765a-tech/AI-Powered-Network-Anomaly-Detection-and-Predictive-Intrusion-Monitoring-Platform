@@ -69,7 +69,8 @@ function AnimatedValue({ value }) {
 
   const decimals = match?.[1]?.split(".")[1]?.length || 0;
 
-  const count = useMotionValue(0);
+  // Start at the real value: counting up from 0 would briefly show a wrong number
+  const count = useMotionValue(target);
 
   const spring = useSpring(count, {
     stiffness: 95,

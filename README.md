@@ -4,7 +4,7 @@
 
 NetShield AI is a SOC-style network security application for collecting network-flow metadata, identifying anomalies, predicting attack categories, calculating risk, generating alerts, and managing incidents. It combines a FastAPI backend, a Next.js dashboard, SQLAlchemy persistence, and machine-learning models.
 
-It is designed as an Infosys Springboard internship project and supports a safe local demonstration using simulated traffic, uploaded flow datasets, Wireshark packet-list CSV exports, or an optional authorised `tshark` live sensor.
+It was built as an Infosys Springboard internship project. Traffic comes from an authorised `tshark` live sensor, uploaded flow datasets, or Wireshark packet-list CSV exports. A new installation starts empty: it has no default accounts and no generated traffic.
 
 ## Contents
 
@@ -13,14 +13,14 @@ It is designed as an Infosys Springboard internship project and supports a safe 
 - [Project modules](#project-modules)
 - [Prerequisites](#prerequisites)
 - [Local setup](#local-setup)
-- [Demo accounts](#demo-accounts-development-only)
+- [Accounts](#accounts)
 - [Traffic ingestion](#traffic-ingestion)
 - [Optional live sensor](#optional-live-sensor)
 - [API overview](#api-overview)
 - [Security controls](#security-controls)
 - [Testing](#testing)
 - [Docker deployment](#docker-deployment)
-- [Demo workflow](#demo-workflow)
+- [First use](#first-use)
 - [Limitations](#limitations)
 
 ## Features
@@ -32,7 +32,10 @@ It is designed as an Infosys Springboard internship project and supports a safe 
 - Network-flow monitoring with protocol, packet, byte, IP, port, direction, and timeline statistics.
 - Backend-driven traffic filters for IPs, protocol, port, prediction, minimum risk, and threats only.
 - Dataset support for project-flow CSV, CICFlowMeter/CICIDS exports, and Wireshark packet-list CSV exports.
-- Isolation Forest anomaly detection and supervised attack classification.
+- AI models trained on **CICIDS2017 and UNSW-NB15**: 98.9% accuracy on unseen CICIDS2017 flows, 92.8% on both datasets together ([results](#model-results)).
+- Two anomaly detectors and two attack classifiers are trained and compared; the best of each is used.
+- AI detection page: step-by-step prediction tester, behavioural analysis per computer, results per dataset, retraining.
+- Testing & performance page: validation on held-out flows with known answers, load-test results, response times, deployment status.
 - Risk scoring, severity assignment, threat-intelligence matching, and automatic alerts.
 - Alert correlation, incident investigation, ownership, notes, and lifecycle management.
 - Threat-intelligence views, model metrics, detection reports, and short-horizon intrusion forecasting.
@@ -43,7 +46,6 @@ It is designed as an Infosys Springboard internship project and supports a safe 
 
 ```text
 Traffic source
-  ├─ Built-in simulator
   ├─ Project/CICIDS flow CSV
   ├─ Wireshark packet-list CSV
   └─ Optional tshark sensor
@@ -52,7 +54,7 @@ Validation, header mapping, and flow aggregation
           ↓
 Feature extraction
           ↓
-Isolation Forest anomaly detection
+Anomaly detection (trained on normal traffic only)
           ↓
 Attack classification and threat-intelligence lookup
           ↓
@@ -90,7 +92,7 @@ SOC dashboard, analytics, reports, and investigation workflows
 
 ### 4. Anomaly detection and intrusion prediction
 
-- Isolation Forest identifies flows that differ from learned normal behaviour.
+- An anomaly detector identifies flows that differ from learned normal behaviour. Isolation Forest and a nearest-normal distance detector are compared and the better one is kept.
 - Classifier predicts `BENIGN`, `DDoS`, `PortScan`, `BruteForce`, `WebAttack`, or `Botnet` behaviour.
 - Model metrics, model report, and controlled administrator retraining endpoints.
 
@@ -107,8 +109,17 @@ SOC dashboard, analytics, reports, and investigation workflows
 - Top attackers, targeted services, known-bad IP indicators, attack trends, and forecasting.
 - Downloadable threat-intelligence and detection reports.
 
-### 7. Testing, security, and deployment readiness
+### 7. AI detection
 
+- Model training on CICIDS2017 and UNSW-NB15 with balanced sampling, and separate scores per dataset.
+- Attack classification: Random Forest and XGBoost are compared by macro-F1.
+- Behavioural analysis: a profile per source IP (ports touched, login attempts, targets) compared with a typical host.
+- Prediction workflow: **AI detection** shows each step for one flow, from arrival to risk score.
+
+### Weeks 7 and 8: testing, optimisation, and deployment
+
+- Validation: 3,000 real CICIDS2017 flows are kept out of training, and the model in use is checked against their correct answers.
+- `python -m app.benchmark` measures processing speed, alert delay, and response time with up to 50 users.
 - Automated API coverage for login, role enforcement, CORS, traffic statistics, filters, uploads, Wireshark parsing, alerts, incidents, and registration approval.
 - Production frontend build verification.
 - Docker Compose stack for PostgreSQL, backend, and frontend.
@@ -123,29 +134,34 @@ SOC dashboard, analytics, reports, and investigation workflows
 │   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── app/
-│   │   ├── ml/                 # autoencoder, features, predictor, risk, training, synthetic data
-│   │   ├── routers/            # alerts, analytics, auth, detection, traffic, users
-│   │   ├── services/           # live sensor, simulator, ML pipeline, notifier, threat intelligence
+│   │   ├── ml/                 # features, training, predictor, novelty, behavior, risk, autoencoder, synthetic data
+│   │   ├── routers/            # alerts, analytics, auth, detection, system, traffic, users
+│   │   ├── services/           # live sensor, ML pipeline, notifier, threat intelligence, validation
 │   │   ├── __init__.py
 │   │   ├── audit.py            # Audit-log helper
+│   │   ├── benchmark.py        # CLI: speed and load test
 │   │   ├── auth.py             # JWT and RBAC dependencies
 │   │   ├── config.py           # Environment-based settings
 │   │   ├── create_admin.py     # CLI: create/reset an administrator (production bootstrap)
 │   │   ├── database.py         # SQLAlchemy engine, sessions, migration helper
 │   │   ├── main.py             # FastAPI application
 │   │   ├── models.py           # SQLAlchemy models
-│   │   ├── schemas.py          # Pydantic request/response schemas
-│   │   └── seed.py             # Development users and simulated history
+│   │   └── schemas.py          # Pydantic request/response schemas
 │   ├── models/
 │   │   ├── detection_report.md # Generated ML report
 │   │   ├── metrics.json        # Generated ML metrics
-│   │   └── netshield_models.joblib # Generated trained model bundle
+│   │   ├── netshield_models.joblib # Trained model bundle (included, about 5 MB)
+│   │   ├── performance.json    # Result of the last speed and load test
+│   │   └── validation_flows.csv # 3,000 CICIDS2017 flows kept out of training, used to check the model
 │   ├── tests/
 │   │   ├── __init__.py
 │   │   ├── conftest.py         # Points tests at a temporary database
 │   │   ├── test_anomaly_detection.py # ML training/threshold tests
+│   │   ├── test_ai_module.py   # Dataset loading, models, behaviour analysis, performance API
+│   │   ├── test_notifier.py    # Email alert tests
 │   │   └── test_api.py         # API and import workflow tests
-│   ├── netshield.db            # Generated local SQLite database (development)
+│   ├── threat_feed.csv         # Known-bad IP list (empty: add your own feed)
+│   ├── netshield.db            # Generated local SQLite database (not in Git)
 │   └── requirements.txt
 ├── frontend/
 │   ├── .dockerignore
@@ -153,8 +169,10 @@ SOC dashboard, analytics, reports, and investigation workflows
 │   ├── app/
 │   │   ├── alerts/page.js
 │   │   ├── dashboard/page.js
+│   │   ├── detection/page.js   # Module 7: AI detection
 │   │   ├── incidents/page.js
 │   │   ├── intelligence/page.js
+│   │   ├── system/page.js      # Weeks 7-8: testing and performance
 │   │   ├── teams/page.js
 │   │   ├── traffic/page.js
 │   │   ├── users/page.js
@@ -176,8 +194,7 @@ SOC dashboard, analytics, reports, and investigation workflows
 │   ├── postcss.config.js
 │   └── tailwind.config.js
 ├── docs/
-│   ├── DEPLOYMENT.md
-│   └── MEETING_WORKFLOW.md
+│   └── DEPLOYMENT.md
 ├── LICENSE
 ├── docker-compose.yml
 └── README.md
@@ -187,7 +204,7 @@ Generated local folders omitted above: `backend/.venv/`, `backend/app/__pycache_
 
 ## Prerequisites
 
-- Python 3.10–3.12 recommended.
+- Python 3.11 or newer (tested with 3.12 and 3.13).
 - Node.js 20 or newer and npm.
 - Git.
 - Optional: Docker Desktop for container deployment.
@@ -209,14 +226,15 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python -m app.create_admin --username admin --email admin@example.com
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 > **`zsh: command not found: python`?** On macOS, plain `python` exists only while the virtual environment is active, so run `source .venv/bin/activate` first (your prompt then starts with `(.venv)`). If it is active and `python` is still missing, the project folder was moved after `.venv` was created: delete `backend/.venv` and run the four commands above again.
 >
-> `scikit-learn` is pinned to the version that built `models/netshield_models.joblib`. A different version cannot read that file. If you upgrade it, retrain with `python -m app.ml.train`.
+> `scikit-learn` and `xgboost` are pinned to the versions that built `models/netshield_models.joblib`. If you upgrade them, retrain (see below).
 
-On first start, the backend creates its local SQLite database, seeds development accounts when the database is empty, loads/trains the local model bundle, and seeds simulated traffic history when needed.
+`create_admin` creates the local SQLite database and asks for the administrator password (hidden while you type). The backend then loads the included model.
 
 Useful local URLs:
 
@@ -245,24 +263,41 @@ Open <http://localhost:3000>.
 
 ### 4. Optional model training
 
-From `backend/` with the virtual environment active (`source .venv/bin/activate`):
+The trained model is included, so you can skip this step. To train it again, download the datasets into one folder:
 
-```bash
-python -m app.ml.train --rows 5000
+```text
+datasets/
+├── CICIDS2017/     # the "MachineLearningCSV" files, for example Tuesday-WorkingHours.pcap_ISCX.csv
+└── UNSW-NB15/      # the official train and test CSV files
 ```
 
-This retrains on synthetic data and replaces `models/netshield_models.joblib` and `models/metrics.json`, so the scores on the Intelligence page change. Restart the backend afterwards.
+CICIDS2017 comes from the [Canadian Institute for Cybersecurity](https://www.unb.ca/cic/datasets/ids-2017.html) and UNSW-NB15 from [UNSW Canberra](https://research.unsw.edu.au/projects/unsw-nb15-dataset). Both are free for research. Do not commit them: they are large.
 
-To train on a real dataset, first download a CSV (CICIDS-2017 from the Canadian Institute for Cybersecurity, or UNSW-NB15 from UNSW Canberra). Then replace `/path/to/...` with the real location of that file:
+Set `DATASET_DIR=/path/to/datasets` in `backend/.env` (default: `backend/datasets`). Then run this from `backend/` with the virtual environment active, or use **AI detection → Retrain models** as an administrator:
 
 ```bash
-python -m app.ml.train --cicids ~/Downloads/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv
-python -m app.ml.train --unsw ~/Downloads/UNSW_NB15_training-set.csv
+python -m app.ml.train --datasets
 ```
 
-`/path/to/cicids.csv` is only a placeholder; the command fails if no file exists at that path.
+Without datasets, `python -m app.ml.train` trains on synthetic data. This **replaces the real-data model**, so use it only for experiments. The Retrain button refuses to do that.
 
-Synthetic model results are intended for demonstration and must not be represented as real-world security performance.
+Optional deep-learning comparison (needs `pip install tensorflow`):
+
+```bash
+python -m app.ml.autoencoder
+```
+
+#### Model results
+
+Measured on real rows the models never saw (25% of the sample, about half of them attacks):
+
+| Test data | Accuracy | Macro F1 | Attacks caught | False alarms |
+| --- | --- | --- | --- | --- |
+| CICIDS2017 (15,001 rows) | 98.9% | 97.6% | 99.5% | 1.6% |
+| UNSW-NB15 (14,999 rows) | 86.7% | 67.4% | 94.7% | 3.6% |
+| Both together | 92.8% | 89.8% | 97.1% | 2.6% |
+
+UNSW-NB15 is harder: its files have no port numbers, and its attack names only roughly match the six classes used here (for example, `Exploits` is mapped to `WebAttack`; types without a match, such as `Fuzzers` and `Generic`, are left out). Training and test rows come from the same recordings, so expect different results on another network.
 
 ### 5. Optional email alerts for High/Critical alerts
 
@@ -276,23 +311,21 @@ Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `ALERT_EMAIL_
 python -m app.services.notifier
 ```
 
-Then restart the backend. Only live traffic (simulator/sensor) sends alerts, emails go out in the background, and repeats of the same attack from the same IP are muted for `ALERT_EMAIL_COOLDOWN_MINUTES` (default 15). For Docker, put the same keys in the root `.env`. `backend/.env` is ignored by Git.
+Then restart the backend. Only live sensor traffic sends alerts, emails go out in the background, and repeats of the same attack from the same IP are muted for `ALERT_EMAIL_COOLDOWN_MINUTES` (default 15). For Docker, put the same keys in the root `.env`. `backend/.env` is ignored by Git.
 
-## Demo accounts (development only)
+## Accounts
 
-When starting with a new development database, the backend seeds these accounts:
+There are no default accounts. Create the first administrator from `backend/`, with the virtual environment active:
 
-| Role | Username | Password |
-| --- | --- | --- |
-| Administrator | `admin` | `admin123` |
-| Analyst | `analyst` | `analyst123` |
-| Viewer | `viewer` | `viewer123` |
+```bash
+python -m app.create_admin --username admin --email admin@example.com
+```
 
-These accounts are for local demonstration only. They are disabled from automatic creation when `ENVIRONMENT=production`. When the frontend runs with `npm run dev`, the login page shows one-click **Admin / Analyst / Viewer** buttons; a production build never shows them.
+Run it again with the same username to reset that password. Other people register on the sign-in page and an administrator approves them under **User administration**.
 
-### Fresh demo data
+## Threat-intelligence feed
 
-The simulator adds traffic every few seconds and deletes simulated traffic older than `SIMULATOR_RETENTION_HOURS` (default 24). To start a demo from a clean state, stop the backend, delete `backend/netshield.db`, and start it again: the database, demo accounts and two hours of sample traffic are recreated automatically.
+`backend/threat_feed.csv` lists known-bad IP addresses with the columns `ip,tag,country`. It is empty on purpose: reputation data must be current and come from a source you trust. A free option is the [Feodo Tracker blocklist](https://feodotracker.abuse.ch/blocklist/) by abuse.ch; copy its addresses into the `ip` column. The file is read again when it changes, without a restart.
 
 ## Traffic ingestion
 
@@ -314,7 +347,7 @@ The simulator adds traffic every few seconds and deletes simulated traffic older
 5. Keep packet-list fields equivalent to `No.`, `Time`, `Source`, `Destination`, `Protocol`, `Length`, and `Info`.
 6. Sign in as an analyst, open **Network traffic**, and upload the CSV.
 
-No capture available? The upload panel has **sample download buttons**: a Wireshark export containing a port scan plus a normal HTTPS session, and a flow CSV with one example of each attack type.
+To check the AI with known answers, use **Download validation file** in the upload panel and upload that file. It holds 200 real CICIDS2017 flows with their correct labels, and the app reports how many it got right. These rows are stored like any other upload.
 
 Wireshark's `Protocol` column shows the top protocol it recognised (`TLSv1.3`, `HTTP`, `DNS`, `QUIC` ...). The importer maps these back to their transport protocol (TCP or UDP) so one conversation stays one flow.
 
@@ -350,7 +383,8 @@ All endpoints except login, registration, and health require a bearer token.
 | Traffic | `GET /api/traffic/flows`, `GET /api/traffic/stats`, `POST /api/traffic/upload`, `POST /api/traffic/analyze` |
 | Live sensor | `GET /api/traffic/sensor/status`, `POST /api/traffic/sensor/start`, `POST /api/traffic/sensor/stop` |
 | Analytics | `GET /api/analytics/overview`, `GET /api/analytics/timeline`, `GET /api/analytics/threat-intel` |
-| Detection | `GET /api/detection/metrics`, `GET /api/detection/forecast`, `POST /api/detection/retrain` |
+| Detection | `GET /api/detection/metrics`, `GET /api/detection/behavior`, `GET /api/detection/validation`, `GET /api/detection/forecast`, `POST /api/detection/retrain` |
+| Performance | `GET /api/system/performance` |
 | Alerts/incidents | `GET /api/alerts`, `POST /api/incidents`, `PATCH /api/incidents/{id}` |
 | Administration | `GET /api/users`, `GET /api/teams`, `GET /api/audit-logs` |
 
@@ -367,7 +401,7 @@ See <http://localhost:8000/docs> for the live OpenAPI contract and complete requ
 - CORS permits configured origins only; credentialed wildcard origins are rejected.
 - File type, MIME type, size, row-count, header, numeric-value, port, and IP validation for imports.
 - Production startup requires an explicit `SECRET_KEY`.
-- Development seed users are disabled by default in production.
+- No default accounts or passwords exist; the first administrator is created from the command line.
 - Audit records for authentication and sensitive administrative actions.
 
 This is a source-level security review and local automated validation, not a penetration test or a claim of production certification.
@@ -382,10 +416,8 @@ Important backend environment variables:
 | `DATABASE_URL` | Local SQLite database | SQLAlchemy database URL. |
 | `SECRET_KEY` | Development-only value | Required in production for JWT signing. |
 | `CORS_ORIGINS` | Local frontend origins | Comma-separated allowed origins. |
-| `SIMULATOR_ENABLED` | `true` | Enables built-in demo traffic. |
-| `SIMULATOR_INTERVAL` | `4` | Simulator interval in seconds. |
-| `SIMULATOR_RETENTION_HOURS` | `24` | Simulated traffic older than this is deleted (uploads, sensor data and incident evidence are kept). `0` keeps everything. |
-| `DEMO_SEED_ENABLED` | Development: `true` | Creates local demo accounts only for an empty database. |
+| `DATASET_DIR` | `backend/datasets` | Folder with `CICIDS2017/` and `UNSW-NB15/` for retraining. |
+| `THREAT_FEED_PATH` | `backend/threat_feed.csv` | Known-bad IP list with the columns `ip,tag,country`. |
 | `LIVE_SENSOR_ENABLED` | `false` | Starts tshark sensor at backend startup. |
 | `LIVE_SENSOR_INTERFACE` | `en0` | Authorised interface for tshark metadata collection. |
 | `NETSHIELD_INTERNAL_CIDRS` | Private ranges | Used for traffic-direction inference. |
@@ -402,18 +434,26 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-The test suite (31 tests) covers health, CORS, authentication, failed-login handling, RBAC, team-lead approval, sensor permissions, dashboard APIs, analytics totals, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing (UTF-8 BOM, quoted `Info` fields, Windows-1252, TLS/HTTP rows), simulator labelling and retention, admin bootstrap, email-alert cooldown, `.env` loading, and the anomaly-detection training pipeline.
+The test suite (42 tests) covers health, CORS, authentication, failed-login handling, RBAC, team-lead approval, sensor permissions, dashboard APIs, analytics totals, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing (UTF-8 BOM, quoted `Info` fields, Windows-1252, TLS/HTTP rows), empty first start, threat feed, admin bootstrap, email-alert cooldown, `.env` loading, the training pipeline, dataset loading, behavioural analysis, and model validation.
 
 Tests always use a temporary database (see `tests/conftest.py`), so running them never changes your development `netshield.db`.
+
+### Speed and load test
+
+```bash
+python -m app.benchmark
+```
+
+It uses a temporary database and its own server, and saves the result for the **Testing & performance** page. Last result on a 10-core Mac: about 5,800 flows per second through the full pipeline, 1.7 ms from flow to saved alert, and 114 ms (95th percentile) with 50 users at once.
 
 ### Frontend production build
 
 ```bash
 cd frontend
-npm run build -- --webpack
+npm run build
 ```
 
-Webpack mode is the verified production-build path in this project environment. Standard `npm run build` uses the installed Next.js default builder.
+The scripts use webpack. Turbopack's cache breaks on exFAT drives, where macOS adds `._*` files.
 
 ## Docker deployment
 
@@ -427,7 +467,7 @@ docker compose up --build
 docker compose exec backend python -m app.create_admin --username admin --email admin@example.com
 ```
 
-The Docker stack runs production mode, disables automatic demo users, and requires explicit secrets. Read [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) before using cloud infrastructure.
+The Docker stack runs in production mode and requires explicit secrets. Read [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) before using cloud infrastructure.
 
 Before public deployment:
 
@@ -438,28 +478,28 @@ Before public deployment:
 - Use a managed database backup strategy.
 - Run tests and a production build in CI.
 
-## Demo workflow
+## First use
 
-1. Sign in as `admin`; explain authentication, JWT, roles, and audit logging.
-2. Open **Dashboard**; explain traffic volume, attacks, alert severity, incidents, and forecast.
-3. Open **Network traffic**; explain flows, packets, bytes, protocol distribution, unknown protocols, top IPs, ports, direction, and timelines.
-4. Apply source/destination IP, protocol, port, risk, and threat-only filters. Explain that backend queries update both table and analytics.
-5. Sign in as `analyst`; upload a project/CICIDS/Wireshark CSV and show processed/rejected/failed counts.
-6. Show the new flow in traffic statistics and analytics.
-7. Open **Alerts** and **Incidents**; explain alert prioritisation and the investigation lifecycle.
-8. Open **Threat intelligence**; show top attackers, targets, metrics, reports, and forecast.
-9. Return to `admin`; show teams, users, registration approvals, and audit logs.
-10. If tshark is installed and the network is authorised, demonstrate the optional live sensor.
-
-For a detailed mentor script, see [docs/MEETING_WORKFLOW.md](docs/MEETING_WORKFLOW.md).
+1. Create the administrator, start the backend and the frontend, and sign in.
+2. Open **Network traffic**. Start the live sensor on an authorised network, or upload a CSV file.
+3. Open **Dashboard** for traffic, attacks, severity, and the forecast.
+4. Handle results in **Alerts**, and escalate related alerts to **Incidents**.
+5. Open **AI detection** for behavioural analysis and model results, and **Testing & performance** for validation and speed.
+6. Approve new people in **User administration** and add a threat feed if you have one.
 
 ## Limitations
 
-- The default local demonstration uses simulated traffic; synthetic model metrics are not real-world security benchmarks.
+- Benchmark scores on public datasets do not guarantee the same result on another network.
 - Native `.pcap` and `.pcapng` uploads are not parsed directly. Export the packet list from Wireshark as CSV.
-- The optional live sensor requires a local tshark installation, OS capture permission, and explicit network authorisation.
+- The threat feed is empty until you add one. Without it, no traffic is marked as known-bad.
+- The live sensor does not run inside the Docker containers. It requires a local tshark installation, OS capture permission, and explicit network authorisation.
 - Deployment configuration is included, but cloud deployment requires your own cloud account, DNS, secrets, and operational review.
 - This project should not be used as the sole security control for a production network.
+
+## Dataset credits
+
+- CICIDS2017: I. Sharafaldin, A. H. Lashkari, A. A. Ghorbani, "Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization", ICISSP 2018. `backend/models/validation_flows.csv` contains 3,000 rows derived from it.
+- UNSW-NB15: N. Moustafa, J. Slay, "UNSW-NB15: a comprehensive data set for network intrusion detection systems", MilCIS 2015.
 
 ## License
 

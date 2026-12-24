@@ -120,7 +120,44 @@ def generate_flow(label: str | None = None, attack_ratio: float = 0.2) -> dict:
     return flow
 
 
-def generate_dataset(n: int = 30_000, attack_ratio: float = 0.35) -> pd.DataFrame:
-    """Creates a whole training table of n flows."""
-    rows = [generate_flow(attack_ratio=attack_ratio) for _ in range(n)]
+def _as_captured(flow: dict) -> dict:
+    """
+    Vary HOW the flow was recorded, because tools count differently:
+      - Wireshark/tshark sizes include the 54-byte packet headers, flow tools often do not
+      - a packet capture also sees the server's SYN-ACK, and closed ports answer RST+ACK
+      - our live tshark sensor reports each direction as its own flow
+    The attack type stays the same, so the model learns not to depend on the tool.
+    """
+    style = rng.random()
+    if style < 0.4:  # as measured by the flow tool
+        return flow
+    flow = dict(flow)
+    is_tcp, replies = flow["protocol_num"] == 6, flow["bwd_packets"]
+    header = 54 if is_tcp else 42
+    flow["fwd_bytes"] += header * flow["fwd_packets"]
+    if style < 0.8:  # packet capture, both directions
+        flow["bwd_bytes"] += header * replies
+        if is_tcp and replies:
+            if flow["label"] == "PortScan":
+                flow["ack_count"] = replies
+            elif flow["label"] != "DDoS":
+                flow["syn_count"] += 1
+    else:  # one direction only
+        if is_tcp and flow["label"] not in ("PortScan", "DDoS"):
+            flow["ack_count"] = max(flow["fwd_packets"] - 1, 0)
+        if flow["label"] == "PortScan":
+            flow["rst_count"] = 0
+        flow["bwd_packets"], flow["bwd_bytes"] = 0, 0.0
+    return _finish(flow)
+
+
+def generate_dataset(n: int = 30_000, attack_ratio: float = 0.35, seed: int = 42) -> pd.DataFrame:
+    """Creates a whole training table of n flows. The same seed always gives the same table,
+    so training twice on the same data gives the same scores."""
+    global rng
+    live_rng, rng = rng, np.random.default_rng(seed)
+    try:
+        rows = [_as_captured(generate_flow(attack_ratio=attack_ratio)) for _ in range(n)]
+    finally:
+        rng = live_rng
     return pd.DataFrame(rows)[FEATURES + ["label"]]

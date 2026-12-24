@@ -1,40 +1,70 @@
 {
-  "trained_at": "2026-11-14T09:52:49+00:00",
-  "data_source": "Synthetic (CICIDS-style)",
-  "rows_used": 30000,
-  "train_rows": 22500,
-  "test_rows": 7500,
-  "best_model": "RandomForest",
+  "trained_at": "2026-12-24T11:55:13+00:00",
+  "data_source": "CICIDS2017 + UNSW-NB15",
+  "rows_used": 130000,
+  "train_rows": 97500,
+  "test_rows": 30000,
+  "best_model": "XGBoost",
   "models": {
     "RandomForest": {
-      "accuracy": 0.9951,
-      "precision": 0.9895,
-      "recall": 0.9918,
-      "f1": 0.9906
+      "accuracy": 0.9161,
+      "precision": 0.8763,
+      "recall": 0.9046,
+      "f1": 0.8858,
+      "train_seconds": 2.4
+    },
+    "XGBoost": {
+      "accuracy": 0.928,
+      "precision": 0.9029,
+      "recall": 0.8962,
+      "f1": 0.8984,
+      "train_seconds": 4.5
     }
   },
   "classifier": {
-    "accuracy": 0.9951,
-    "precision": 0.9895,
-    "recall": 0.9918,
-    "f1": 0.9906
+    "accuracy": 0.928,
+    "precision": 0.9029,
+    "recall": 0.8962,
+    "f1": 0.8984,
+    "train_seconds": 4.5
   },
   "anomaly_detector": {
-    "model": "IsolationForest",
-    "accuracy": 0.8685,
-    "precision": 0.9379,
-    "recall": 0.6681,
-    "f1": 0.7803,
-    "detection_rate": 0.6681,
-    "false_positive_rate": 0.0238
+    "model": "NearestNormal",
+    "threshold": 0.6289585453050811,
+    "benign_train_rows": 49906,
+    "benign_test_rows": 15000,
+    "accuracy": 0.7308,
+    "precision": 0.968,
+    "recall": 0.4774,
+    "f1": 0.6394,
+    "detection_rate": 0.4774,
+    "false_positive_rate": 0.0158
+  },
+  "anomaly_models": {
+    "IsolationForest": {
+      "accuracy": 0.4923,
+      "precision": 0.2786,
+      "recall": 0.0097,
+      "f1": 0.0188,
+      "detection_rate": 0.0097,
+      "false_positive_rate": 0.0252
+    },
+    "NearestNormal": {
+      "accuracy": 0.7308,
+      "precision": 0.968,
+      "recall": 0.4774,
+      "f1": 0.6394,
+      "detection_rate": 0.4774,
+      "false_positive_rate": 0.0158
+    }
   },
   "security": {
-    "accuracy": 0.9952,
-    "precision": 0.992,
-    "recall": 0.9943,
-    "f1": 0.9931,
-    "detection_rate": 0.9943,
-    "false_positive_rate": 0.0043
+    "accuracy": 0.9725,
+    "precision": 0.9739,
+    "recall": 0.9711,
+    "f1": 0.9725,
+    "detection_rate": 0.9711,
+    "false_positive_rate": 0.026
   },
   "labels": [
     "BENIGN",
@@ -46,111 +76,208 @@
   ],
   "confusion_matrix": [
     [
-      4858,
-      0,
-      0,
-      0,
-      0,
-      21
-    ],
-    [
-      0,
-      308,
-      0,
-      0,
-      0,
-      0
-    ],
-    [
-      0,
-      0,
-      525,
-      0,
-      0,
-      0
-    ],
-    [
-      0,
-      0,
-      0,
-      782,
-      0,
-      0
-    ],
-    [
-      0,
-      0,
-      0,
-      0,
-      649,
-      0
-    ],
-    [
-      15,
-      0,
+      14610,
+      43,
       1,
+      38,
+      51,
+      257
+    ],
+    [
+      20,
+      527,
+      0,
+      29,
+      42,
+      23
+    ],
+    [
+      4,
+      0,
+      1848,
       0,
       0,
-      341
+      0
+    ],
+    [
+      133,
+      32,
+      0,
+      2594,
+      56,
+      503
+    ],
+    [
+      38,
+      37,
+      0,
+      33,
+      3806,
+      224
+    ],
+    [
+      239,
+      22,
+      0,
+      123,
+      213,
+      4454
     ]
   ],
   "per_class": {
     "BENIGN": {
-      "precision": 0.9969218140775703,
-      "recall": 0.9956958393113343,
-      "f1-score": 0.9963084495488105,
-      "support": 4879.0
+      "precision": 0.9711512895506514,
+      "recall": 0.974,
+      "f1-score": 0.9725735587804554,
+      "support": 15000.0
     },
     "Botnet": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 308.0
+      "precision": 0.7972768532526475,
+      "recall": 0.8221528861154446,
+      "f1-score": 0.8095238095238095,
+      "support": 641.0
     },
     "BruteForce": {
-      "precision": 0.9980988593155894,
-      "recall": 1.0,
-      "f1-score": 0.9990485252140818,
-      "support": 525.0
+      "precision": 0.9994591671173607,
+      "recall": 0.9978401727861771,
+      "f1-score": 0.9986490137800594,
+      "support": 1852.0
     },
     "DDoS": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 782.0
+      "precision": 0.9208377706780263,
+      "recall": 0.781796262808921,
+      "f1-score": 0.845639771801141,
+      "support": 3318.0
     },
     "PortScan": {
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1-score": 1.0,
-      "support": 649.0
+      "precision": 0.913147792706334,
+      "recall": 0.9197680038666022,
+      "f1-score": 0.9164459426920298,
+      "support": 4138.0
     },
     "WebAttack": {
-      "precision": 0.9419889502762431,
-      "recall": 0.9551820728291317,
-      "f1-score": 0.9485396383866481,
-      "support": 357.0
+      "precision": 0.8156015381798205,
+      "recall": 0.8818055830528608,
+      "f1-score": 0.8474124809741248,
+      "support": 5051.0
     },
-    "accuracy": 0.9950666666666667,
+    "accuracy": 0.9279666666666667,
     "macro avg": {
-      "precision": 0.9895016039449005,
-      "recall": 0.9918129853567444,
-      "f1-score": 0.9906494355249232,
-      "support": 7500.0
+      "precision": 0.9029124019141402,
+      "recall": 0.8962271514383344,
+      "f1-score": 0.8983740962586033,
+      "support": 30000.0
     },
     "weighted avg": {
-      "precision": 0.9951031316365025,
-      "recall": 0.9950666666666667,
-      "f1-score": 0.9950824069320097,
-      "support": 7500.0
+      "precision": 0.9294290280790282,
+      "recall": 0.9279666666666667,
+      "f1-score": 0.9278457544076123,
+      "support": 30000.0
     }
   },
   "class_counts": {
-    "BENIGN": 19517,
-    "DDoS": 3127,
-    "PortScan": 2596,
-    "BruteForce": 2101,
-    "WebAttack": 1426,
-    "Botnet": 1233
+    "BENIGN": 66541,
+    "WebAttack": 20634,
+    "PortScan": 17420,
+    "DDoS": 14295,
+    "BruteForce": 8152,
+    "Botnet": 2958
+  },
+  "per_dataset": {
+    "CICIDS2017": {
+      "test_rows": 15001,
+      "classifier": {
+        "accuracy": 0.9892,
+        "precision": 0.9645,
+        "recall": 0.9885,
+        "f1": 0.9759
+      },
+      "security": {
+        "accuracy": 0.9894,
+        "precision": 0.9839,
+        "recall": 0.9951,
+        "f1": 0.9895,
+        "detection_rate": 0.9951,
+        "false_positive_rate": 0.0163
+      },
+      "anomaly_detector": {
+        "accuracy": 0.8949,
+        "precision": 0.9676,
+        "recall": 0.8172,
+        "f1": 0.8861,
+        "detection_rate": 0.8172,
+        "false_positive_rate": 0.0273
+      }
+    },
+    "UNSW-NB15": {
+      "test_rows": 14999,
+      "classifier": {
+        "accuracy": 0.8667,
+        "precision": 0.7057,
+        "recall": 0.6623,
+        "f1": 0.6741
+      },
+      "security": {
+        "accuracy": 0.9557,
+        "precision": 0.9636,
+        "recall": 0.9471,
+        "f1": 0.9553,
+        "detection_rate": 0.9471,
+        "false_positive_rate": 0.0357
+      },
+      "anomaly_detector": {
+        "accuracy": 0.5666,
+        "precision": 0.9699,
+        "recall": 0.1375,
+        "f1": 0.2408,
+        "detection_rate": 0.1375,
+        "false_positive_rate": 0.0043
+      }
+    }
+  },
+  "feature_importance": {
+    "fin_count": 0.1563,
+    "ack_count": 0.1519,
+    "dst_port": 0.1243,
+    "protocol_num": 0.1042,
+    "rst_count": 0.0923,
+    "syn_count": 0.0819,
+    "bwd_bytes": 0.0487,
+    "bwd_packets": 0.0483,
+    "avg_packet_size": 0.0467,
+    "flow_packets_per_s": 0.0447,
+    "fwd_bytes": 0.0341,
+    "fwd_packets": 0.0248,
+    "duration": 0.0239,
+    "flow_bytes_per_s": 0.018
+  },
+  "deep_learning": {
+    "model": "TensorFlow autoencoder",
+    "data_source": "CICIDS2017 + UNSW-NB15",
+    "epochs": 25,
+    "accuracy": 0.5593,
+    "precision": 0.8701,
+    "recall": 0.1393,
+    "f1": 0.2402,
+    "detection_rate": 0.1393,
+    "false_positive_rate": 0.0208,
+    "per_dataset": {
+      "CICIDS2017": {
+        "accuracy": 0.6003,
+        "precision": 0.8738,
+        "recall": 0.2345,
+        "f1": 0.3698,
+        "detection_rate": 0.2345,
+        "false_positive_rate": 0.0339
+      },
+      "UNSW-NB15": {
+        "accuracy": 0.5182,
+        "precision": 0.8509,
+        "recall": 0.0441,
+        "f1": 0.0839,
+        "detection_rate": 0.0441,
+        "false_positive_rate": 0.0077
+      }
+    }
   }
 }

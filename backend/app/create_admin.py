@@ -1,7 +1,7 @@
 # NetShield AI — Create (or reset) an administrator account from the command line
 """
-Production / Docker deployments do not create demo users, so the first
-administrator is created with this command. The password is typed in (hidden),
+NetShield AI never creates accounts by itself, so the first administrator
+is created with this command. The password is typed in (hidden),
 never passed on the command line.
 
 Local:
@@ -15,13 +15,21 @@ import sys
 
 from app import models
 from app.auth import hash_password
-from app.database import Base, SessionLocal, engine, migrate_user_registration_columns
+from app.database import Base, SessionLocal, engine, migrate_missing_columns
+
+
+def has_admin() -> bool:
+    db = SessionLocal()
+    try:
+        return db.query(models.User.id).filter(models.User.role == "admin", models.User.is_active).first() is not None
+    finally:
+        db.close()
 
 
 def create_admin(username: str, email: str, password: str, full_name: str = "") -> str:
     """Create the admin, or promote/reset an existing user with that username. Returns 'created' or 'updated'."""
     Base.metadata.create_all(bind=engine)
-    migrate_user_registration_columns()
+    migrate_missing_columns()
     db = SessionLocal()
     try:
         user = db.query(models.User).filter(models.User.username == username).first()

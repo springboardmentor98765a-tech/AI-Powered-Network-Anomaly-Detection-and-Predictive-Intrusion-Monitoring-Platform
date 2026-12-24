@@ -46,7 +46,6 @@ const ATTACKS = [
 
 // Where each flow came from (stored in traffic_flows.source by the backend).
 const SOURCE_LABELS = {
-  simulator: "Simulator",
   sensor: "Sensor",
   upload: "CSV upload",
   wireshark_csv: "Wireshark",
@@ -1086,41 +1085,6 @@ function DirectionCard({ label, value, packets, tone }) {
 
 
 /* =========================================================
-   SAMPLE FILES — small, safe example files for a live demo
-   ========================================================= */
-
-// Wireshark "Export Packet Dissections → As CSV" format.
-// One outside IP knocks on many ports (a port scan) and one normal HTTPS chat.
-const SAMPLE_WIRESHARK_CSV = [
-  "No.,Time,Source,Destination,Protocol,Length,Info",
-  ...[21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445, 993, 1433, 3306, 3389, 5432, 8080]
-    .flatMap((port, i) => [
-      `${i * 2 + 1},${(i * 0.004).toFixed(3)},45.155.205.233,10.0.1.10,TCP,60,"51515 → ${port} [SYN] Seq=0"`,
-      `${i * 2 + 2},${(i * 0.004 + 0.001).toFixed(3)},10.0.1.10,45.155.205.233,TCP,54,"${port} → 51515 [RST, ACK] Seq=1"`,
-    ]),
-  '40,1.000,192.168.1.25,10.0.1.11,TCP,74,"52000 → 443 [SYN] Seq=0"',
-  '41,1.020,10.0.1.11,192.168.1.25,TCP,74,"443 → 52000 [SYN, ACK] Seq=0 Ack=1"',
-  '42,1.040,192.168.1.25,10.0.1.11,TCP,66,"52000 → 443 [ACK] Seq=1 Ack=1"',
-  '43,1.060,192.168.1.25,10.0.1.11,TLSv1.3,583,"Client Hello"',
-  '44,1.110,10.0.1.11,192.168.1.25,TLSv1.3,1514,"Server Hello, Change Cipher Spec"',
-  '45,1.300,192.168.1.25,10.0.1.11,TLSv1.3,820,"Application Data"',
-  '46,1.420,10.0.1.11,192.168.1.25,TLSv1.3,1514,"Application Data"',
-  '47,2.100,192.168.1.25,10.0.1.11,TCP,66,"52000 → 443 [FIN, ACK] Seq=1340 Ack=3029"',
-].join("\n");
-
-// NetShield flow CSV format (same feature names the AI model uses).
-const SAMPLE_FLOW_CSV = [
-  "src_ip,dst_ip,src_port,dst_port,protocol,duration,fwd_packets,bwd_packets,fwd_bytes,bwd_bytes,flow_bytes_per_s,flow_packets_per_s,syn_count,ack_count,rst_count,fin_count,avg_packet_size",
-  "192.168.1.20,10.0.1.11,51000,443,TCP,1.8,9,8,3200,5400,4777.8,9.4,1,16,0,1,505.9",
-  "192.168.1.31,10.0.1.20,53001,53,UDP,0.05,1,1,74,190,5280,40,0,0,0,0,132",
-  "198.51.100.66,10.0.1.10,40001,80,TCP,0.02,9,0,630,0,31500,450,9,0,1,0,70",
-  "103.75.201.4,10.0.2.5,41022,22,TCP,5.5,26,24,2860,3360,1130.9,9.1,1,49,0,1,124.4",
-  "45.155.205.233,10.0.1.10,51515,3389,TCP,0.003,1,1,44,40,28000,666.7,1,0,1,0,42",
-  "91.240.118.172,10.0.3.15,49152,6667,TCP,80,6,6,1260,1140,30,0.15,1,11,0,0,200",
-].join("\n");
-
-
-/* =========================================================
    CSV UPLOAD PANEL
    ========================================================= */
 
@@ -1211,20 +1175,19 @@ function UploadPanel({ onDone }) {
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-        <span>No file ready? Download a sample:</span>
+        <span>Check the AI with known answers:</span>
         <button
           type="button"
           className="btn-ghost"
-          onClick={() => downloadText("sample-wireshark-export.csv", SAMPLE_WIRESHARK_CSV, "text/csv")}
+          onClick={async () => {
+            try {
+              downloadText("cicids2017-validation.csv", await api("/api/detection/validation-file", { text: true }), "text/csv");
+            } catch (exception) {
+              setError(exception.message);
+            }
+          }}
         >
-          Wireshark sample (port scan)
-        </button>
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={() => downloadText("sample-network-flows.csv", SAMPLE_FLOW_CSV, "text/csv")}
-        >
-          Flow CSV sample (mixed attacks)
+          Download validation file (200 CICIDS2017 flows)
         </button>
       </div>
 
@@ -1246,6 +1209,17 @@ function UploadPanel({ onDone }) {
           <p className="mt-1 text-sm text-fog">
             {Number(result.rows_processed).toLocaleString()} flows processed.
           </p>
+
+          {result.labelled_rows ? (
+            <p className="mt-1 text-sm text-fog">
+              This file includes the correct answers: the AI got{" "}
+              <strong>
+                {result.correct_rows} of {result.labelled_rows} right (
+                {((result.correct_rows / result.labelled_rows) * 100).toFixed(1)}%)
+              </strong>
+              .
+            </p>
+          ) : null}
 
           {result.capture_packets ? (
             <p className="mt-1 text-xs text-muted">

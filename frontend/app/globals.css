@@ -660,6 +660,12 @@ button:disabled {
   gap: 13px;
 }
 
+/* The page title wraps first, so the buttons on the right are never cut off */
+.soc-topbar-right {
+  flex-shrink: 0;
+  max-width: 60%;
+}
+
 .soc-page-heading {
   min-width: 0;
 }
@@ -730,6 +736,25 @@ button:disabled {
   border-top: 1px solid rgba(54,81,105,.55);
   color: #8298ae;
   font-size: 11px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.soc-powered a {
+  color: #b9c8d8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.soc-powered a:hover,
+.soc-powered a:focus-visible {
+  text-decoration: underline;
+}
+
+@media print {
+  .soc-powered { display: none; }
 }
 
 .soc-mobile-toggle,
@@ -1664,11 +1689,14 @@ button:disabled {
     font-size: 25px;
   }
 
+  /* Title on the first line, buttons below it */
   .soc-topbar {
-    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .soc-topbar-left {
+    width: 100%;
     gap: 8px;
   }
 
@@ -1681,11 +1709,14 @@ button:disabled {
   }
 
   .soc-topbar-right {
-    align-items: flex-end;
+    width: 100%;
+    max-width: 100%;
+    justify-content: space-between;
   }
 
   .soc-topbar-actions {
-    max-width: 46vw;
+    max-width: calc(100% - 42px);
+    justify-content: flex-start;
   }
 
   .soc-density-button {

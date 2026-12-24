@@ -88,10 +88,10 @@ def test_training_uses_only_benign_training_split_and_saves_artifacts(tmp_path, 
     assert metrics["train_rows"] == 72
     assert metrics["test_rows"] == 24
     assert metrics["anomaly_detector"]["benign_train_rows"] == len(expected_benign)
-    assert metrics["anomaly_detector"]["threshold"] == pytest.approx(bundle["iforest_threshold"])
+    assert metrics["anomaly_detector"]["threshold"] == pytest.approx(bundle["anomaly_threshold"])
     assert metrics_path.exists() and report_path.exists()
     assert json.loads(metrics_path.read_text())["anomaly_detector"]["threshold"] == pytest.approx(
-        bundle["iforest_threshold"]
+        bundle["anomaly_threshold"]
     )
 
 
@@ -113,8 +113,8 @@ def test_predictor_returns_bounded_score_and_threshold_decision():
 
     predictor = Predictor()
     predictor._bundle = {
-        "scaler": IdentityScaler(), "iforest": ScoreByFirstFeature(),
-        "iforest_threshold": 0.5, "classifier": BenignClassifier(), "encoder": Encoder(),
+        "scaler": IdentityScaler(), "anomaly_model": ScoreByFirstFeature(),
+        "anomaly_threshold": 0.5, "classifier": BenignClassifier(), "encoder": Encoder(),
     }
 
     normal = predictor.predict({"duration": 0, "protocol": "TCP"})

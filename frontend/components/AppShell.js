@@ -25,9 +25,13 @@ const NAV = [
   { href: "/incidents", label: "Incidents", role: "viewer", icon: "shield",
     hint: "Module 5 · Group related alerts into one investigation, assign it, add notes and close it." },
   { href: "/intelligence", label: "Threat intelligence", role: "viewer", icon: "brain",
-    hint: "Modules 3, 4, 6 & 7 · Top attackers, AI model accuracy, downloadable reports and retraining." },
+    hint: "Module 6 · Top attackers, their reputation, the most targeted services and a downloadable report." },
+  { href: "/detection", label: "AI detection", role: "viewer", icon: "spark",
+    hint: "Modules 3, 4 & 7 · Test the AI step by step, see who behaves strangely, and check how accurate it is." },
   { href: "/teams", label: "Teams", role: "viewer", icon: "users",
     hint: "Module 1 · Security teams that analysts belong to." },
+  { href: "/system", label: "Testing & performance", role: "viewer", icon: "gauge",
+    hint: "Weeks 7 & 8 · Is the AI right on unseen traffic, how fast is the platform, and is everything running?" },
   { href: "/users", label: "User administration", role: "admin", icon: "settings",
     hint: "Module 1 · Approve sign-ups, change roles, disable accounts and read the audit log." },
 ];
@@ -72,6 +76,18 @@ function NavIcon({ name }) {
       <>
         <path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 4 11a4 4 0 0 0 3 7h5Z" />
         <path d="M12 18V5a3 3 0 0 1 5.8-1A4 4 0 0 1 20 11a4 4 0 0 1-3 7h-5Z" />
+      </>
+    ),
+    spark: (
+      <>
+        <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+        <path d="M12 8.5 13.2 11 16 12l-2.8 1L12 15.5 10.8 13 8 12l2.8-1Z" />
+      </>
+    ),
+    gauge: (
+      <>
+        <path d="M4 18a9 9 0 1 1 16 0" />
+        <path d="m12 14 4-5" />
       </>
     ),
     users: (
@@ -370,7 +386,10 @@ export function Shield() {
 export function Footer() {
   return (
     <footer className="soc-footer">
-      NetShield AI <span aria-hidden="true">·</span> Network security monitoring
+      <span>NetShield AI <span aria-hidden="true">·</span> Network security monitoring</span>
+      <span className="soc-powered">
+        Powered by <a href="https://iyuknava.com" target="_blank" rel="noopener noreferrer">iYUKNAVA</a>
+      </span>
     </footer>
   );
 }

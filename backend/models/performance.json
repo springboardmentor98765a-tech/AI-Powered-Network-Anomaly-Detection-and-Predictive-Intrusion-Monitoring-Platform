@@ -1,0 +1,46 @@
+{
+  "measured_at": "2026-12-24T14:15:36+00:00",
+  "machine": "Darwin arm64, 10 cores",
+  "database": "SQLite",
+  "pipeline": {
+    "flows_tested": 2000,
+    "ai_flows_per_second": 26264,
+    "pipeline_flows_per_second": 5779,
+    "alert_latency_p50_ms": 1.7,
+    "alert_latency_p95_ms": 2.0
+  },
+  "api": [
+    {
+      "users": 1,
+      "requests": 20,
+      "errors": 0,
+      "requests_per_second": 465,
+      "p50_ms": 2.1,
+      "p95_ms": 3.0
+    },
+    {
+      "users": 10,
+      "requests": 200,
+      "errors": 0,
+      "requests_per_second": 868,
+      "p50_ms": 10.4,
+      "p95_ms": 17.7
+    },
+    {
+      "users": 25,
+      "requests": 500,
+      "errors": 0,
+      "requests_per_second": 796,
+      "p50_ms": 28.0,
+      "p95_ms": 55.4
+    },
+    {
+      "users": 50,
+      "requests": 1000,
+      "errors": 0,
+      "requests_per_second": 797,
+      "p50_ms": 55.8,
+      "p95_ms": 114.0
+    }
+  ]
+}

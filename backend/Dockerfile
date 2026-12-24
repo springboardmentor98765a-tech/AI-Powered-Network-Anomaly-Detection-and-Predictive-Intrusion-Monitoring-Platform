@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY models ./models
+COPY threat_feed.csv ./
 
 RUN useradd --create-home --uid 10001 netshield && chown -R netshield:netshield /app
 USER netshield

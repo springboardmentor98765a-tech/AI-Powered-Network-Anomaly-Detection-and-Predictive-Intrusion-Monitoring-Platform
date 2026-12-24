@@ -167,6 +167,7 @@ class FlowOut(BaseModel):
     risk_level: str
     threat_intel_hit: bool
     source: str
+    true_label: Optional[str] = None
 
 
 class AlertOut(BaseModel):

@@ -4,7 +4,7 @@
 Every flow goes through the same steps, like a student's answer sheet going
 from collection -> checking -> marking -> report card:
   1. Feature extraction   (already numbers in the flow dict)
-  2. Anomaly detection    (Isolation Forest)
+  2. Anomaly detection    (unlike normal traffic?)
   3. Intrusion prediction (XGBoost / Random Forest)
   4. Threat intelligence  (is the IP known-bad?)
   5. Risk scoring         (0-100)
@@ -30,16 +30,26 @@ ALERT_TITLES = {
 }
 
 
-def analyze(flow: dict) -> dict:
+def analyze(flow: dict, prediction: dict | None = None) -> dict:
     """Runs the AI steps WITHOUT saving anything (used by the /analyze test endpoint)."""
-    prediction = predictor.predict(flow)
+    prediction = prediction or predictor.predict(flow)
     intel = threat_intel.lookup(flow.get("src_ip", ""))
     risk = compute_risk(prediction, flow.get("dst_port", 0), threat_intel_hit=intel is not None)
     return {**prediction, **risk, "threat_intel": intel}
 
 
-def process_flow(db: Session, flow: dict, source: str = "sensor", commit: bool = True) -> models.TrafficFlow:
-    result = analyze(flow)
+def process_flows(db: Session, flows: list[dict], source: str = "sensor",
+                  announce: bool = True) -> list[models.TrafficFlow]:
+    """Process a batch: the AI judges all flows together, then each one is saved."""
+    rows = [process_flow(db, flow, source, commit=False, prediction=prediction, announce=announce)
+            for flow, prediction in zip(flows, predictor.predict_many(flows))]
+    db.commit()
+    return rows
+
+
+def process_flow(db: Session, flow: dict, source: str = "sensor", commit: bool = True,
+                 prediction: dict | None = None, announce: bool = True) -> models.TrafficFlow:
+    result = analyze(flow, prediction)
     protocol = flow.get("protocol") or PROTOCOL_NAME.get(int(flow.get("protocol_num", 6)), "OTHER")
 
     row = models.TrafficFlow(
@@ -51,6 +61,7 @@ def process_flow(db: Session, flow: dict, source: str = "sensor", commit: bool =
         predicted_attack=result["predicted_attack"], attack_probability=result["attack_probability"],
         risk_score=result["risk_score"], risk_level=result["risk_level"],
         threat_intel_hit=result["threat_intel"] is not None,
+        true_label=flow.get("true_label"),
     )
     if flow.get("timestamp") is not None:
         row.timestamp = flow["timestamp"]
@@ -70,7 +81,7 @@ def process_flow(db: Session, flow: dict, source: str = "sensor", commit: bool =
             alert.created_at = flow["timestamp"]
         db.add(alert)
         db.flush()
-        if source in ("sensor", "simulator"):  # live traffic only, not bulk CSV uploads
+        if announce and source == "sensor":  # live traffic only, not bulk CSV uploads
             notify(alert)
     if commit:
         db.commit()

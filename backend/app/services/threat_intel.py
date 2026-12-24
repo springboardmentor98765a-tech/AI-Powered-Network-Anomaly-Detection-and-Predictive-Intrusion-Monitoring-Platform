@@ -2,23 +2,39 @@
 # Developed by Krish | SKK Projects
 """
 In real SOCs, 'threat intelligence feeds' are lists of IP addresses known to be bad.
-Here we keep a small local feed. You can extend lookup() to call a real API
-(for example AbuseIPDB or AlienVault OTX) using your own API key.
+NetShield reads such a list from a CSV file (THREAT_FEED_PATH) with the columns
+    ip,tag,country
+The project ships without addresses, because a reputation list must be current and come
+from a source you trust. The file is read again whenever it changes, without a restart.
 """
-KNOWN_BAD_IPS = {
-    "185.220.101.34": {"tag": "Tor exit node", "country": "DE"},
-    "45.155.205.233": {"tag": "Known scanner", "country": "RU"},
-    "103.75.201.4": {"tag": "Brute-force source", "country": "CN"},
-    "91.240.118.172": {"tag": "Botnet C2", "country": "NL"},
-    "198.51.100.66": {"tag": "DDoS participant", "country": "US"},
-    "203.0.113.45": {"tag": "Web exploit kit", "country": "BR"},
-}
+import csv
+import ipaddress
+
+from app.config import settings
+
+_feed: dict = {"mtime": None, "ips": {}}
+
+
+def known_bad_ips() -> dict[str, dict]:
+    path = settings.THREAT_FEED_PATH
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:  # no feed configured
+        return {}
+    if _feed["mtime"] != mtime:
+        ips = {}
+        with path.open(encoding="utf-8-sig", newline="") as file:
+            for row in csv.DictReader(file):
+                try:
+                    ip = str(ipaddress.ip_address((row.get("ip") or "").strip()))
+                except ValueError:
+                    continue  # skip comments and broken lines
+                ips[ip] = {"tag": (row.get("tag") or "Known bad address").strip(),
+                           "country": (row.get("country") or "").strip()}
+        _feed.update(ips=ips, mtime=mtime)
+    return _feed["ips"]
 
 
 def lookup(ip: str) -> dict | None:
-    """Returns reputation info if the IP is on our bad list, otherwise None."""
-    return KNOWN_BAD_IPS.get(ip)
-
-
-def is_internal(ip: str) -> bool:
-    return ip.startswith(("10.", "192.168.", "172.16."))
+    """Returns reputation info if the IP is on the list, otherwise None."""
+    return known_bad_ips().get(ip)

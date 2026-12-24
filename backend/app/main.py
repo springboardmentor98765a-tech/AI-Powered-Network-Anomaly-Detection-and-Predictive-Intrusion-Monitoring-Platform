@@ -13,15 +13,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.database import (
-    Base,
-    engine,
-    migrate_user_registration_columns,
-)
+from app.database import Base, engine, migrate_missing_columns
 from app.ml.predictor import predictor
-from app.routers import alerts, analytics, auth, detection, traffic, users
-from app.seed import needs_history, seed_users
-from app.services.simulator import run_simulator, seed_history
+from app.routers import alerts, analytics, auth, detection, system, traffic, users
+from app.create_admin import has_admin
 from app.services.live_sensor import start_live_sensor, stop_live_sensor
 
 
@@ -29,13 +24,10 @@ from app.services.live_sensor import start_live_sensor, stop_live_sensor
 async def lifespan(app: FastAPI):
     # ---- runs once when the server starts
     Base.metadata.create_all(bind=engine)
-    migrate_user_registration_columns()  # create tables if they don't exist
-    seed_users()
+    migrate_missing_columns()  # upgrade older databases in place
+    if not has_admin():
+        print("[startup] No administrator yet. Create one: python -m app.create_admin --username NAME --email EMAIL")
     await asyncio.to_thread(predictor.load)  # load (or first-time train) the AI models
-    if needs_history():
-        print("[startup] creating 2 hours of sample traffic history...")
-        await asyncio.to_thread(seed_history)
-    task = asyncio.create_task(run_simulator(settings.SIMULATOR_INTERVAL)) if settings.SIMULATOR_ENABLED else None
     if settings.LIVE_SENSOR_ENABLED:
         try:
             await start_live_sensor(app)
@@ -43,8 +35,6 @@ async def lifespan(app: FastAPI):
             print(f"[sensor] live tshark collector not started: {exc}")
     yield
     # ---- runs once when the server stops
-    if task:
-        task.cancel()
     await stop_live_sensor(app)
 
 
@@ -80,14 +70,18 @@ async def timing_middleware(request: Request, call_next):
     """API-gateway style logging: measures how long every request takes."""
     start = time.perf_counter()
     response = await call_next(request)
-    response.headers["X-Process-Time-ms"] = f"{(time.perf_counter() - start) * 1000:.1f}"
+    elapsed = (time.perf_counter() - start) * 1000
+    response.headers["X-Process-Time-ms"] = f"{elapsed:.1f}"
+    route = request.scope.get("route")  # the template, e.g. /api/alerts/{alert_id}
+    if route is not None:
+        system.record_timing(f"{request.method} {route.path}", elapsed)
     return response
 
 
-for r in (auth.router, users.router, traffic.router, detection.router, alerts.router, analytics.router):
+for r in (auth.router, users.router, traffic.router, detection.router, alerts.router, analytics.router, system.router):
     app.include_router(r)
 
 
 @app.get("/api/health", tags=["System"])
 def health():
-    return {"status": "ok", "model_loaded": predictor.ready, "simulator": settings.SIMULATOR_ENABLED}
+    return {"status": "ok", "model_loaded": predictor.ready}

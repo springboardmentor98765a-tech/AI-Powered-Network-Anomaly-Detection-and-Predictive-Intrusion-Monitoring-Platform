@@ -42,26 +42,17 @@ class Settings:
     # Where trained ML models are saved
     MODEL_DIR: Path = Path(os.getenv("MODEL_DIR", str(BASE_DIR / "models")))
 
-    # Live traffic simulator (acts like a network sensor)
-    SIMULATOR_ENABLED: bool = os.getenv("SIMULATOR_ENABLED", "true").lower() == "true"
-    SIMULATOR_INTERVAL: float = float(os.getenv("SIMULATOR_INTERVAL", "4"))
-    # Simulated demo traffic older than this is deleted automatically so the
-    # database and the open-alert queue do not grow forever. Uploaded files,
-    # live-sensor traffic and alerts linked to an incident are never deleted.
-    # Set to 0 to keep everything.
-    SIMULATOR_RETENTION_HOURS: float = float(os.getenv("SIMULATOR_RETENTION_HOURS", "24"))
+    # Folder with the real training data: CICIDS2017/*.csv and UNSW-NB15/*.csv
+    DATASET_DIR: Path = Path(os.getenv("DATASET_DIR", str(BASE_DIR / "datasets")))
+
+    # Known-bad IP addresses (columns: ip,tag,country), see app/services/threat_intel.py
+    THREAT_FEED_PATH: Path = Path(os.getenv("THREAT_FEED_PATH", str(BASE_DIR / "threat_feed.csv")))
 
     # Optional metadata-only tshark sensor. It is disabled by default because
     # packet capture needs explicit authorization and local OS permissions.
     LIVE_SENSOR_ENABLED: bool = os.getenv("LIVE_SENSOR_ENABLED", "false").lower() == "true"
     LIVE_SENSOR_INTERFACE: str = os.getenv("LIVE_SENSOR_INTERFACE", "en0")
     LIVE_SENSOR_IDLE_SECONDS: float = float(os.getenv("LIVE_SENSOR_IDLE_SECONDS", "5"))
-
-    # Development can demonstrate the app with seeded accounts. Production
-    # operators must opt in explicitly; no default credentials are created.
-    DEMO_SEED_ENABLED: bool = os.getenv(
-        "DEMO_SEED_ENABLED", "true" if ENVIRONMENT == "development" else "false"
-    ).lower() == "true"
 
     # Frontend URL allowed to call this API (CORS)
     CORS_ORIGINS: list[str] = os.getenv(

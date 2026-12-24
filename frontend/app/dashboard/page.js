@@ -258,14 +258,21 @@ function DashboardContent({ d }) {
             <Severity level={level} />
           </div>
 
-          <p>
-            {(ov.attack_share * 100).toFixed(1)}% of traffic
-            during the last hour was malicious. {trendLabel}.
-            The forecast indicates a{" "}
-            {(fc.next_bucket_attack_probability * 100).toFixed(0)}%
-            {" "}chance of at least one attack in the next{" "}
-            {fc.bucket_minutes} minutes.
-          </p>
+          {ov.total_flows === 0 ? (
+            <p>
+              No traffic was received in the last hour. Start the live sensor
+              or upload a CSV file on the Network traffic page.
+            </p>
+          ) : (
+            <p>
+              {(ov.attack_share * 100).toFixed(1)}% of traffic
+              during the last hour was malicious. {trendLabel}.
+              The forecast indicates a{" "}
+              {(fc.next_bucket_attack_probability * 100).toFixed(0)}%
+              {" "}chance of at least one attack in the next{" "}
+              {fc.bucket_minutes} minutes.
+            </p>
+          )}
 
         </div>
 

@@ -1,31 +1,40 @@
 # NetShield AI — Anomaly Detection Report
 
-- Trained at: 2026-11-14T09:52:49+00:00
-- Data source: Synthetic (CICIDS-style)
-- Rows used: 30,000 (train 22,500 / test 7,500)
-- Selected classifier: **RandomForest**
+- Trained at: 2026-12-24T11:55:13+00:00
+- Data source: CICIDS2017 + UNSW-NB15
+- Rows used: 130,000 (train 97,500 / test 30,000)
+- Selected classifier: **XGBoost**
 
 ## Model comparison
 
 | Model | Accuracy | Precision | Recall | F1 |
 |---|---|---|---|---|
-| RandomForest | 0.9951 | 0.9895 | 0.9918 | 0.9906 |
+| RandomForest | 0.9161 | 0.8763 | 0.9046 | 0.8858 |
+| XGBoost | 0.928 | 0.9029 | 0.8962 | 0.8984 |
 
-## Isolation Forest (anomaly detector)
+## Anomaly detector: NearestNormal
 
-Detection rate 0.6681, false positive rate 0.0238, F1 0.7803
+Threshold 0.628959; trained on 49,906 benign flows.
+Detection rate 0.4774, false positive rate 0.0158, F1 0.6394
 
 ## Final system (attack vs normal)
 
-Threat detection rate 0.9943, false positive rate 0.0043
+Threat detection rate 0.9711, false positive rate 0.026
+
+## Results per dataset (unseen test rows)
+
+| Dataset | Test rows | Accuracy | Macro F1 | Detection rate | False positive rate |
+|---|---|---|---|---|---|
+| CICIDS2017 | 15,001 | 0.9892 | 0.9759 | 0.9951 | 0.0163 |
+| UNSW-NB15 | 14,999 | 0.8667 | 0.6741 | 0.9471 | 0.0357 |
 
 ## Per-class results
 
 | Class | Precision | Recall | F1 | Support |
 |---|---|---|---|---|
-| BENIGN | 0.997 | 0.996 | 0.996 | 4879 |
-| Botnet | 1.000 | 1.000 | 1.000 | 308 |
-| BruteForce | 0.998 | 1.000 | 0.999 | 525 |
-| DDoS | 1.000 | 1.000 | 1.000 | 782 |
-| PortScan | 1.000 | 1.000 | 1.000 | 649 |
-| WebAttack | 0.942 | 0.955 | 0.949 | 357 |
+| BENIGN | 0.971 | 0.974 | 0.973 | 15000 |
+| Botnet | 0.797 | 0.822 | 0.810 | 641 |
+| BruteForce | 0.999 | 0.998 | 0.999 | 1852 |
+| DDoS | 0.921 | 0.782 | 0.846 | 3318 |
+| PortScan | 0.913 | 0.920 | 0.916 | 4138 |
+| WebAttack | 0.816 | 0.882 | 0.847 | 5051 |

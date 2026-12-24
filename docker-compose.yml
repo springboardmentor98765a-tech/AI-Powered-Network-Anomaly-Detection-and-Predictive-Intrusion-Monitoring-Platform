@@ -20,9 +20,6 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       DATABASE_URL: postgresql+psycopg2://netshield:${POSTGRES_PASSWORD}@database:5432/netshield
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
-      DEMO_SEED_ENABLED: "false"
-      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-true}
-      SIMULATOR_RETENTION_HOURS: ${SIMULATOR_RETENTION_HOURS:-24}
       # Optional alert notifications (leave empty to disable)
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -34,8 +31,15 @@ services:
     depends_on:
       database:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
 
   frontend:
     build:
@@ -43,9 +47,11 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
 
 volumes:
   postgres_data:

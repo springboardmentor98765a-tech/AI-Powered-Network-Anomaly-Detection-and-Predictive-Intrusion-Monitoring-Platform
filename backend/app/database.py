@@ -17,31 +17,28 @@ def utcnow() -> datetime:
     """Current UTC time without timezone info (stored the same way in every database)."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
-def migrate_user_registration_columns():
-    """Add registration columns without deleting existing user records."""
+MIGRATIONS = {
+    "users": {
+        "requested_role": "VARCHAR(20)",
+        "approval_status": "VARCHAR(20) NOT NULL DEFAULT 'approved'",
+    },
+    "traffic_flows": {"true_label": "VARCHAR(30)"},
+}
 
+
+def migrate_missing_columns() -> None:
+    """Add columns introduced after a database was created, without deleting any data."""
     inspector = inspect(engine)
-
-    if "users" not in inspector.get_table_names():
-        return
-
-    existing = {
-        column["name"]
-        for column in inspector.get_columns("users")
-    }
-
-    migrations = {
-        "requested_role":
-            "ALTER TABLE users ADD COLUMN requested_role VARCHAR(20)",
-
-        "approval_status":
-            "ALTER TABLE users ADD COLUMN approval_status VARCHAR(20) NOT NULL DEFAULT 'approved'",
-    }
-
+    tables = set(inspector.get_table_names())
     with engine.begin() as connection:
-        for column, statement in migrations.items():
-            if column not in existing:
-                connection.execute(text(statement))
+        for table, columns in MIGRATIONS.items():
+            if table not in tables:
+                continue
+            existing = {column["name"] for column in inspector.get_columns(table)}
+            for name, definition in columns.items():
+                if name not in existing:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+
 
 def get_db():
     """FastAPI dependency: opens a DB session for one request and always closes it."""

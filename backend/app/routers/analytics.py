@@ -1,10 +1,10 @@
 # NetShield AI — Analytics dashboard data and threat intelligence reports
 # Developed by Krish | SKK Projects
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import PlainTextResponse
-from sqlalchemy import case, func
+from sqlalchemy import Integer, case, cast, extract, func
 from sqlalchemy.orm import Session
 
 from app import models
@@ -28,6 +28,24 @@ def _recent(db: Session, minutes: int, *columns):
 IS_ATTACK = case((models.TrafficFlow.predicted_attack != "BENIGN", 1), else_=0)
 IS_ANOMALY = case((models.TrafficFlow.is_anomaly.is_(True), 1), else_=0)
 IS_INTEL_HIT = case((models.TrafficFlow.threat_intel_hit.is_(True), 1), else_=0)
+
+
+def count_per_bucket(db: Session, start, bucket_minutes: int, buckets: int) -> list[dict]:
+    """Flows, attacks and anomalies per time slot. The database does the counting, so the
+    dashboard stays fast even when many people have it open."""
+    flow, seconds = models.TrafficFlow, bucket_minutes * 60
+    start_second = int(start.replace(tzinfo=timezone.utc).timestamp())
+    slot = ((cast(extract("epoch", flow.timestamp), Integer) - start_second) // seconds).label("slot")
+    rows = (db.query(slot, func.count(flow.id), func.sum(IS_ATTACK), func.sum(IS_ANOMALY))
+            .filter(flow.timestamp >= start).group_by(slot).all())
+    data = [{"time": (start + timedelta(minutes=bucket_minutes * i)).isoformat(), "total": 0, "attacks": 0,
+             "anomalies": 0} for i in range(buckets)]
+    for index, total, attacks, anomalies in rows:
+        entry = data[max(0, min(int(index), buckets - 1))]
+        entry["total"] += int(total)
+        entry["attacks"] += int(attacks)
+        entry["anomalies"] += int(anomalies)
+    return data
 
 
 @router.get("/overview")
@@ -59,18 +77,8 @@ def overview(minutes: int = Query(60, ge=1, le=10080), db: Session = Depends(get
 def timeline(minutes: int = Query(120, ge=1, le=10080), bucket: int = Query(5, ge=1, le=1440),
              db: Session = Depends(get_db), _=Depends(get_current_user)):
     """Traffic vs attacks over time, in buckets of `bucket` minutes."""
-    now = utcnow()
-    start = now - timedelta(minutes=minutes)
-    n = max(1, minutes // bucket)
-    data = [{"time": (start + timedelta(minutes=bucket * i)).isoformat(), "total": 0, "attacks": 0,
-             "anomalies": 0} for i in range(n)]
-    flow = models.TrafficFlow
-    for ts, attack, anomaly in _recent(db, minutes, flow.timestamp, flow.predicted_attack, flow.is_anomaly):
-        i = max(0, min(int((ts - start).total_seconds() // (bucket * 60)), n - 1))
-        data[i]["total"] += 1
-        data[i]["attacks"] += int(attack != "BENIGN")
-        data[i]["anomalies"] += int(bool(anomaly))
-    return data
+    start = _since(minutes)
+    return count_per_bucket(db, start, bucket, max(1, minutes // bucket))
 
 
 @router.get("/attack-types")

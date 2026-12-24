@@ -542,6 +542,8 @@ export function DoughnutChart({
         options={{
           ...base,
 
+          scales: {}, // a ring has no axes
+
           cutout: "70%",
 
           plugins: {

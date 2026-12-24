@@ -4,3 +4,9 @@ __pycache__
 netshield.db
 test_netshield.db
 .env
+._*
+**/._*
+.pytest_cache
+tests
+datasets
+*.keras
