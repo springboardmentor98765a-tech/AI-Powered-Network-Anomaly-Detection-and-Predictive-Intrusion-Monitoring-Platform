@@ -1688,3 +1688,6 @@ app.include_router(build_notification_router(current_user))
 
 from .response_tasks import build_task_router
 app.include_router(build_task_router(current_user))
+
+from .security_analytics import build_analytics_router
+app.include_router(build_analytics_router(current_user))
