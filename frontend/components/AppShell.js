@@ -387,9 +387,6 @@ export function Footer() {
   return (
     <footer className="soc-footer">
       <span>NetShield AI <span aria-hidden="true">·</span> Network security monitoring</span>
-      <span className="soc-powered">
-        Powered by <a href="https://iyuknava.com" target="_blank" rel="noopener noreferrer">iYUKNAVA</a>
-      </span>
     </footer>
   );
 }

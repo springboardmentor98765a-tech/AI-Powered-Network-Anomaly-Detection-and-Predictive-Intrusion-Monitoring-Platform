@@ -742,21 +742,6 @@ button:disabled {
   gap: 4px 16px;
 }
 
-.soc-powered a {
-  color: #b9c8d8;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.soc-powered a:hover,
-.soc-powered a:focus-visible {
-  text-decoration: underline;
-}
-
-@media print {
-  .soc-powered { display: none; }
-}
-
 .soc-mobile-toggle,
 .soc-mobile-backdrop {
   display: none;
