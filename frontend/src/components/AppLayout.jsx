@@ -13,6 +13,7 @@ import {
   Radar,
   Bell,
   BarChart3,
+  BrainCircuit,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -77,6 +78,12 @@ export default function AppLayout() {
       label: "Analytics Dashboard",
       path: "/analytics-dashboard",
       icon: BarChart3,
+      roles: networkRoles,
+    },
+    {
+      label: "AI Detection",
+      path: "/ai-detection",
+      icon: BrainCircuit,
       roles: networkRoles,
     },
     {

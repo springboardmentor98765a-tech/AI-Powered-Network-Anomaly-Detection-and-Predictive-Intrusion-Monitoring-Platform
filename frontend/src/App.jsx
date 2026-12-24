@@ -27,6 +27,7 @@ import ProfilePage from "./pages/ProfilePage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import AlertManagementPage from "./pages/AlertManagementPage";
 import AnalyticsDashboardPage from "./pages/AnalyticsDashboardPage";
+import AiDetectionPage from "./pages/AiDetectionPage";
 
 function AppRoutes() {
   return (
@@ -36,6 +37,15 @@ function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+
+          <Route
+            path="/ai-detection"
+            element={
+              <RoleGuard allowedRoles={["Administrator", "Security Analyst", "Team Lead / Supervisor"]}>
+                <AiDetectionPage />
+              </RoleGuard>
+            }
+          />
 
           <Route
             path="/analytics-dashboard"
