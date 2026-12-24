@@ -16,3 +16,5 @@ dist/
 # Editor and system
 .vscode/
 .DS_Store
+backend/data/cic.csv
+NetShieldAI-source.zip
