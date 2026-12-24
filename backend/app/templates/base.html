@@ -3,16 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Dashboard{% endblock %} · Network Anomaly Platform</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <title>{% block title %}Dashboard{% endblock %} · NetShield AI</title>
+  <link rel="stylesheet" href="/static/style.css?v=2">
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand">Network Anomaly<span>Detection &amp; Intrusion Monitoring</span></div>
+    <a class="brand" href="/" aria-label="NetShield AI home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.5-2.8 8.2-7 10-4.2-1.8-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      <span><b>NetShield</b><small>AI SECURITY PLATFORM</small></span>
+    </a>
+    <p class="nav-caption">WORKSPACE</p>
     <nav>
       {% for item in nav %}
         {% if item.ready %}
-          <a href="{{ item.href }}" class="{{ 'active' if item.href == active else '' }}">{{ item.label }}</a>
+          {% set target = item.href %}
+          {% if item.href == "/monitoring/analysis" %}
+            {% set target = "/?page=analysis" %}
+          {% elif item.href == "/monitoring/analytics-dashboard" %}
+            {% set target = "/?page=analytics" %}
+          {% elif item.href == "/monitoring/traffic" %}
+            {% set target = "/?page=traffic" %}
+          {% elif item.href == "/monitoring/prediction" %}
+            {% set target = "/?page=prediction" %}
+          {% elif item.href == "/monitoring/ai-detection" %}
+            {% set target = "/?page=ai-detection" %}
+          {% endif %}
+          <a href="{{ target }}" class="nav-link {{ 'active' if item.href == active else '' }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {% if item.label == "Dashboard" %}
+                <rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/>
+                <rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>
+              {% elif item.label == "Analytics Dashboard" %}
+                <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/>
+              {% elif item.label == "User Management" or item.label == "Team Management" %}
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+              {% elif item.label == "Roles & Permissions" %}
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>
+              {% elif item.label == "Audit Logs" %}
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <path d="M14 2v6h6M8 13h8M8 17h8"/>
+              {% elif item.label == "Network Analysis" %}
+                <circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+                <path d="m10.5 7.6-4 8M13.5 7.6l4 8M8 19h8"/>
+              {% elif item.label == "Traffic Monitor" %}
+                <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>
+              {% elif item.label == "Network Activity" %}
+                <path d="M3 12h4l3-9 4 18 3-9h4"/>
+              {% elif item.label == "AI Detection Module" %}
+                <path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="7"/>
+                <path d="m9 12 2 2 4-4"/>
+              {% else %}
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+              {% endif %}
+            </svg>
+            <span>{{ item.label }}</span>
+          </a>
         {% else %}
           <span class="disabled" title="Page not built yet">{{ item.label }}</span>
         {% endif %}
@@ -21,8 +69,12 @@
   </aside>
   <main>
     <header class="topbar">
-      <div class="who"><strong>{{ user.name }}</strong><span class="badge">{{ role_label }}</span></div>
-      <form method="post" action="/logout"><button class="btn" type="submit">Log out</button></form>
+      <div class="breadcrumbs">Workspace <span>/</span> {{ active|replace('/', ' ')|title }}</div>
+      <div class="who">
+        <span class="avatar">{{ user.name[:1]|upper }}</span>
+        <span class="account-name"><strong>{{ user.name }}</strong><small>{{ role_label }}</small></span>
+        <form method="post" action="/logout"><button class="btn" type="submit">Log out</button></form>
+      </div>
     </header>
     <div class="content">{% block content %}{% endblock %}</div>
   </main>

@@ -10,24 +10,38 @@ ROLE_LABELS = {ADMIN: "Administrator", LEAD: "Team Lead / Supervisor", ANALYST: 
 IMPLEMENTED = {
     "/dashboard", "/admin/users", "/admin/roles", "/teams",
     "/admin/audit-logs", "/monitoring/activity", "/monitoring/alerts",
+    "/monitoring/analysis", "/monitoring/traffic", "/monitoring/prediction",
+    "/monitoring/ai-detection",
+    "/monitoring/analytics-dashboard",
 }
 
 NAV_ITEMS = [
-    {"label": "Dashboard",           "href": "/dashboard",             "roles": {ADMIN, LEAD, ANALYST}},
-    {"label": "User Management",     "href": "/admin/users",           "roles": {ADMIN}},
-    {"label": "Roles & Permissions", "href": "/admin/roles",           "roles": {ADMIN}},
-    {"label": "Team Management",     "href": "/teams",                 "roles": {ADMIN, LEAD}},
-    {"label": "Audit Logs",          "href": "/admin/audit-logs",      "roles": {ADMIN}},
-    {"label": "Network Activity",    "href": "/monitoring/activity",   "roles": {ANALYST}},
-    {"label": "Alerts",              "href": "/monitoring/alerts",     "roles": {ANALYST}},
+    {"label": "Dashboard",             "href": "/dashboard",             "roles": {ADMIN, LEAD, ANALYST}},
+    {"label": "Analytics Dashboard",   "href": "/monitoring/analytics-dashboard", "roles": {ADMIN, LEAD, ANALYST}},
+    {"label": "User Management",       "href": "/admin/users",           "roles": {ADMIN}},
+    {"label": "Roles & Permissions",   "href": "/admin/roles",           "roles": {ADMIN}},
+    {"label": "Team Management",       "href": "/teams",                 "roles": {ADMIN, LEAD}},
+    {"label": "Audit Logs",            "href": "/admin/audit-logs",      "roles": {ADMIN}},
+    {"label": "Network Analysis",      "href": "/monitoring/analysis",   "roles": {ADMIN, LEAD, ANALYST}},
+    {"label": "Traffic Monitor",       "href": "/monitoring/traffic",    "roles": {ADMIN, LEAD, ANALYST}},
+    {"label": "Intrusion Prediction",  "href": "/monitoring/prediction", "roles": {ADMIN, LEAD, ANALYST}},
+    {"label": "AI Detection Module",  "href": "/monitoring/ai-detection", "roles": {ADMIN, LEAD, ANALYST}},
+    {"label": "Network Activity",      "href": "/monitoring/activity",   "roles": {ANALYST}},
+    {"label": "Incident Management",   "href": "/monitoring/alerts",     "roles": {ADMIN, LEAD}},
 ]
 
 ROLE_ACTIONS = {
     ADMIN: ["Create, update and deactivate user accounts", "Assign roles",
-            "Create and manage teams", "View audit logs"],
+            "Create and manage teams", "View audit logs",
+            "Review suspicious activity reports", "Manage incident priority, assignment, and resolution",
+            "Train and compare offline AI detection models"],
     LEAD: ["View members of your teams", "Update details of your teams",
-           "Review team activity and assigned incidents"],
-    ANALYST: ["View network activity", "Review alerts", "Investigate suspicious events"],
+           "Review suspicious activity reports from analysts",
+           "Manage incident priority, assignment, and resolution",
+           "Train and compare offline AI detection models"],
+    ANALYST: ["View network activity", "Review alerts", "Investigate suspicious events",
+              "Report suspicious activity to team lead",
+              "Train and compare offline AI detection models"],
 }
 
 

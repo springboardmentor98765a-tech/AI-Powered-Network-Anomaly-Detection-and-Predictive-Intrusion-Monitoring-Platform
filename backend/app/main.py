@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import admin, api_auth, auth_stub, dashboard, monitoring
+from . import admin, ai_detection, api_auth, auth_stub, dashboard, monitoring
 from .database import Base, SessionLocal, engine
 from .seed import seed
 
@@ -28,6 +28,7 @@ app.include_router(api_auth.router)
 app.include_router(dashboard.router)
 app.include_router(admin.router)
 app.include_router(monitoring.router)
+app.include_router(ai_detection.router)
 
 
 @app.exception_handler(StarletteHTTPException)

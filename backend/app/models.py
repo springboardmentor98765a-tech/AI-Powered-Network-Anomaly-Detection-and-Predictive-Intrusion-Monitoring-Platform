@@ -1,7 +1,7 @@
-"""Tables from the suggested schema: Users, Roles, User_Roles, Teams, Team_Members, Audit_Logs."""
+"""Tables from the suggested schema: Users, Roles, User_Roles, Teams, Team_Members, Audit_Logs, SuspiciousReports."""
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, ForeignKey, String, Table
+from sqlalchemy import Column, DateTime, ForeignKey, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -71,3 +71,50 @@ class AuditLog(Base):
     status: Mapped[str] = mapped_column(String(20))  # success | failure
     timestamp: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     details: Mapped[str | None] = mapped_column(String(255))
+
+
+class SuspiciousReport(Base):
+    """Analyst-reported suspicious flows that Team Leads can action or dismiss."""
+    __tablename__ = "suspicious_reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reported_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    reporter_name: Mapped[str] = mapped_column(String(100), default="Unknown")
+    flow_snapshot: Mapped[str] = mapped_column(Text)        # JSON blob of the flow row
+    reason: Mapped[str | None] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending|actioned|dismissed
+    lead_note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(default=None)
+
+
+class AlertIncident(Base):
+    """Analyst triage state for a suspicious flow in the sampled dataset."""
+    __tablename__ = "alert_incidents"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flow_id: Mapped[int] = mapped_column(unique=True, index=True)
+    status: Mapped[str] = mapped_column(String(20), default="open")
+    priority: Mapped[str] = mapped_column(String(20), default="medium")
+    assigned_to_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    note: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+
+
+class IncidentNotification(Base):
+    """Private in-app assignment and resolution messages for an incident."""
+    __tablename__ = "incident_notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    recipient_user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    actor_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    flow_id: Mapped[int] = mapped_column(index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    message: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
