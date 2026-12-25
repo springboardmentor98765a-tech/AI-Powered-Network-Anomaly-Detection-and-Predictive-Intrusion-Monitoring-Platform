@@ -1,3 +1,4 @@
+import Module7 from "./Module7";
 import SecurityAnalytics from "./SecurityAnalytics";
 import ResponseCenter, { GlobalNotifications } from "./ResponseCenter";
 import React, { useState, useEffect } from "react";
@@ -58,6 +59,7 @@ const menuItems = [
   { name: "Response Tasks", icon: ShieldAlert, minLevel: 1 },
   { name: "Security Operations", icon: ShieldAlert, minLevel: 1 },
   { name: "Analysis", icon: Network, minLevel: 1 },
+  { name: "AI Detection", icon: ShieldAlert, minLevel: 1 },
   { name: "Security Intelligence", icon: Activity, minLevel: 4 },
   { name: "Reports", icon: FileText, minLevel: 1 },
   { name: "Settings", icon: Settings, minLevel: 1 },
@@ -629,7 +631,9 @@ export default function Dashboard({ user, onLogout }) {
           </div>
         </header>
 
-        {activeMenu === "Security Intelligence" ? (
+        {activeMenu === "AI Detection" ? (
+          <Module7 />
+        ) : activeMenu === "Security Intelligence" ? (
           <SecurityAnalytics />
         ) : activeMenu === "Response Tasks" ? (
           <ResponseCenter user={user} />

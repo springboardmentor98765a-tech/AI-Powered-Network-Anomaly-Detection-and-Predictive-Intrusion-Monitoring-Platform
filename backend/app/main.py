@@ -1718,3 +1718,6 @@ app.include_router(build_analytics_router(current_user))
 
 from .organization_registry import build_organization_router
 app.include_router(build_organization_router(require_administrator))
+
+from .module7_api import build_module7_router
+app.include_router(build_module7_router(current_user))
