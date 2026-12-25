@@ -15,15 +15,12 @@ def preferences(db, user_id):
 
 def notify(db, event_type, title, message, priority=None,
            alert=None, incident=None, assignment_only=False):
-    assigned = incident.assigned_to if incident is not None else (
-        alert.assigned_to if alert is not None else None)
-    scope = User.role.in_([Role.SOC_TEAM, Role.ADMINISTRATOR])
-    if assigned is not None:
-        assignee = (User.id == assigned) & User.role.in_([
-            Role.SECURITY_ANALYST, Role.SOC_TEAM, Role.ADMINISTRATOR])
-        scope = assignee if assignment_only else or_(scope, assignee)
-    elif assignment_only:
-        return
+    # Unowned legacy operational records are restricted to administrators.
+    scope = User.role == Role.ADMINISTRATOR
+    if assignment_only:
+        assigned = incident.assigned_to if incident is not None else (alert.assigned_to if alert is not None else None)
+        if assigned is None: return
+        scope = scope & (User.id == assigned)
     users = db.scalars(select(User).where(
         User.is_active.is_(True), User.approval_status == ApprovalStatus.APPROVED,
         scope)).all()
@@ -44,16 +41,14 @@ def notify(db, event_type, title, message, priority=None,
 def notify_alert(db, alert, escalated=False):
     # Legacy alerts have no tenant owner. Broadcast only in a single-organization deployment.
     users = db.scalars(select(User).where(User.is_active.is_(True), User.approval_status == ApprovalStatus.APPROVED)).all()
-    organizations = {u.organization_name for u in users}
-    single_org = len(organizations) == 1 and None not in organizations and "" not in organizations
     category = "escalations" if escalated else "threat_alerts"
     for user in users:
-        if not single_org and user.role != Role.ADMINISTRATOR:
+        if user.role != Role.ADMINISTRATOR:
             continue
         pref = preferences(db, user.id)
         if not pref[category] or RANK.get(alert.priority, 5) > RANK[pref["minimum_priority"]]:
             continue
-        detailed = user.role == Role.ADMINISTRATOR or (single_org and user.role == Role.SOC_TEAM)
+        detailed = True
         db.add(SecurityNotification(user_id=user.id, event_type="ALERT_ESCALATED" if escalated else "THREAT_ALERT", title="Threat priority escalated" if escalated else "New threat alert", message=(f"Alert #{alert.id}: {alert.attack_type}; risk {alert.risk_score}." if detailed else "A security threat requires authorized review."), priority=alert.priority, alert_id=alert.id if detailed else None))
 
 

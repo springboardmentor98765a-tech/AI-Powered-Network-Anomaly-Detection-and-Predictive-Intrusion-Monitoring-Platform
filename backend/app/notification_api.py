@@ -25,6 +25,8 @@ def build_notification_router(current_user):
     @router.get("")
     def listing(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
                 unread_only: bool = False, user=Depends(authorized), db=Depends(get_db)):
+        if user.role != Role.ADMINISTRATOR:
+            return dict(page=page, page_size=page_size, total_records=0, total_pages=0, unread_count=0, records=[])
         own = SecurityNotification.user_id == user.id
         unread = SecurityNotification.read_at.is_(None)
         filters = [own] + ([unread] if unread_only else [])
@@ -53,6 +55,7 @@ def build_notification_router(current_user):
 
     @router.patch("/read-all")
     def read_all(user=Depends(authorized), db=Depends(get_db)):
+        if user.role != Role.ADMINISTRATOR: raise HTTPException(403, "Legacy notifications restricted.")
         result = db.execute(update(SecurityNotification).where(SecurityNotification.user_id == user.id,
             SecurityNotification.read_at.is_(None)).values(read_at=datetime.now(timezone.utc)))
         db.commit()
@@ -60,6 +63,7 @@ def build_notification_router(current_user):
 
     @router.patch("/{notification_id}/read")
     def read_one(notification_id: int, user=Depends(authorized), db=Depends(get_db)):
+        if user.role != Role.ADMINISTRATOR: raise HTTPException(403, "Legacy notifications restricted.")
         row = db.scalar(select(SecurityNotification).where(SecurityNotification.id == notification_id,
             SecurityNotification.user_id == user.id))
         if row is None:

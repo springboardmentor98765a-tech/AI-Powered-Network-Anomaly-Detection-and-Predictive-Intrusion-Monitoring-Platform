@@ -41,6 +41,19 @@ elif sys.argv[1] == 'auth':
             r=client.get('/analytics/overview')
             assert r.status_code == (200 if role==Role.ADMINISTRATOR else 403), (role,r.status_code,r.text)
             assert client.get('/admin/accounts').status_code == (200 if role==Role.ADMINISTRATOR else 403)
+            if role != Role.ADMINISTRATOR:
+                for path in ['/alerts/managed','/alerts/managed/1/events','/incidents','/incidents/1','/teams','/response/tasks','/response/directory','/organizations','/organizations/memberships']:
+                    assert client.get(path).status_code == 403, (role,path)
+                assert client.get('/notifications').json()['records'] == []
+            else:
+                a=client.post('/organizations',json={'name':'QA Alpha'})
+                b=client.post('/organizations',json={'name':'QA Beta'})
+                assert a.status_code==201 and b.status_code==201
+                assert client.post('/organizations',json={'name':' qa ALPHA '}).status_code==409
+                with SessionLocal() as db:
+                    uid=db.scalar(select(User.id).where(User.role==Role.SECURITY_ANALYST))
+                assert client.put(f'/organizations/memberships/{uid}',json={'organization_id':a.json()['id']}).status_code==200
+                assert client.put(f'/organizations/memberships/{uid}',json={'organization_id':b.json()['id']}).status_code==409
             token = client.cookies.get('netshield_access')
             assert client.post('/auth/logout', headers={'Origin':'https://untrusted.example'}).status_code==403
             assert client.get('/auth/me').status_code==200

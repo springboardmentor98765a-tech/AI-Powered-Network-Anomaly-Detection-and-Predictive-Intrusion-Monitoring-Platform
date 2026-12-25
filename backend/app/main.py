@@ -810,7 +810,7 @@ def user_management_status(
     tags=["Operational Alert Management"]
 )
 def managed_alert_summary_api(
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_managed_alert_summary(db)
@@ -820,7 +820,7 @@ def managed_alert_summary_api(
     tags=["Operational Alert Management"]
 )
 def managed_alert_risk_summary_api(
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
 
@@ -871,7 +871,7 @@ def managed_alert_list_api(
 
     # EXISTING AUTHENTICATION AND DATABASE
 
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
 
     db: Session = Depends(get_db)
 ):
@@ -895,7 +895,7 @@ def managed_alert_list_api(
     tags=["Operational Alert Management"]
 )
 def available_analysts_api(
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     require_supervisor(user)
@@ -926,7 +926,7 @@ def import_alert_api(
 )
 def managed_alert_details_api(
     alert_id: int,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_managed_alert(db, alert_id)
@@ -940,7 +940,7 @@ def managed_alert_details_api(
 def alert_status_api(
     alert_id: int,
     data: AlertStatusUpdateRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return update_alert_status(
@@ -960,7 +960,7 @@ def alert_status_api(
 def alert_assignment_api(
     alert_id: int,
     data: AlertAssignmentRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return assign_alert(
@@ -979,7 +979,7 @@ def alert_assignment_api(
 def alert_severity_api(
     alert_id: int,
     data: AlertSeverityUpdateRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return update_alert_severity(
@@ -998,7 +998,7 @@ def alert_severity_api(
 def alert_note_api(
     alert_id: int,
     data: AlertNoteRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return add_alert_note(
@@ -1016,7 +1016,7 @@ def alert_note_api(
 )
 def alert_history_api(
     alert_id: int,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_alert_history(db, alert_id)
@@ -1031,7 +1031,7 @@ def alert_history_api(
     tags=["Incident Management"]
 )
 def incident_summary_api(
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_incident_summary(db, user)
@@ -1042,7 +1042,7 @@ def incident_summary_api(
     tags=["Incident Management"]
 )
 def incident_investigators_api(
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_incident_investigators(db, user)
@@ -1070,7 +1070,7 @@ def incident_list_api(
     ),
 
     assessment_status: RiskAssessmentStatus | None = None,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
         return get_incidents(
@@ -1096,7 +1096,7 @@ def incident_list_api(
 )
 def incident_create_api(
     data: IncidentCreateRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return create_incident(db, data, user)
@@ -1110,7 +1110,7 @@ def incident_create_api(
     tags=["Incident Management"]
 )
 def incident_risk_summary_api(
-    user=Depends(current_user),
+    user=Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
 
@@ -1126,7 +1126,7 @@ def incident_risk_summary_api(
 )
 def incident_details_api(
     incident_id: int,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_incident(db, incident_id, user)
@@ -1140,7 +1140,7 @@ def incident_details_api(
 def incident_status_api(
     incident_id: int,
     data: IncidentStatusUpdateRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return update_incident_status(
@@ -1160,7 +1160,7 @@ def incident_status_api(
 def incident_assignment_api(
     incident_id: int,
     data: IncidentAssignmentRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return assign_incident(
@@ -1180,7 +1180,7 @@ def incident_assignment_api(
 def incident_link_alert_api(
     incident_id: int,
     data: IncidentAlertLinkRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return link_incident_alert(
@@ -1198,7 +1198,7 @@ def incident_link_alert_api(
 )
 def incident_alerts_api(
     incident_id: int,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_incident_alerts(
@@ -1213,7 +1213,7 @@ def incident_alerts_api(
 def incident_note_api(
     incident_id: int,
     data: IncidentNoteRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return add_incident_note(
@@ -1231,7 +1231,7 @@ def incident_note_api(
 )
 def incident_history_api(
     incident_id: int,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return get_incident_history(
@@ -1460,7 +1460,7 @@ from .team_management import (
     tags=["Team Management"]
 )
 def team_summary_api(
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
 
@@ -1484,7 +1484,7 @@ def team_organizations_api(
     tags=["Team Management"]
 )
 def team_list_api(
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
 
@@ -1511,7 +1511,7 @@ def team_create_api(
 )
 def team_details_api(
     team_id: int,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
 
@@ -1545,7 +1545,7 @@ def team_update_api(
 )
 def team_members_api(
     team_id: int,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
 
@@ -1649,7 +1649,7 @@ def team_status_api(
 )
 def ml_detect_and_alert_api(
     request: MLAlertDetectionRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
 
@@ -1682,7 +1682,7 @@ def managed_alert_event_history_api(
 
     page_size: int = Query(20, ge=1, le=100),
 
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
 
     db: Session = Depends(get_db)
 ):
@@ -1711,7 +1711,10 @@ from .notification_api import build_notification_router
 app.include_router(build_notification_router(current_user))
 
 from .response_tasks import build_task_router
-app.include_router(build_task_router(current_user))
+app.include_router(build_task_router(require_administrator))
 
 from .security_analytics import build_analytics_router
 app.include_router(build_analytics_router(current_user))
+
+from .organization_registry import build_organization_router
+app.include_router(build_organization_router(require_administrator))
