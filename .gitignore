@@ -47,3 +47,5 @@ __pycache__/
 # Generated machine learning artifacts
 backend/ml_artifacts/
 *.joblib
+# Generated QA reports
+reports/

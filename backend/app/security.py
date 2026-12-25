@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import jwt
+from uuid import uuid4
 from pwdlib import PasswordHash
 from .config import settings
 
@@ -13,8 +14,8 @@ def verify_password(password: str, hashed: str) -> bool:
 
 def create_access_token(subject: str) -> str:
     expires = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_minutes)
-    payload = {"sub": subject, "exp": expires, "iat": datetime.now(timezone.utc)}
+    payload = {"sub": subject, "exp": expires, "iat": datetime.now(timezone.utc), "jti": uuid4().hex, "iss": "netshield", "aud": "netshield-web"}
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm], issuer="netshield", audience="netshield-web", options={"require": ["sub", "exp", "iat", "jti", "iss", "aud"]})

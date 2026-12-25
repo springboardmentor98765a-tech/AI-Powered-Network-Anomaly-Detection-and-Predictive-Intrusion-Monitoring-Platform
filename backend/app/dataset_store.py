@@ -1,5 +1,8 @@
 from pathlib import Path
 from functools import lru_cache
+from threading import RLock
+
+_dataset_lock = RLock()
 
 import pandas as pd
 
@@ -21,7 +24,7 @@ DATASET_PATH = (
 # ==========================================
 
 @lru_cache(maxsize=1)
-def load_dataset():
+def _load_dataset():
 
     if not DATASET_PATH.exists():
 
@@ -47,6 +50,11 @@ def load_dataset():
 # ==========================================
 # FILTER NETWORK TRAFFIC
 # ==========================================
+
+def load_dataset():
+    with _dataset_lock:
+        return _load_dataset()
+
 
 def filter_dataset(
     protocol=None,
@@ -90,7 +98,8 @@ def filter_dataset(
 
 def clear_dataset_cache():
 
-    load_dataset.cache_clear()
+    with _dataset_lock:
+        _load_dataset.cache_clear()
 
     print("NetShield AI: Dataset cache cleared.")
 

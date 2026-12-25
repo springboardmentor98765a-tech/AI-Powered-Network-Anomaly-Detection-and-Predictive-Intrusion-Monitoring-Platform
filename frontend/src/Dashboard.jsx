@@ -66,7 +66,7 @@ const menuItems = [
   { name: "Team Overview", icon: Network, minLevel: 2 },
 
   { name: "Organization Reports", icon: FileText, minLevel: 3 },
-  { name: "Account Approvals", icon: CheckCircle2, minLevel: 3 },
+  { name: "Account Approvals", icon: CheckCircle2, minLevel: 4 },
 
   { name: "User Management", icon: UserRound, minLevel: 4 },
   { name: "System Configuration", icon: Settings, minLevel: 4 }

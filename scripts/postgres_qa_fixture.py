@@ -40,7 +40,13 @@ elif sys.argv[1] == 'auth':
             assert r.status_code == 200 and r.json()['role']==role.value
             r=client.get('/analytics/overview')
             assert r.status_code == (200 if role==Role.ADMINISTRATOR else 403), (role,r.status_code,r.text)
+            assert client.get('/admin/accounts').status_code == (200 if role==Role.ADMINISTRATOR else 403)
+            token = client.cookies.get('netshield_access')
+            assert client.post('/auth/logout', headers={'Origin':'https://untrusted.example'}).status_code==403
+            assert client.get('/auth/me').status_code==200
             assert client.post('/auth/logout').status_code==200
+            with TestClient(app) as replay:
+                assert replay.get('/auth/me',headers={'Cookie':'netshield_access='+token}).status_code==401
             assert client.get('/auth/me').status_code==401
             print('PASS',role.value)
         for status in ['pending','rejected']:

@@ -1,4 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from hashlib import sha256
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete
+from fastapi.responses import JSONResponse
 from .incident_risk_summary import get_incident_risk_summary
 
 from .risk_filters import (
@@ -81,7 +85,7 @@ from fastapi import HTTPException
 
 from .config import settings
 from .database import Base, engine, get_db
-from .models import User, Role, ApprovalStatus
+from .models import User, Role, ApprovalStatus, AuthSession
 from .schemas import (
     RegisterRequest,
     LoginRequest,
@@ -144,7 +148,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="NetShield AI Authentication API", lifespan=lifespan)
-app.add_middleware(SessionMiddleware, secret_key=settings.jwt_secret, same_site="lax", https_only=False)
+app.add_middleware(SessionMiddleware, secret_key=settings.jwt_secret, same_site="lax", https_only=settings.secure_cookies)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],
@@ -152,6 +156,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def protect_browser_writes(request: Request, call_next):
+    if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        origin = request.headers.get("origin")
+        allowed = {settings.frontend_url.rstrip("/"), settings.backend_url.rstrip("/")}
+        if (origin is not None and origin not in allowed) or request.headers.get("sec-fetch-site") == "cross-site":
+            return JSONResponse({"detail": "Untrusted request origin."}, status_code=403)
+    return await call_next(request)
 
 oauth = OAuth()
 if settings.google_client_id and settings.google_client_secret:
@@ -163,13 +176,16 @@ if settings.google_client_id and settings.google_client_secret:
         client_kwargs={"scope": "openid email profile"},
     )
 
-def set_session_cookie(response: Response, user: User):
+def set_session_cookie(response: Response, user: User, db: Session):
     token = create_access_token(str(user.id))
+    db.execute(delete(AuthSession).where(AuthSession.expires_at <= datetime.now(timezone.utc)))
+    db.add(AuthSession(token_digest=sha256(token.encode()).hexdigest(), user_id=user.id, expires_at=datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_minutes)))
+    db.commit()
     response.set_cookie(
         key="netshield_access",
         value=token,
         httponly=True,
-        secure=False,  # Set True behind HTTPS in production.
+        secure=settings.secure_cookies,
         samesite="lax",
         max_age=settings.access_token_minutes * 60,
         path="/",
@@ -183,6 +199,9 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
     except Exception:
+        raise HTTPException(status_code=401, detail="Session is invalid or expired.")
+    session = db.get(AuthSession, sha256(token.encode()).hexdigest())
+    if session is None or session.user_id != user_id or session.expires_at <= datetime.now(timezone.utc):
         raise HTTPException(status_code=401, detail="Session is invalid or expired.")
     user = db.get(User, user_id)
     if not user:
@@ -222,10 +241,7 @@ def require_account_viewer(
     user: User = Depends(current_user)
 ) -> User:
 
-    if user.role not in (
-        Role.ADMINISTRATOR,
-        Role.ENTERPRISE
-    ):
+    if user.role != Role.ADMINISTRATOR:
         raise HTTPException(
             status_code=403,
             detail="You do not have permission to view account approvals."
@@ -257,7 +273,11 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         approval_status=ApprovalStatus.PENDING,
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Unable to create account with those details.")
     db.refresh(user)
     return user
 
@@ -312,7 +332,7 @@ def login(
             detail="This account is unavailable. Contact your administrator."
         )
 
-    set_session_cookie(response, user)
+    set_session_cookie(response, user, db)
 
     return {
         "message": "Login successful."
@@ -323,8 +343,12 @@ def me(user: User = Depends(current_user)):
     return user
 
 @app.post("/auth/logout")
-def logout(response: Response):
-    response.delete_cookie("netshield_access", path="/", httponly=True, samesite="lax")
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    token = request.cookies.get("netshield_access")
+    if token:
+        db.execute(delete(AuthSession).where(AuthSession.token_digest == sha256(token.encode()).hexdigest()))
+        db.commit()
+    response.delete_cookie("netshield_access", path="/", httponly=True, samesite="lax", secure=settings.secure_cookies)
     return {"message": "Logged out."}
 
 @app.get("/auth/google")
@@ -383,7 +407,7 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
                 detail="This account is unavailable."
             )
         response = RedirectResponse(settings.frontend_url)
-        set_session_cookie(response, user)
+        set_session_cookie(response, user, db)
         return response
     
     except HTTPException:
