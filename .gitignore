@@ -49,3 +49,7 @@ backend/ml_artifacts/
 *.joblib
 # Generated QA reports
 reports/
+
+# Additional ML datasets
+backend/data/cicids2017/
+backend/data/unsw_nb15/
