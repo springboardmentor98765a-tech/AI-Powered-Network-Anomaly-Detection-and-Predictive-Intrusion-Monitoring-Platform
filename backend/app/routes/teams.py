@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -196,7 +195,6 @@ def update_team(
     return format_team(team)
 
 
-
 # 5. ASSIGN MEMBER TO TEAM
 @router.post("/{team_id}/members")
 def assign_member(
@@ -232,7 +230,8 @@ def assign_member(
     # Allow Security Analysts and Team Leads
     allowed_roles = [
         "Security Analyst",
-        "Team Lead / Supervisor"
+        "Team Lead / Supervisor",
+        "Team Lead"
     ]
 
     has_allowed_role = any(

@@ -1,4 +1,3 @@
-
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -7,6 +6,9 @@ import jwt
 from dotenv import load_dotenv
 from pwdlib import PasswordHash
 
+# Base directory for backend
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 load_dotenv()
 
 # Password hashing using Argon2

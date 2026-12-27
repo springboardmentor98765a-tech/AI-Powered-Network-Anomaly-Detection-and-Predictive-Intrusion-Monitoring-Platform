@@ -10,9 +10,17 @@ __pycache__/
 .env.*
 !.env.example
 
-# Node
+# Node / Next.js
 frontend/node_modules/
 frontend/dist/
+frontend/.next/
+frontend/next-env.d.ts
+frontend/tsconfig.tsbuildinfo
+frontend/AGENTS.md
+frontend/_legacy_vite_src/
+
+# Large ML dataset splits
+ml_engine/data/processed/dataset_splits.npz
 
 # Databases
 *.db

@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -47,37 +46,7 @@ def get_audit_logs(
     ]
 
 
-# 2. VIEW ONE AUDIT LOG
-@router.get("/{log_id}")
-def get_audit_log(
-    log_id: int,
-    db: Session = Depends(get_db),
-    current_admin: User = Depends(admin_only)
-):
-
-    log = db.query(AuditLog).filter(
-        AuditLog.id == log_id
-    ).first()
-
-    if not log:
-        raise HTTPException(
-            status_code=404,
-            detail="Audit log not found"
-        )
-
-    return {
-        "id": log.id,
-        "actor_user_id": log.actor_user_id,
-        "action": log.action,
-        "target_type": log.target_type,
-        "target_id": log.target_id,
-        "status": log.status,
-        "timestamp": log.timestamp,
-        "details": log.details
-    }
-
-
-# 3. FILTER AUDIT LOGS
+# 2. FILTER AUDIT LOGS (Defined before /{log_id} to avoid path collision)
 @router.get("/search/filter")
 def filter_audit_logs(
     action: str = None,
@@ -127,3 +96,33 @@ def filter_audit_logs(
         }
         for log in logs
     ]
+
+
+# 3. VIEW ONE AUDIT LOG
+@router.get("/{log_id}")
+def get_audit_log(
+    log_id: int,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(admin_only)
+):
+
+    log = db.query(AuditLog).filter(
+        AuditLog.id == log_id
+    ).first()
+
+    if not log:
+        raise HTTPException(
+            status_code=404,
+            detail="Audit log not found"
+        )
+
+    return {
+        "id": log.id,
+        "actor_user_id": log.actor_user_id,
+        "action": log.action,
+        "target_type": log.target_type,
+        "target_id": log.target_id,
+        "status": log.status,
+        "timestamp": log.timestamp,
+        "details": log.details
+    }

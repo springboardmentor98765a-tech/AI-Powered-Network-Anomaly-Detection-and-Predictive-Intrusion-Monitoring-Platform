@@ -1,0 +1,409 @@
+{
+  "dataset": "CICIDS2017",
+  "train_samples": 487496,
+  "test_samples": 121874,
+  "best_supervised_model": "XGBoost",
+  "selection_criterion": "0.45*Recall + 0.40*F1 - 0.15*FPR (not accuracy alone)",
+  "anomaly_detection_model": "Isolation Forest (Live 28-Feature)",
+  "models": [
+    {
+      "model_name": "Isolation Forest (Live 28-Feature)",
+      "model_type": "unsupervised_anomaly",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.745007,
+      "precision": 0.86626,
+      "recall": 0.457105,
+      "f1_score": 0.598431,
+      "roc_auc": 0.749127,
+      "false_positive_rate": 0.050199,
+      "detection_rate": 0.457105,
+      "confusion_matrix": [
+        [
+          67641,
+          3575
+        ],
+        [
+          27502,
+          23156
+        ]
+      ],
+      "train_seconds": 4.31,
+      "notes": "Fit exclusively on 150,000 BENIGN training flows (28 live-extractable features)."
+    },
+    {
+      "model_name": "Isolation Forest (Full 78-Feature)",
+      "model_type": "unsupervised_anomaly",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.677815,
+      "precision": 0.809599,
+      "recall": 0.294031,
+      "f1_score": 0.431389,
+      "roc_auc": 0.71834,
+      "false_positive_rate": 0.049188,
+      "detection_rate": 0.294031,
+      "confusion_matrix": [
+        [
+          67713,
+          3503
+        ],
+        [
+          35763,
+          14895
+        ]
+      ],
+      "train_seconds": 4.52,
+      "notes": "Fit exclusively on 150,000 BENIGN training flows (all 78 CICIDS2017 features)."
+    },
+    {
+      "model_name": "Decision Tree",
+      "model_type": "supervised_binary",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.998014,
+      "precision": 0.99624,
+      "recall": 0.998993,
+      "f1_score": 0.997615,
+      "roc_auc": 0.999092,
+      "false_positive_rate": 0.002682,
+      "detection_rate": 0.998993,
+      "confusion_matrix": [
+        [
+          71025,
+          191
+        ],
+        [
+          51,
+          50607
+        ]
+      ],
+      "train_seconds": 61.79,
+      "notes": "Full training split with balanced class weights."
+    },
+    {
+      "model_name": "Random Forest",
+      "model_type": "supervised_binary",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.997883,
+      "precision": 0.996747,
+      "recall": 0.998164,
+      "f1_score": 0.997455,
+      "roc_auc": 0.999871,
+      "false_positive_rate": 0.002317,
+      "detection_rate": 0.998164,
+      "confusion_matrix": [
+        [
+          71051,
+          165
+        ],
+        [
+          93,
+          50565
+        ]
+      ],
+      "train_seconds": 145.32,
+      "notes": "Full training split with balanced_subsample class weights."
+    },
+    {
+      "model_name": "Logistic Regression",
+      "model_type": "supervised_binary",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.950958,
+      "precision": 0.917073,
+      "recall": 0.969699,
+      "f1_score": 0.942652,
+      "roc_auc": 0.989584,
+      "false_positive_rate": 0.062374,
+      "detection_rate": 0.969699,
+      "confusion_matrix": [
+        [
+          66774,
+          4442
+        ],
+        [
+          1535,
+          49123
+        ]
+      ],
+      "train_seconds": 20.83,
+      "notes": "L2-regularized linear baseline with balanced class weights."
+    },
+    {
+      "model_name": "SVM (Calibrated LinearSVC)",
+      "model_type": "supervised_binary",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.956644,
+      "precision": 0.934267,
+      "recall": 0.963481,
+      "f1_score": 0.948649,
+      "roc_auc": 0.989147,
+      "false_positive_rate": 0.04822,
+      "detection_rate": 0.963481,
+      "confusion_matrix": [
+        [
+          67782,
+          3434
+        ],
+        [
+          1850,
+          48808
+        ]
+      ],
+      "train_seconds": 54.32,
+      "notes": "Calibrated primal LinearSVC (dual=False) fit on 100,000 stratified training flows."
+    },
+    {
+      "model_name": "XGBoost",
+      "model_type": "supervised_binary",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.998219,
+      "precision": 0.996222,
+      "recall": 0.999506,
+      "f1_score": 0.997862,
+      "roc_auc": 0.999916,
+      "false_positive_rate": 0.002696,
+      "detection_rate": 0.999506,
+      "confusion_matrix": [
+        [
+          71024,
+          192
+        ],
+        [
+          25,
+          50633
+        ]
+      ],
+      "train_seconds": 31.25,
+      "notes": "Histogram gradient boosted trees (scale_pos_weight=1.406)."
+    },
+    {
+      "model_name": "K-Nearest Neighbors (KNN)",
+      "model_type": "supervised_binary",
+      "task": "binary_benign_vs_attack",
+      "accuracy": 0.991933,
+      "precision": 0.989904,
+      "recall": 0.990698,
+      "f1_score": 0.990301,
+      "roc_auc": 0.996968,
+      "false_positive_rate": 0.007188,
+      "detection_rate": 0.990698,
+      "confusion_matrix": [
+        [
+          8702,
+          63
+        ],
+        [
+          58,
+          6177
+        ]
+      ],
+      "train_seconds": 0.01,
+      "notes": "Evaluated on stratified subset (40,000 train / 15,000 test)."
+    }
+  ],
+  "multiclass_model": {
+    "model_name": "XGBoost Multiclass",
+    "classes": [
+      "BENIGN",
+      "Bot",
+      "DDoS",
+      "DoS",
+      "FTP-Patator",
+      "Heartbleed",
+      "Infiltration",
+      "PortScan",
+      "SSH-Patator",
+      "Web Attack"
+    ],
+    "accuracy": 0.998187,
+    "precision_weighted": 0.998211,
+    "recall_weighted": 0.998187,
+    "f1_weighted": 0.998195,
+    "confusion_matrix": [
+      [
+        71046,
+        51,
+        3,
+        15,
+        0,
+        0,
+        0,
+        101,
+        0,
+        0
+      ],
+      [
+        32,
+        358,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        15997,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0,
+        15993,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        1186,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        6,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        15996,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        644,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        2,
+        0,
+        425
+      ]
+    ],
+    "train_seconds": 220.75,
+    "live_28_feature_accuracy": 0.995512,
+    "live_28_feature_f1_weighted": 0.995526,
+    "live_train_seconds": 92.23
+  },
+  "top_features": [
+    {
+      "feature": "Max Packet Length",
+      "importance": 0.064026
+    },
+    {
+      "feature": "Average Packet Size",
+      "importance": 0.051917
+    },
+    {
+      "feature": "Packet Length Variance",
+      "importance": 0.049322
+    },
+    {
+      "feature": "Bwd Packet Length Max",
+      "importance": 0.049076
+    },
+    {
+      "feature": "Avg Bwd Segment Size",
+      "importance": 0.046563
+    },
+    {
+      "feature": "Bwd Packet Length Std",
+      "importance": 0.046037
+    },
+    {
+      "feature": "Packet Length Std",
+      "importance": 0.043308
+    },
+    {
+      "feature": "Fwd Packet Length Max",
+      "importance": 0.036606
+    },
+    {
+      "feature": "Bwd Packet Length Mean",
+      "importance": 0.032845
+    },
+    {
+      "feature": "Init_Win_bytes_forward",
+      "importance": 0.03282
+    },
+    {
+      "feature": "Avg Fwd Segment Size",
+      "importance": 0.031935
+    },
+    {
+      "feature": "Subflow Fwd Bytes",
+      "importance": 0.031793
+    },
+    {
+      "feature": "Destination Port",
+      "importance": 0.031281
+    },
+    {
+      "feature": "Fwd Packet Length Mean",
+      "importance": 0.029543
+    },
+    {
+      "feature": "Packet Length Mean",
+      "importance": 0.025904
+    }
+  ]
+}

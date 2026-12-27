@@ -1,0 +1,89 @@
+{
+  "source_dir": "C:\\Users\\home\\Downloads\\ML_proj",
+  "files_processed": [
+    {
+      "file": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv",
+      "raw_rows": 225745,
+      "retained_rows": 173019
+    },
+    {
+      "file": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv",
+      "raw_rows": 286467,
+      "retained_rows": 159526
+    },
+    {
+      "file": "Friday-WorkingHours-Morning.pcap_ISCX.csv",
+      "raw_rows": 191033,
+      "retained_rows": 46950
+    },
+    {
+      "file": "Monday-WorkingHours.pcap_ISCX.csv",
+      "raw_rows": 529918,
+      "retained_rows": 45000
+    },
+    {
+      "file": "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv",
+      "raw_rows": 288602,
+      "retained_rows": 45036
+    },
+    {
+      "file": "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv",
+      "raw_rows": 170366,
+      "retained_rows": 47143
+    },
+    {
+      "file": "Tuesday-WorkingHours.pcap_ISCX.csv",
+      "raw_rows": 445909,
+      "retained_rows": 54478
+    },
+    {
+      "file": "Wednesday-workingHours.pcap_ISCX.csv",
+      "raw_rows": 692703,
+      "retained_rows": 240234
+    }
+  ],
+  "raw_rows": 2830743,
+  "rows_after_inf_nan_drop": 2827876,
+  "duplicates_removed": 222455,
+  "retained_rows": 781823,
+  "category_counts_raw": {
+    "DDoS": 128027,
+    "BENIGN": 2273097,
+    "PortScan": 158930,
+    "Bot": 1966,
+    "Infiltration": 36,
+    "Web Attack": 2180,
+    "FTP-Patator": 7938,
+    "SSH-Patator": 5897,
+    "DoS": 252661,
+    "Heartbleed": 11
+  },
+  "category_counts_cleaned": {
+    "BENIGN": 356082,
+    "DoS": 193745,
+    "DDoS": 128014,
+    "PortScan": 90694,
+    "FTP-Patator": 5931,
+    "SSH-Patator": 3219,
+    "Web Attack": 2143,
+    "Bot": 1948,
+    "Infiltration": 36,
+    "Heartbleed": 11
+  },
+  "final_modeling_rows": 609370,
+  "train_samples": 487496,
+  "test_samples": 121874,
+  "demo_samples": 1309,
+  "category_counts_modeling": {
+    "BENIGN": 356082,
+    "PortScan": 80000,
+    "DoS": 80000,
+    "DDoS": 80000,
+    "FTP-Patator": 5931,
+    "SSH-Patator": 3219,
+    "Web Attack": 2143,
+    "Bot": 1948,
+    "Infiltration": 36,
+    "Heartbleed": 11
+  }
+}

@@ -1,290 +1,69 @@
-# NetShield AI
-## AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform
+# NetShield AI — AI-Powered Network Anomaly Detection & Predictive Intrusion Monitoring Platform
 
-NetShield AI is a network security management platform designed to provide centralized monitoring and administration of security-related activities.
+NetShield AI is a full-stack cybersecurity SOC monitoring platform integrating **Next.js + TypeScript + Tailwind CSS**, **FastAPI + SQLAlchemy + Alembic (PostgreSQL)**, **Scikit-learn / XGBoost (CICIDS2017)**, and **Wireshark/TShark packet flow telemetry**.
 
-The platform provides authentication, role-based access control, user management, team management, security audit logging, and an administrative dashboard.
+> **Disclaimer**: NetShield AI provides AI-assisted security screening and anomaly risk assessment. It does not guarantee or certify that a future cyberattack will occur.
 
-It combines a React-based frontend with a FastAPI backend and SQLite database to provide a structured environment for managing users, permissions, teams, and security events.
-
-## Project Objectives
-
-- Develop a centralized network security management platform.
-- Implement secure user authentication and authorization.
-- Provide role-based access control for different user categories.
-- Manage users, roles, and team memberships.
-- Maintain records of authentication and administrative activities.
-- Provide a dashboard for monitoring platform statistics.
-- Implement secure API communication between frontend and backend.
-- Establish a foundation for future machine learning-based network anomaly detection.
-
-## Technology Stack
-
-### Backend
-- Python
-- FastAPI
-- SQLAlchemy
-- SQLite
-- JWT Authentication
-- pwdlib
-- Argon2 Password Hashing
-- Pydantic
-- SlowAPI
-
-### Frontend
-- React.js
-- JavaScript
-- HTML / JSX
-- CSS
-- Vite
-- Axios
-
-### Database
-- SQLite
-- SQLAlchemy ORM
-
-### Development and Testing
-- Visual Studio Code
-- Git and GitHub
-- Python Virtual Environment
-- npm
-- FastAPI Swagger UI
-
-## Major Project Modules
-
-### 1. Authentication and Authorization
-- User login using username or email.
-- JWT-based authentication.
-- Secure password hashing using Argon2.
-- Authentication session management.
-- Logout functionality.
-- Password change functionality.
-- Protected frontend routes.
-
-### 2. Role-Based Access Control (RBAC)
-- Administrator role.
-- Security Analyst role.
-- Team Lead / Supervisor role.
-- Role-based permissions.
-- Restricted access to administrative operations.
-- Backend authorization checks.
-
-### 3. User Management
-- Create new users.
-- View registered users.
-- Update user information.
-- Assign roles to users.
-- Activate and deactivate user accounts.
-- Reset user passwords.
-
-### 4. Team Management
-- Create and update teams.
-- View team information.
-- Assign users to teams.
-- Remove team members.
-- Role-based team access restrictions.
-
-### 5. Security Audit Logging
-- Record authentication activities.
-- Track administrative actions.
-- Maintain security audit records.
-- Filter audit logs by action and status.
-- Filter logs by actor and target type.
-- View individual audit log details.
-
-### 6. Administrative Dashboard
-- Display total registered users.
-- Display active users.
-- Display total teams.
-- Display total security audit events.
-- Show recent platform activity.
-- Centralized administrative overview.
-
-### 7. API Security
-- JWT token validation.
-- Protected API endpoints.
-- Role-based authorization.
-- Authentication session validation.
-- Session revocation.
-- Login rate limiting.
-- Secure password storage.
+---
 
 ## Project Structure
 
-```text
+```
 NetworkAnomalyPlatform/
-|
-├── backend/
-│   ├── app/
-│   │   ├── models/
-│   │   │   ├── user.py
-│   │   │   ├── role.py
-│   │   │   ├── team.py
-│   │   │   ├── audit_log.py
-│   │   │   └── auth_session.py
-│   │   │
-│   │   ├── routes/
-│   │   │   ├── auth.py
-│   │   │   ├── users.py
-│   │   │   ├── roles.py
-│   │   │   ├── teams.py
-│   │   │   ├── audit.py
-│   │   │   ├── dashboard.py
-│   │   │   └── rbac.py
-│   │   │
-│   │   ├── schemas/
-│   │   ├── services/
-│   │   ├── utils/
-│   │   ├── main.py
-│   │   ├── database.py
-│   │   └── create_admin.py
-│   │
-│   └── requirements.txt
-|
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── styles/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   │
-│   ├── package.json
-│   ├── package-lock.json
-│   └── vite.config.js
-|
-├── .gitignore
+├── frontend/          # Next.js (App Router), TypeScript, Tailwind CSS, Recharts, Lucide Icons
+├── backend/           # FastAPI REST & WebSocket API, SQLAlchemy ORM, Alembic Migrations
+├── ml_engine/         # CICIDS2017 Preprocessing, Isolation Forest & Classifier Training, Inference
+├── network_sensor/    # Wireshark/TShark Interface Discovery, Flow & Feature Extraction
+├── docs/              # Architecture & Module Documentation
+├── .env.example       # Environment Variable Template
 └── README.md
 ```
 
-## Installation and Setup
+---
 
-### Requirements
+## Setup & Execution
 
-- Python 3.10 or later.
-- Node.js.
-- npm.
-- Git.
-- Visual Studio Code (recommended).
+### 1. Environment Variables
+Copy `.env.example` to `backend/.env` and configure:
+- `DATABASE_URL`: PostgreSQL URL (`postgresql+psycopg2://user:pass@localhost:5432/netshield_ai`) — defaults to local SQLite only if `sqlite:///...` is set for local zero-config dev.
+- `SECRET_KEY`: Strong JWT signing secret.
+- `CICIDS2017_DIR`: Path to the 8 CICIDS2017 CSV files (default `C:\Users\home\Downloads\ML_proj`).
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/springboardmentor98765a-tech/AI-Powered-Network-Anomaly-Detection-and-Predictive-Intrusion-Monitoring-Platform.git
-
-cd AI-Powered-Network-Anomaly-Detection-and-Predictive-Intrusion-Monitoring-Platform
-```
-
-Switch to the development branch:
-
-```bash
-git checkout Lalam-Yasaswi
-```
-
-### 2. Setup Backend
-
-Navigate to the backend directory:
-
-```bash
-cd backend
-```
-
-Create a virtual environment:
-
-```bash
-python -m venv venv
-```
-
-Activate the virtual environment.
-
-**Windows PowerShell:**
-
+### 2. ML Preprocessing & Anomaly Model Training (CICIDS2017)
 ```powershell
-.\venv\Scripts\Activate.ps1
+cd C:\Users\home\Desktop\NetworkAnomalyPlatform
+.\backend\venv\Scripts\python.exe -m ml_engine.preprocessing.preprocess_cicids2017
+.\backend\venv\Scripts\python.exe -m ml_engine.training.train_models
 ```
 
-**Linux / macOS:**
-
-```bash
-source venv/bin/activate
+### 3. Database Migrations (Alembic)
+```powershell
+cd C:\Users\home\Desktop\NetworkAnomalyPlatform\backend
+..\backend\venv\Scripts\python.exe -m alembic upgrade head
 ```
 
-Install backend dependencies:
-
-```bash
-pip install -r requirements.txt
+### 4. Start Backend API & WebSocket Server
+```powershell
+cd C:\Users\home\Desktop\NetworkAnomalyPlatform\backend
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+- API Docs: `http://127.0.0.1:8000/docs`
 
-Create a `.env` file inside the backend directory:
-
-```env
-DATABASE_URL=sqlite:///./user_management.db
-SECRET_KEY=your_secure_secret_key
-ACCESS_TOKEN_EXPIRE_MINUTES=30
-```
-
-Replace the example secret key with a securely generated secret.
-
-### 3. Start Backend
-
-From the backend directory, run:
-
-```bash
-python -m uvicorn app.main:app --reload
-```
-
-Backend address:
-
-http://127.0.0.1:8000
-
-API documentation:
-
-http://127.0.0.1:8000/docs
-
-### 4. Setup Frontend
-
-Open another terminal and navigate to the frontend directory:
-
-```bash
-cd frontend
-```
-
-Install frontend dependencies:
-
-```bash
-npm install
-```
-
-Start the frontend development server:
-
-```bash
+### 5. Start Next.js SOC Dashboard
+```powershell
+cd C:\Users\home\Desktop\NetworkAnomalyPlatform\frontend
 npm run dev
 ```
+- Dashboard URL: `http://localhost:3000`
 
-Frontend address:
-
-http://localhost:5173
-
-## API Endpoints
-
-| Module | Endpoint | Description |
-|---|---|---|
-| Authentication | `/auth/login` | User login |
-| Authentication | `/auth/me` | Retrieve current user |
-| Authentication | `/auth/logout` | User logout |
-| Authentication | `/auth/change-password` | Change password |
-| Users | `/users/` | User management |
-| Teams | `/teams/` | Team management |
-| Roles | `/roles/` | Retrieve roles |
-| Audit | `/audit/` | Retrieve audit logs |
-| Audit | `/audit/search/filter` | Filter audit logs |
-| Dashboard | `/dashboard/stats` | Retrieve dashboard statistics |
-| RBAC | `/rbac/admin` | Administrator access |
-| RBAC | `/rbac/analyst` | Security Analyst access |
-| RBAC | `/rbac/team-lead` | Team Lead access |
-
+### 6. Optional: Run Standalone Local TShark Network Sensor
+*(Requires Wireshark / TShark installed and capture permissions on the monitored interface)*
+```powershell
+cd C:\Users\home\Desktop\NetworkAnomalyPlatform
+.\backend\venv\Scripts\python.exe -m network_sensor.capture --list-interfaces
+.\backend\venv\Scripts\python.exe -m network_sensor.capture --interface "<interface>" --username "<user>" --password "<pass>"
+```
+Or analyze a `.pcap` file directly:
+```powershell
+.\backend\venv\Scripts\python.exe -m network_sensor.capture --pcap "path\to\capture.pcap" --username "<user>" --password "<pass>"
+```
