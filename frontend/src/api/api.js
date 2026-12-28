@@ -1,12 +1,11 @@
+
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000",
 });
 
-// ----- Token storage helpers -----
-// Remember Me ticked  -> localStorage   (survives closing the browser)
-// Remember Me unticked -> sessionStorage (cleared when the tab closes)
+// Token storage helpers
 export const getToken = () =>
   localStorage.getItem("token") || sessionStorage.getItem("token");
 
@@ -20,25 +19,32 @@ export const clearToken = () => {
   sessionStorage.removeItem("token");
 };
 
-// Before EVERY request: attach the JWT token if we have one
+// Attach JWT token before every request
 api.interceptors.request.use((config) => {
   const token = getToken();
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
-// After EVERY response: if the token is rejected, force the user to log in again
+// Handle rejected authentication
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     const url = error.config?.url || "";
-    const isLoginRequest = url.includes("/auth/login") || url.includes("/auth/google");
+
+    const isLoginRequest =
+      url.includes("/auth/login") ||
+      url.includes("/auth/google");
+
     if (error.response?.status === 401 && !isLoginRequest) {
       clearToken();
       window.location.href = "/login";
     }
+
     return Promise.reject(error);
   }
 );

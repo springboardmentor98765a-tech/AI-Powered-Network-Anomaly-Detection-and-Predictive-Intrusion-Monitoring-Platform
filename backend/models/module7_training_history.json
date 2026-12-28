@@ -1,0 +1,134 @@
+[
+  {
+    "run_id": "9f29cd1b-1bb7-442f-83ba-a6fc11fbcab9",
+    "status": "completed",
+    "started_at": "2026-12-24T10:49:13.939411+00:00",
+    "completed_at": "2026-12-24T10:52:48.358255+00:00",
+    "selected_model": "Random Forest",
+    "validation_metrics": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "roc_auc": 1.0,
+      "threshold": 0.2
+    },
+    "test_metrics": {
+      "accuracy": 1.0,
+      "precision": 0.9998,
+      "recall": 1.0,
+      "f1": 0.9999,
+      "roc_auc": 1.0,
+      "threshold": 0.2
+    },
+    "dataset_report": {
+      "file": "cic.csv",
+      "rows_used": 656833,
+      "features_used": 48,
+      "labels_used": {
+        "Benign": 562735,
+        "SSH-Bruteforce": 94045,
+        "FTP-BruteForce": 53
+      },
+      "split": {
+        "train": {
+          "rows": 446646,
+          "attack_share_pct": 14.33,
+          "labels": {
+            "Benign": 382660,
+            "SSH-Bruteforce": 63950,
+            "FTP-BruteForce": 36
+          }
+        },
+        "validation": {
+          "rows": 78820,
+          "attack_share_pct": 14.33,
+          "labels": {
+            "Benign": 67528,
+            "SSH-Bruteforce": 11286,
+            "FTP-BruteForce": 6
+          }
+        },
+        "test": {
+          "rows": 131367,
+          "attack_share_pct": 14.33,
+          "labels": {
+            "Benign": 112547,
+            "SSH-Bruteforce": 18809,
+            "FTP-BruteForce": 11
+          }
+        }
+      },
+      "training_rows": 446646,
+      "validation_rows": 78820,
+      "test_rows": 131367
+    },
+    "error": null
+  },
+  {
+    "run_id": "8d81fdfe-bbc6-4760-b015-c1f93a4b119d",
+    "status": "completed",
+    "started_at": "2026-12-24T10:38:36.514680+00:00",
+    "completed_at": "2026-12-24T10:40:29.903983+00:00",
+    "selected_model": "Random Forest",
+    "validation_metrics": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "roc_auc": 1.0,
+      "threshold": 0.2
+    },
+    "test_metrics": {
+      "accuracy": 1.0,
+      "precision": 0.9998,
+      "recall": 1.0,
+      "f1": 0.9999,
+      "roc_auc": 1.0,
+      "threshold": 0.2
+    },
+    "dataset_report": {
+      "file": "cic.csv",
+      "rows_used": 656833,
+      "features_used": 48,
+      "labels_used": {
+        "Benign": 562735,
+        "SSH-Bruteforce": 94045,
+        "FTP-BruteForce": 53
+      },
+      "split": {
+        "train": {
+          "rows": 446646,
+          "attack_share_pct": 14.33,
+          "labels": {
+            "Benign": 382660,
+            "SSH-Bruteforce": 63950,
+            "FTP-BruteForce": 36
+          }
+        },
+        "validation": {
+          "rows": 78820,
+          "attack_share_pct": 14.33,
+          "labels": {
+            "Benign": 67528,
+            "SSH-Bruteforce": 11286,
+            "FTP-BruteForce": 6
+          }
+        },
+        "test": {
+          "rows": 131367,
+          "attack_share_pct": 14.33,
+          "labels": {
+            "Benign": 112547,
+            "SSH-Bruteforce": 18809,
+            "FTP-BruteForce": 11
+          }
+        }
+      },
+      "training_rows": 446646,
+      "validation_rows": 78820,
+      "test_rows": 131367
+    },
+    "error": null
+  }
+]

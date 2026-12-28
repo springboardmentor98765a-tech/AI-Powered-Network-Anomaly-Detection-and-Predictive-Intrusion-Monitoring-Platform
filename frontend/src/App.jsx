@@ -25,6 +25,7 @@ import AnomalyDetection from "./pages/anomaly/AnomalyDetection";
 import { ANOMALY_ROLES } from "./pages/anomaly/config";
 
 import IntrusionPrediction from "./pages/IntrusionPrediction";
+import AIDetection from "./pages/AIDetection";
 
 // Module 5
 import AlertManagement from "./pages/AlertManagement";
@@ -84,6 +85,9 @@ function App() {
             <Route path="/intrusion-prediction/attack-probability" element={<ProtectedRoute roles={ANOMALY_ROLES}><IntrusionPrediction initialTab="probability" /></ProtectedRoute>} />
             <Route path="/intrusion-prediction/risk-scoring" element={<ProtectedRoute roles={ANOMALY_ROLES}><IntrusionPrediction initialTab="risk" /></ProtectedRoute>} />
             <Route path="/intrusion-prediction/forecasting" element={<ProtectedRoute roles={ANOMALY_ROLES}><IntrusionPrediction initialTab="forecast" /></ProtectedRoute>} />
+
+            {/* Module 7 - AI Detection */}
+            <Route path="/ai-detection" element={<ProtectedRoute roles={ANOMALY_ROLES}><AIDetection /></ProtectedRoute>} />
 
             {/* User Management submenu pages - retain their original permissions */}
             <Route path="/users" element={<ProtectedRoute roles={["administrator"]}><Users /></ProtectedRoute>} />

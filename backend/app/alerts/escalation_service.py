@@ -1,3 +1,4 @@
+
 """Automatic, one-time SLA escalation for overdue incidents."""
 
 from datetime import datetime, timezone
@@ -10,6 +11,7 @@ from app.alerts.db_models import (
     SecurityNotification,
     Alert,
 )
+
 from app.models import User, Role
 
 
@@ -27,9 +29,6 @@ def process_sla_escalations(db):
     """
     Escalate each incident once when its response or resolution SLA
     is overdue.
-
-    IncidentActivity is used as the record to prevent the same
-    incident from being escalated repeatedly.
     """
 
     now = datetime.now(timezone.utc)
@@ -43,10 +42,11 @@ def process_sla_escalations(db):
         .all()
     )
 
+    # User.roles already joins the roles table through the
+    # user_roles relationship. Do not explicitly join Role again.
     administrators = (
         db.query(User)
         .join(User.roles)
-        .join(Role)
         .filter(
             func.lower(User.status) == "active",
             func.lower(Role.role_name) == "administrator",
@@ -62,17 +62,11 @@ def process_sla_escalations(db):
         response_due = _utc(incident.response_due_at)
         resolution_due = _utc(incident.resolution_due_at)
 
-        first_response = _utc(
-            incident.first_response_at
-        )
-
-        resolved_at = _utc(
-            incident.resolved_at
-        )
+        first_response = _utc(incident.first_response_at)
+        resolved_at = _utc(incident.resolved_at)
 
         reasons = []
 
-        # Check response SLA
         if (
             response_due
             and first_response is None
@@ -87,7 +81,6 @@ def process_sla_escalations(db):
         ):
             reasons.append("Response SLA was breached")
 
-        # Check resolution SLA
         if (
             resolution_due
             and resolved_at is None
@@ -105,7 +98,6 @@ def process_sla_escalations(db):
         if not reasons:
             continue
 
-        # Prevent duplicate escalation
         already_escalated = (
             db.query(IncidentActivity.id)
             .filter(
@@ -125,7 +117,6 @@ def process_sla_escalations(db):
             f"Incident severity: {alert.severity}."
         )
 
-        # Record escalation in incident activity
         db.add(
             IncidentActivity(
                 incident_id=incident.id,
@@ -135,15 +126,12 @@ def process_sla_escalations(db):
             )
         )
 
-        # Notify administrators
         recipients = {
             person.id: person
             for person in administrators
         }
 
-        # Also notify the assigned analyst
         if incident.assigned_to:
-
             assigned_user = (
                 db.query(User)
                 .filter(
@@ -157,7 +145,6 @@ def process_sla_escalations(db):
                 recipients[assigned_user.id] = assigned_user
 
         for recipient in recipients.values():
-
             db.add(
                 SecurityNotification(
                     user_id=recipient.id,

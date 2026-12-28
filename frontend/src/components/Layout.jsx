@@ -36,6 +36,9 @@ const MENU = [
     { label: "Risk Scoring", path: "/intrusion-prediction/risk-scoring" },
     { label: "Intrusion Forecasting", path: "/intrusion-prediction/forecasting" },
   ]},
+  { label: "AI Detection", roles: null, children: [
+    { label: "AI Detection Centre", path: "/ai-detection" },
+  ]},
   { label: "Alert Management", roles: ["administrator", "security_analyst", "team_lead"], children: [
     { label: "Security Alerts", path: "/alert-management/security-alerts" },
     { label: "Incident Management", path: "/alert-management/incidents" },
@@ -56,6 +59,7 @@ export default function Layout() {
         (item.label === "Network Monitoring" && location.pathname.startsWith("/network-monitoring")) ||
         (item.label === "Anomaly Detection" && location.pathname.startsWith("/anomaly-detection")) ||
         (item.label === "Intrusion Prediction" && location.pathname.startsWith("/intrusion-prediction")) ||
+                (item.label === "AI Detection" && location.pathname.startsWith("/ai-detection")) ||
         (item.label === "Alert Management" && location.pathname.startsWith("/alert-management"))
     ])
   ));
@@ -248,6 +252,7 @@ export default function Layout() {
               ) || (item.label === "Network Monitoring" && location.pathname.startsWith("/network-monitoring")) ||
                 (item.label === "Anomaly Detection" && location.pathname.startsWith("/anomaly-detection")) ||
                 (item.label === "Intrusion Prediction" && location.pathname.startsWith("/intrusion-prediction")) ||
+                (item.label === "AI Detection" && location.pathname.startsWith("/ai-detection")) ||
                 (item.label === "Alert Management" && location.pathname.startsWith("/alert-management"));
 
               return (

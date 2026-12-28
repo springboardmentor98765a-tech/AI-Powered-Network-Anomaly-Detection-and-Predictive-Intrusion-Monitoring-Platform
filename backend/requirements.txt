@@ -12,3 +12,9 @@ google-auth==2.35.0
 requests==2.32.3
 psutil==6.1.0
 reportlab>=4.2,<5
+
+# Module 7 AI Detection dependencies
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+joblib>=1.3

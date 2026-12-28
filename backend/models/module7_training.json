@@ -1,0 +1,21 @@
+{
+  "run_id": "6ca2e83b-e968-46a7-8085-46600fa20af6",
+  "status": "failed",
+  "progress": 8,
+  "stage": "Interrupted",
+  "message": "The previous backend process stopped during training.",
+  "started_at": "2026-12-28T12:32:27.605510+00:00",
+  "completed_at": "2026-12-28T12:46:06.752350+00:00",
+  "updated_at": "2026-12-28T12:46:06.752350+00:00",
+  "selected_model": null,
+  "comparison": [],
+  "validation_metrics": null,
+  "test_metrics": null,
+  "dataset_report": null,
+  "confusion_matrix": null,
+  "classification_report": null,
+  "feature_importance": [],
+  "model_path": null,
+  "model_available": true,
+  "error": "Training was interrupted by a backend restart. Start a new run."
+}
