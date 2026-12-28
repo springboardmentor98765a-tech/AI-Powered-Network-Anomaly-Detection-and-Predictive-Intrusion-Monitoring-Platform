@@ -28,6 +28,16 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
     ]
 
+    def get_cors_origins(self) -> list[str]:
+        origins = list(self.CORS_ORIGINS)
+        vercel_url = os.getenv("VERCEL_URL", "").strip()
+        if vercel_url:
+            origins.append(f"https://{vercel_url}")
+        prod_url = os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+        if prod_url:
+            origins.append(f"https://{prod_url}")
+        return list(dict.fromkeys(origins))
+
     class Config:
         env_file = ".env"
         case_sensitive = True

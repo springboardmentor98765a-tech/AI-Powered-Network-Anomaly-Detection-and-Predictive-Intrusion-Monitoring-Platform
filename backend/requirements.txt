@@ -16,6 +16,7 @@ numpy>=2.0.0
 pandas>=2.2.0
 scikit-learn>=1.5.0
 joblib>=1.4.0
-xgboost>=2.1.0
+xgboost-cpu>=2.1.0; sys_platform == "linux" or sys_platform == "win32"
+xgboost>=2.1.0; sys_platform == "darwin"
 openpyxl>=3.1.5
 reportlab>=4.0.0
