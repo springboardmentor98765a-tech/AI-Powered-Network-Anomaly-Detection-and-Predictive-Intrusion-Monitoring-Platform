@@ -6,6 +6,19 @@ Network Anomaly Detection & Predictive Intrusion Monitoring Platform.
 
 ## Work Progress Log
 
+### 2026-12-25 — Module 7: AI Detection Module
+- **Multi-Algorithm ML Model Training (`app/ml/train_ai_detection.py`)**: Benchmarks 5 supervised classifiers (**XGBoost**, **Random Forest**, **Decision Tree**, **KNN**, **Logistic Regression**) on the full stratified **CICIDS2017** dataset using a shared holdout split and **5-fold Stratified Cross-Validation**. Automatically selects and saves the top-performing model (`ai_detection_model.joblib`) with a downloadable endpoint (`GET /api/v1/ai-detection/model/download`).
+- **Algorithm Performance Line Charts**: Multi-color line charts comparing all 5 algorithms across Accuracy, Precision, Recall, Weighted F1, Macro F1, and per-fold 5-Fold Cross-Validation accuracy.
+- **Attack Classification**: Classifies flows as `SAFE` or `RISKY` and predicts exact attack types (`DDoS`, `DoS`, `Brute Force`, `PortScan`, `Web Attack`, `Botnet`, `Infiltration`) with confidence %, class probability breakdowns, and persisted history (`ai_classification_records`).
+- **Behavioral Analysis**: Correlates live packet statistics (packet size, SYN/RST ratios, port spread, source spread) with `NetworkBehaviorMetric` and `SuspiciousActivity` Z-score baselines.
+- **Prediction Workflows**: 7-stage end-to-end pipeline linking Data Ingestion, Preprocessing, Feature Extraction, Model Selection, Classification, Behavioral Analysis, and Risk Scoring/Alerting, with on-demand live capture workflow scans persisted in `ai_workflow_runs`.
+
+### 2026-12-14 — Module 6: Analytics Dashboard Module
+- **Traffic Analytics**: Reuses live captured packet telemetry (`PacketRecord`) linked directly to Network Monitoring, running automated statistical & behavioral diagnostics (`NORMAL`, `SPIKE_DETECTED`, `ABNORMAL_ACTIVITY`) with spike ratios, protocol concentration checks, and flagged IP overlap detection.
+- **Threat Intelligence Reports**: Consolidates Predicted Threats, Real-Time Alerts, Security Incidents, and Anomaly Classifications into a unified filterable view with downloadable **PDF** (`reportlab`) and multi-sheet **Excel (.xlsx)** (`openpyxl`) exports (`GET /api/v1/analytics/threat-reports/export`).
+- **Security Metrics**: Visible to all authenticated roles, scoring Threat Prediction ML accuracy (`99.67/100`), Intrusion Forecasting reliability, Suspicious Activity & Behavioral health, live PostgreSQL connectivity/latency, and API service readiness on a 0–100 scale.
+- **Attack Trend Monitoring**: Tracks recurring weekday and hourly attack timeframes (such as Tuesday `17:00 - 20:00 UTC` credential surges and Friday `14:00 - 17:00 UTC` volumetric DDoS windows) alongside live telemetry timestamps and recommended window hardening controls.
+
 ### 2026-12-09 — Module 5: Alert Management Module
 - **Real-Time Threat Alerts**: Generates prioritized threat alerts directly from Intrusion Prediction outputs (`POST /api/v1/alerts/generate-from-predictions`) or real-time triggers (`POST /api/v1/alerts`).
 - **Alert Prioritization**: Categorizes alerts (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) directly from the 0–100 risk score computed in Intrusion Prediction, with direct UI navigation back to Intrusion Prediction.
@@ -82,6 +95,8 @@ python test_module2.py    # Module 2 (10 tests)
 python test_module3.py    # Module 3 (10 tests)
 python test_module4.py    # Module 4 (9 tests)
 python test_module5.py    # Module 5 (9 tests)
+python test_module6.py    # Module 6 (8 tests)
+python test_module7.py    # Module 7 (8 tests)
 ```
 
 ---

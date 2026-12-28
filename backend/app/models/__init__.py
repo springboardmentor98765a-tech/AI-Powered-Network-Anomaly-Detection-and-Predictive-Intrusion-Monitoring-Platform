@@ -12,6 +12,8 @@ from app.models.alert import (
     UserNotificationPreference,
     NotificationDispatch,
 )
+from app.models.analytics import AttackTrendPattern
+from app.models.ai_detection import AiWorkflowRun, AiClassificationRecord
 
 __all__ = [
     "User",
@@ -35,4 +37,7 @@ __all__ = [
     "IncidentNote",
     "UserNotificationPreference",
     "NotificationDispatch",
+    "AttackTrendPattern",
+    "AiWorkflowRun",
+    "AiClassificationRecord",
 ]

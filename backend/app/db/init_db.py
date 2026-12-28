@@ -128,6 +128,14 @@ def init_db():
         # Seed baseline threat alerts, incidents, and notification preferences
         from app.api.alerts import ensure_initial_alerts
         ensure_initial_alerts(db)
+
+        # Seed recurring attack trend patterns
+        from app.api.analytics import ensure_initial_attack_trends
+        ensure_initial_attack_trends(db)
+
+        # Seed baseline AI detection classifications and workflow run
+        from app.api.ai_detection import ensure_initial_ai_detection_records
+        ensure_initial_ai_detection_records(db)
     finally:
         db.close()
 

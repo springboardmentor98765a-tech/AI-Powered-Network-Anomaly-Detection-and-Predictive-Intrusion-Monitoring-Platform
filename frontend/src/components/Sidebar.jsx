@@ -51,6 +51,18 @@ export default function Sidebar({ currentPage, onNavigate }) {
       roles: ['Administrator', 'Team Lead / Supervisor', 'Security Analyst'],
     },
     {
+      id: 'analytics',
+      label: 'Analytics Dashboard',
+      icon: BarChart3,
+      roles: ['Administrator', 'Team Lead / Supervisor', 'Security Analyst'],
+    },
+    {
+      id: 'ai-detection',
+      label: 'AI Detection',
+      icon: Sliders,
+      roles: ['Administrator', 'Team Lead / Supervisor', 'Security Analyst'],
+    },
+    {
       id: 'users',
       label: 'Users',
       icon: Users,

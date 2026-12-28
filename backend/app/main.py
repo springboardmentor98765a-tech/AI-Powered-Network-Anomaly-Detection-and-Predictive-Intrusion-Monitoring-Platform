@@ -11,6 +11,8 @@ from app.api.traffic import router as traffic_router
 from app.api.anomaly import router as anomaly_router
 from app.api.prediction import router as prediction_router
 from app.api.alerts import router as alerts_router
+from app.api.analytics import router as analytics_router
+from app.api.ai_detection import router as ai_detection_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -44,6 +46,8 @@ app.include_router(traffic_router, prefix=settings.API_V1_STR)
 app.include_router(anomaly_router, prefix=settings.API_V1_STR)
 app.include_router(prediction_router, prefix=settings.API_V1_STR)
 app.include_router(alerts_router, prefix=settings.API_V1_STR)
+app.include_router(analytics_router, prefix=settings.API_V1_STR)
+app.include_router(ai_detection_router, prefix=settings.API_V1_STR)
 
 @app.get("/api/health")
 def health_check():

@@ -1,0 +1,578 @@
+{
+  "trained_at": "2026-12-25T13:24:42.766092+00:00",
+  "datasets": [
+    {
+      "name": "CICIDS2017 (MachineLearningCSV)",
+      "status": "PREPROCESSED_AND_TRAINED",
+      "total_rows": 51083,
+      "raw_rows_scanned": 2830743,
+      "features": 24,
+      "classes": 8,
+      "source_file": "data/raw/cicids2017/MachineLearningCSV.zip"
+    },
+    {
+      "name": "UNSW-NB15",
+      "status": "NOT_LOADED_LOCALLY",
+      "total_rows": 0,
+      "raw_rows_scanned": 0,
+      "features": 0,
+      "classes": 0,
+      "source_file": "data/raw/unsw-nb15/ (optional plug-in dataset)"
+    }
+  ],
+  "split": {
+    "train_samples": 40866,
+    "test_samples": 10217,
+    "cv_samples": 15000,
+    "cv_folds": 5
+  },
+  "selected_model": {
+    "key": "xgboost",
+    "name": "XGBoost",
+    "accuracy_pct": 99.68,
+    "f1_macro_pct": 98.64,
+    "cv_mean_pct": 99.61,
+    "artifact_filename": "ai_detection_model.joblib",
+    "artifact_format": "joblib",
+    "artifact_size_bytes": 599352,
+    "selection_reason": "Selected XGBoost automatically as the highest-performing classifier (99.68% holdout accuracy, 98.64% macro F1, 99.61% 5-fold CV mean)."
+  },
+  "class_names": [
+    "BENIGN",
+    "Botnet",
+    "Brute Force",
+    "DDoS",
+    "DoS",
+    "Infiltration",
+    "PortScan",
+    "Web Attack"
+  ],
+  "feature_cols": [
+    "Destination Port",
+    "Flow Duration",
+    "Total Fwd Packets",
+    "Total Backward Packets",
+    "Total Length of Fwd Packets",
+    "Total Length of Bwd Packets",
+    "Fwd Packet Length Mean",
+    "Bwd Packet Length Mean",
+    "Flow Bytes/s",
+    "Flow Packets/s",
+    "Flow IAT Mean",
+    "Flow IAT Std",
+    "Fwd IAT Mean",
+    "Bwd IAT Mean",
+    "FIN Flag Count",
+    "SYN Flag Count",
+    "RST Flag Count",
+    "PSH Flag Count",
+    "ACK Flag Count",
+    "Average Packet Size",
+    "Init_Win_bytes_forward",
+    "Init_Win_bytes_backward",
+    "Active Mean",
+    "Idle Mean"
+  ],
+  "class_distribution": [
+    {
+      "category": "BENIGN",
+      "count": 20000
+    },
+    {
+      "category": "DoS",
+      "count": 9000
+    },
+    {
+      "category": "PortScan",
+      "count": 6624
+    },
+    {
+      "category": "Brute Force",
+      "count": 6000
+    },
+    {
+      "category": "DDoS",
+      "count": 5332
+    },
+    {
+      "category": "Web Attack",
+      "count": 2143
+    },
+    {
+      "category": "Botnet",
+      "count": 1948
+    },
+    {
+      "category": "Infiltration",
+      "count": 36
+    }
+  ],
+  "algorithms": [
+    {
+      "key": "xgboost",
+      "name": "XGBoost",
+      "color": "#2563eb",
+      "accuracy_pct": 99.68,
+      "precision_pct": 99.68,
+      "recall_pct": 99.68,
+      "f1_weighted_pct": 99.68,
+      "f1_macro_pct": 98.64,
+      "cv_mean_pct": 99.61,
+      "cv_std_pct": 0.11,
+      "cv_folds_pct": [
+        99.47,
+        99.5,
+        99.77,
+        99.63,
+        99.7
+      ],
+      "detection_rate_pct": 99.89,
+      "false_positive_rate_pct": 0.55,
+      "train_seconds": 21.13,
+      "inference_us_per_flow": 16.52,
+      "is_selected": true
+    },
+    {
+      "key": "random_forest",
+      "name": "Random Forest",
+      "color": "#059669",
+      "accuracy_pct": 99.5,
+      "precision_pct": 99.5,
+      "recall_pct": 99.5,
+      "f1_weighted_pct": 99.5,
+      "f1_macro_pct": 97.29,
+      "cv_mean_pct": 99.34,
+      "cv_std_pct": 0.1,
+      "cv_folds_pct": [
+        99.23,
+        99.23,
+        99.43,
+        99.33,
+        99.47
+      ],
+      "detection_rate_pct": 99.69,
+      "false_positive_rate_pct": 0.62,
+      "train_seconds": 3.98,
+      "inference_us_per_flow": 13.77,
+      "is_selected": false
+    },
+    {
+      "key": "decision_tree",
+      "name": "Decision Tree",
+      "color": "#d97706",
+      "accuracy_pct": 99.31,
+      "precision_pct": 99.36,
+      "recall_pct": 99.31,
+      "f1_weighted_pct": 99.33,
+      "f1_macro_pct": 92.97,
+      "cv_mean_pct": 99.08,
+      "cv_std_pct": 0.27,
+      "cv_folds_pct": [
+        98.97,
+        98.6,
+        99.37,
+        99.27,
+        99.2
+      ],
+      "detection_rate_pct": 99.73,
+      "false_positive_rate_pct": 1.0,
+      "train_seconds": 0.52,
+      "inference_us_per_flow": 0.22,
+      "is_selected": false
+    },
+    {
+      "key": "knn",
+      "name": "KNN",
+      "color": "#7c3aed",
+      "accuracy_pct": 98.81,
+      "precision_pct": 98.84,
+      "recall_pct": 98.81,
+      "f1_weighted_pct": 98.81,
+      "f1_macro_pct": 93.54,
+      "cv_mean_pct": 98.03,
+      "cv_std_pct": 0.15,
+      "cv_folds_pct": [
+        97.9,
+        97.9,
+        98.13,
+        97.93,
+        98.27
+      ],
+      "detection_rate_pct": 99.63,
+      "false_positive_rate_pct": 1.9,
+      "train_seconds": 0.03,
+      "inference_us_per_flow": 236.15,
+      "is_selected": false
+    },
+    {
+      "key": "logistic_regression",
+      "name": "Logistic Regression",
+      "color": "#dc2626",
+      "accuracy_pct": 92.96,
+      "precision_pct": 93.1,
+      "recall_pct": 92.96,
+      "f1_weighted_pct": 92.84,
+      "f1_macro_pct": 87.52,
+      "cv_mean_pct": 92.42,
+      "cv_std_pct": 0.44,
+      "cv_folds_pct": [
+        92.13,
+        91.9,
+        92.73,
+        93.1,
+        92.23
+      ],
+      "detection_rate_pct": 94.92,
+      "false_positive_rate_pct": 7.15,
+      "train_seconds": 3.56,
+      "inference_us_per_flow": 0.36,
+      "is_selected": false
+    }
+  ],
+  "metric_line_series": [
+    {
+      "metric": "Accuracy",
+      "xgboost": 99.68,
+      "random_forest": 99.5,
+      "decision_tree": 99.31,
+      "knn": 98.81,
+      "logistic_regression": 92.96
+    },
+    {
+      "metric": "Precision",
+      "xgboost": 99.68,
+      "random_forest": 99.5,
+      "decision_tree": 99.36,
+      "knn": 98.84,
+      "logistic_regression": 93.1
+    },
+    {
+      "metric": "Recall",
+      "xgboost": 99.68,
+      "random_forest": 99.5,
+      "decision_tree": 99.31,
+      "knn": 98.81,
+      "logistic_regression": 92.96
+    },
+    {
+      "metric": "Weighted F1",
+      "xgboost": 99.68,
+      "random_forest": 99.5,
+      "decision_tree": 99.33,
+      "knn": 98.81,
+      "logistic_regression": 92.84
+    },
+    {
+      "metric": "Macro F1",
+      "xgboost": 98.64,
+      "random_forest": 97.29,
+      "decision_tree": 92.97,
+      "knn": 93.54,
+      "logistic_regression": 87.52
+    },
+    {
+      "metric": "5-Fold CV Mean",
+      "xgboost": 99.61,
+      "random_forest": 99.34,
+      "decision_tree": 99.08,
+      "knn": 98.03,
+      "logistic_regression": 92.42
+    }
+  ],
+  "cv_fold_line_series": [
+    {
+      "fold": "Fold 1",
+      "xgboost": 99.47,
+      "random_forest": 99.23,
+      "decision_tree": 98.97,
+      "knn": 97.9,
+      "logistic_regression": 92.13
+    },
+    {
+      "fold": "Fold 2",
+      "xgboost": 99.5,
+      "random_forest": 99.23,
+      "decision_tree": 98.6,
+      "knn": 97.9,
+      "logistic_regression": 91.9
+    },
+    {
+      "fold": "Fold 3",
+      "xgboost": 99.77,
+      "random_forest": 99.43,
+      "decision_tree": 99.37,
+      "knn": 98.13,
+      "logistic_regression": 92.73
+    },
+    {
+      "fold": "Fold 4",
+      "xgboost": 99.63,
+      "random_forest": 99.33,
+      "decision_tree": 99.27,
+      "knn": 97.93,
+      "logistic_regression": 93.1
+    },
+    {
+      "fold": "Fold 5",
+      "xgboost": 99.7,
+      "random_forest": 99.47,
+      "decision_tree": 99.2,
+      "knn": 98.27,
+      "logistic_regression": 92.23
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "Idle Mean",
+      "importance_pct": 21.92
+    },
+    {
+      "feature": "PSH Flag Count",
+      "importance_pct": 19.77
+    },
+    {
+      "feature": "Destination Port",
+      "importance_pct": 8.38
+    },
+    {
+      "feature": "Total Length of Fwd Packets",
+      "importance_pct": 6.08
+    },
+    {
+      "feature": "Init_Win_bytes_backward",
+      "importance_pct": 4.94
+    },
+    {
+      "feature": "Total Backward Packets",
+      "importance_pct": 4.88
+    },
+    {
+      "feature": "Total Length of Bwd Packets",
+      "importance_pct": 4.5
+    },
+    {
+      "feature": "Bwd Packet Length Mean",
+      "importance_pct": 4.18
+    },
+    {
+      "feature": "Average Packet Size",
+      "importance_pct": 3.79
+    },
+    {
+      "feature": "Total Fwd Packets",
+      "importance_pct": 3.12
+    },
+    {
+      "feature": "Flow Packets/s",
+      "importance_pct": 2.98
+    },
+    {
+      "feature": "Flow Duration",
+      "importance_pct": 2.66
+    }
+  ],
+  "selected_confusion_matrix": [
+    [
+      3978,
+      3,
+      1,
+      0,
+      7,
+      0,
+      0,
+      11
+    ],
+    [
+      0,
+      390,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1200,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1065,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      1796,
+      0,
+      0,
+      2
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      0,
+      6,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1324,
+      0
+    ],
+    [
+      3,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      425
+    ]
+  ],
+  "baseline_stats": {
+    "Destination Port": {
+      "mean": 24.8626,
+      "std": 47.1136,
+      "median": 0.0
+    },
+    "Flow Duration": {
+      "mean": 1.2847,
+      "std": 3.1147,
+      "median": -0.0219
+    },
+    "Total Fwd Packets": {
+      "mean": 0.5652,
+      "std": 2.767,
+      "median": -0.2
+    },
+    "Total Backward Packets": {
+      "mean": 0.7229,
+      "std": 3.4861,
+      "median": 0.0
+    },
+    "Total Length of Fwd Packets": {
+      "mean": 2.653,
+      "std": 9.8829,
+      "median": 0.0562
+    },
+    "Total Length of Bwd Packets": {
+      "mean": 1.3235,
+      "std": 8.52,
+      "median": 0.0058
+    },
+    "Fwd Packet Length Mean": {
+      "mean": 2.1217,
+      "std": 7.1538,
+      "median": 0.5374
+    },
+    "Bwd Packet Length Mean": {
+      "mean": 0.6526,
+      "std": 1.249,
+      "median": 0.2726
+    },
+    "Flow Bytes/s": {
+      "mean": 9.0105,
+      "std": 46.3882,
+      "median": 0.0318
+    },
+    "Flow Packets/s": {
+      "mean": 3.2051,
+      "std": 12.5194,
+      "median": 0.0036
+    },
+    "Flow IAT Mean": {
+      "mean": 0.8049,
+      "std": 3.2935,
+      "median": -0.04
+    },
+    "Flow IAT Std": {
+      "mean": 0.9884,
+      "std": 3.1895,
+      "median": -0.0173
+    },
+    "Fwd IAT Mean": {
+      "mean": 1.6117,
+      "std": 6.898,
+      "median": -0.0071
+    },
+    "Bwd IAT Mean": {
+      "mean": 5.9029,
+      "std": 25.847,
+      "median": 0.0
+    },
+    "FIN Flag Count": {
+      "mean": 0.0114,
+      "std": 0.1059,
+      "median": 0.0
+    },
+    "SYN Flag Count": {
+      "mean": 0.0593,
+      "std": 0.2362,
+      "median": 0.0
+    },
+    "RST Flag Count": {
+      "mean": 0.0,
+      "std": 1.0,
+      "median": 0.0
+    },
+    "PSH Flag Count": {
+      "mean": -0.743,
+      "std": 0.437,
+      "median": -1.0
+    },
+    "ACK Flag Count": {
+      "mean": 0.3173,
+      "std": 0.4654,
+      "median": 0.0
+    },
+    "Average Packet Size": {
+      "mean": 0.4509,
+      "std": 1.0857,
+      "median": 0.1269
+    },
+    "Init_Win_bytes_forward": {
+      "mean": 0.1935,
+      "std": 0.4914,
+      "median": -0.0274
+    },
+    "Init_Win_bytes_backward": {
+      "mean": 9.8263,
+      "std": 39.4328,
+      "median": -0.2924
+    },
+    "Active Mean": {
+      "mean": 13569.4268,
+      "std": 31749.568,
+      "median": 0.0
+    },
+    "Idle Mean": {
+      "mean": 19350.0,
+      "std": 39504.1454,
+      "median": 0.0
+    }
+  }
+}

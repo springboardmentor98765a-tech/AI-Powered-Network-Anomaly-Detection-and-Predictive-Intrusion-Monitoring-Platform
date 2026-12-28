@@ -7,6 +7,8 @@ import AlertsPage from '@/pages/AlertsPage';
 import TrafficMonitorPage from '@/pages/TrafficMonitorPage';
 import AnomalyDetectionPage from '@/pages/AnomalyDetectionPage';
 import IntrusionPredictionPage from '@/pages/IntrusionPredictionPage';
+import AnalyticsDashboardPage from '@/pages/AnalyticsDashboardPage';
+import AiDetectionPage from '@/pages/AiDetectionPage';
 import UsersPage from '@/pages/UsersPage';
 import TeamsPage from '@/pages/TeamsPage';
 import AuditLogsPage from '@/pages/AuditLogsPage';
@@ -71,6 +73,10 @@ function AppContent() {
         return <AnomalyDetectionPage onNavigate={handleNavigate} />;
       case 'prediction':
         return <IntrusionPredictionPage onNavigate={handleNavigate} />;
+      case 'analytics':
+        return <AnalyticsDashboardPage onNavigate={handleNavigate} />;
+      case 'ai-detection':
+        return <AiDetectionPage onNavigate={handleNavigate} />;
       case 'users':
         return <UsersPage />;
       case 'teams':

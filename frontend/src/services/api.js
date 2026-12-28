@@ -347,4 +347,113 @@ export const api = {
     ).toString();
     return request(`/prediction/forecasting${query ? `?${query}` : ''}`);
   },
+
+  // Analytics Dashboard
+  getAnalyticsOverview: () => request('/analytics/overview'),
+
+  getTrafficAnalytics: () => request('/analytics/traffic-analytics'),
+
+  getThreatReports: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/analytics/threat-reports${query ? `?${query}` : ''}`);
+  },
+
+  downloadThreatReport: async (format = 'pdf', params = {}) => {
+    const token = getToken();
+    const query = new URLSearchParams({
+      format,
+      ...Object.fromEntries(
+        Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '' && v !== 'ALL')
+      ),
+    }).toString();
+
+    const response = await fetch(`${API_BASE}/analytics/threat-reports/export?${query}`, {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => null);
+      throw new Error(errData?.detail || `Export failed with status ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || `netshield_threat_intelligence.${format}`;
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return filename;
+  },
+
+  getSecurityMetrics: () => request('/analytics/security-metrics'),
+
+  getAttackTrends: () => request('/analytics/attack-trends'),
+
+  refreshAttackTrends: () =>
+    request('/analytics/attack-trends/refresh', {
+      method: 'POST',
+    }),
+
+  // AI Detection
+  getAiDetectionOverview: () => request('/ai-detection/overview'),
+
+  getAiTrainingBenchmark: () => request('/ai-detection/training'),
+
+  downloadSelectedAiModel: async () => {
+    const token = getToken();
+    const response = await fetch(`${API_BASE}/ai-detection/model/download`, {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => null);
+      throw new Error(errData?.detail || `Model download failed with status ${response.status}`);
+    }
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || 'netshield_ai_detection_model.joblib';
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return filename;
+  },
+
+  classifyAiFlow: (payload) =>
+    request('/ai-detection/classify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getAiClassifications: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    ).toString();
+    return request(`/ai-detection/classifications${query ? `?${query}` : ''}`);
+  },
+
+  getAiBehavioralAnalysis: () => request('/ai-detection/behavioral-analysis'),
+
+  getAiPredictionWorkflows: () => request('/ai-detection/workflows'),
+
+  runAiPredictionWorkflow: () =>
+    request('/ai-detection/workflows/run', {
+      method: 'POST',
+    }),
 };
