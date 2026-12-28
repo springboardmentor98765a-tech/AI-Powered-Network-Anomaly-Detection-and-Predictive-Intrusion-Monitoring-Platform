@@ -13,16 +13,19 @@ ALERT_EMAIL_COOLDOWN_MINUTES so one attack does not flood the inbox.
 Check your email settings:  python -m app.services.notifier
 """
 import smtplib
+import ssl
 import threading
 import time
 from email.message import EmailMessage
 
+import certifi
 import httpx
 
 from app.config import settings
 
 _last_sent: dict[tuple[str, str], float] = {}
 _lock = threading.Lock()
+_smtp_lock = threading.Lock()
 
 
 def email_configured() -> bool:
@@ -41,14 +44,22 @@ def send_email(subject: str, body: str) -> None:
     msg["From"] = settings.SMTP_USER
     msg["To"] = ", ".join(_recipients())
     msg.set_content(body)
-    if settings.SMTP_PORT == 465:  # SSL port
-        with smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as smtp:
-            smtp.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-            smtp.send_message(msg)
-    else:  # 587 / STARTTLS (Gmail, Outlook)
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as smtp:
-            smtp.starttls()
-            smtp.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+    # Google shows App Passwords as "abcd efgh ijkl mnop"; the spaces are not part of it
+    password = settings.SMTP_PASSWORD
+    if settings.SMTP_HOST.lower() == "smtp.gmail.com":
+        password = "".join(password.split())
+    context = ssl.create_default_context(cafile=certifi.where())  # check the server's identity
+
+    with _smtp_lock:  # one connection at a time: mail servers drop bursts of logins
+        if settings.SMTP_PORT == 465:  # SSL port
+            smtp = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15,
+                                    context=context)
+        else:  # 587 / STARTTLS (Gmail, Outlook)
+            smtp = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15)
+        with smtp:
+            if settings.SMTP_PORT != 465:
+                smtp.starttls(context=context)
+            smtp.login(settings.SMTP_USER, password)
             smtp.send_message(msg)
 
 
@@ -124,6 +135,10 @@ if __name__ == "__main__":
     except smtplib.SMTPAuthenticationError:
         print("Login failed. For Gmail, SMTP_PASSWORD must be a 16-letter App Password, "
               "not your normal password.")
+        raise SystemExit(1)
+    except smtplib.SMTPServerDisconnected:
+        print("The mail server closed the connection. For Gmail: create a new App Password, put it "
+              "in SMTP_PASSWORD, wait a few minutes and try again.")
         raise SystemExit(1)
     except Exception as exc:
         print(f"Sending failed: {exc}")

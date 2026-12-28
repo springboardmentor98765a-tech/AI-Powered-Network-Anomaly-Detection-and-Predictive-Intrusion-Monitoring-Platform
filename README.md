@@ -212,6 +212,8 @@ Generated local folders omitted above: `backend/.venv/`, `backend/app/__pycache_
 
 ## Local setup
 
+**Windows:** install Python 3.12 and Node.js LTS, double-click `setup-windows.bat` once, then use `start-windows.bat` each time. The steps below are for macOS and Linux.
+
 ### 1. Clone the repository
 
 ```bash
@@ -434,7 +436,7 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-The test suite (42 tests) covers health, CORS, authentication, failed-login handling, RBAC, team-lead approval, sensor permissions, dashboard APIs, analytics totals, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing (UTF-8 BOM, quoted `Info` fields, Windows-1252, TLS/HTTP rows), empty first start, threat feed, admin bootstrap, email-alert cooldown, `.env` loading, the training pipeline, dataset loading, behavioural analysis, and model validation.
+The test suite (43 tests) covers health, CORS, authentication, failed-login handling, RBAC, team-lead approval, sensor permissions, dashboard APIs, analytics totals, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing (UTF-8 BOM, quoted `Info` fields, Windows-1252, TLS/HTTP rows), empty first start, threat feed, admin bootstrap, email-alert cooldown, `.env` loading, the training pipeline, dataset loading, behavioural analysis, and model validation.
 
 Tests always use a temporary database (see `tests/conftest.py`), so running them never changes your development `netshield.db`.
 
@@ -456,6 +458,8 @@ npm run build
 The scripts use webpack. Turbopack's cache breaks on exFAT drives, where macOS adds `._*` files.
 
 ## Docker deployment
+
+For Vercel, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 The repository includes PostgreSQL, FastAPI, and Next.js services.
 

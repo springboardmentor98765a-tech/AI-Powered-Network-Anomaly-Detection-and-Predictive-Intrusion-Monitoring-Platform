@@ -47,3 +47,25 @@ def test_backend_env_file_fills_missing_settings_only(tmp_path, monkeypatch):
     assert os.environ["NS_TEST_NEW"] == "from file"
     assert os.environ["NS_TEST_SET"] == "from shell"   # real environment wins
     monkeypatch.delenv("NS_TEST_NEW")
+
+
+def test_gmail_app_password_spaces_and_verified_tls(monkeypatch):
+    calls = {}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def starttls(self, context): calls["verify"] = context.verify_mode
+        def login(self, user, password): calls["password"] = password
+        def send_message(self, msg): calls["to"] = msg["To"]
+
+    monkeypatch.setattr(settings, "SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.setattr(settings, "SMTP_PORT", 587)
+    monkeypatch.setattr(settings, "SMTP_USER", "soc@example.com")
+    monkeypatch.setattr(settings, "SMTP_PASSWORD", "abcd efgh ijkl mnop")
+    monkeypatch.setattr(settings, "ALERT_EMAIL_TO", "a@example.com")
+    monkeypatch.setattr(notifier.smtplib, "SMTP", FakeSMTP)
+    notifier.send_email("s", "b")
+    assert calls == {"verify": notifier.ssl.CERT_REQUIRED, "password": "abcdefghijklmnop",
+                     "to": "a@example.com"}

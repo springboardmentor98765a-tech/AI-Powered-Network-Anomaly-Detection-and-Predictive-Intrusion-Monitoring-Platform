@@ -14,4 +14,5 @@ RUN useradd --create-home --uid 10001 netshield && chown -R netshield:netshield 
 USER netshield
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Cloud hosts choose the port with PORT; Docker Compose uses 8000
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
