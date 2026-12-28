@@ -145,7 +145,11 @@ from .alert_management import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    yield
+    try:
+        yield
+    finally:
+        from app.live_capture import capture
+        capture.stop()
 
 app = FastAPI(title="NetShield AI Authentication API", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=settings.jwt_secret, same_site="lax", https_only=settings.secure_cookies)
@@ -1721,3 +1725,6 @@ app.include_router(build_organization_router(require_administrator))
 
 from .module7_api import build_module7_router
 app.include_router(build_module7_router(current_user))
+
+from app.live_capture import build_live_router
+app.include_router(build_live_router(require_administrator))

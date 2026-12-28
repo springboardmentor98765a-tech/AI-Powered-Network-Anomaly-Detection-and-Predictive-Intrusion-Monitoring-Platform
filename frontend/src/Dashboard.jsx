@@ -1,3 +1,4 @@
+import LiveMonitor from "./LiveMonitor";
 import Module7 from "./Module7";
 import SecurityAnalytics from "./SecurityAnalytics";
 import ResponseCenter, { GlobalNotifications } from "./ResponseCenter";
@@ -55,6 +56,7 @@ const roleLevels = {
 const menuItems = [
   { name: "Dashboard", icon: LayoutDashboard, minLevel: 1 },
   { name: "Traffic Monitor", icon: Activity, minLevel: 1 },
+  { name: "Live Monitor", icon: Radio, minLevel: 4 },
   { name: "Alerts", icon: Bell, minLevel: 1 },
   { name: "Response Tasks", icon: ShieldAlert, minLevel: 1 },
   { name: "Security Operations", icon: ShieldAlert, minLevel: 1 },
@@ -631,8 +633,10 @@ export default function Dashboard({ user, onLogout }) {
           </div>
         </header>
 
-        {activeMenu === "AI Detection" ? (
-          <Module7 />
+        {activeMenu === "Live Monitor" ? (
+          <LiveMonitor />
+        ) : activeMenu === "AI Detection" ? (
+          <Module7 user={user} />
         ) : activeMenu === "Security Intelligence" ? (
           <SecurityAnalytics />
         ) : activeMenu === "Response Tasks" ? (

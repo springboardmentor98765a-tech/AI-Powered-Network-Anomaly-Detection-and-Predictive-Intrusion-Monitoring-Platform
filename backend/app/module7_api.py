@@ -1,7 +1,13 @@
-"""Read-only benchmark inference; no automatic alert writes."""
+"""Benchmark inference with explicit administrator-reviewed historical alert submission."""
 from pathlib import Path
 from functools import lru_cache
-import json, math, warnings
+import json, math, warnings, hashlib
+from datetime import datetime, timezone, timedelta
+from sqlalchemy import select, text
+from .database import get_db
+from .models import Role, SecurityAlert, AlertSource, AlertStatus, AlertSeverity, AlertHistory
+from .alert_event_service import record_alert_event
+from .notification_service import notify_alert
 import joblib
 import pandas as pd
 from sklearn.exceptions import InconsistentVersionWarning
@@ -63,4 +69,37 @@ def build_module7_router(current_user):
         s=samples[index]; return {**infer(name,s['features']),'actual':s['actual'],'features':s['features']}
     @router.post('/{name}/predict')
     def predict(name:str,body:Input,user=Depends(current_user)): return infer(name,body.features)
+    @router.post('/{name}/sample/{index}/review-alert')
+    def review_alert(name:str,index:int,user=Depends(current_user),db=Depends(get_db)):
+        if user.role != Role.ADMINISTRATOR:
+            raise HTTPException(403, 'Administrator access required')
+        _, metrics, samples = load(name)
+        if not 0 <= index < len(samples): raise HTTPException(404, 'Unknown sample')
+        s = samples[index]
+        result = infer(name, s['features'])
+        if result['classification'].lower() in ('normal','benign'):
+            raise HTTPException(422, 'Normal predictions cannot enter the benchmark alert queue')
+        risk = result['risk']
+        digest = hashlib.sha256(json.dumps(s['features'],sort_keys=True,allow_nan=False).encode()).hexdigest()
+        ref = f'MODULE7-BENCHMARK:{name}:{digest}'
+        if db.get_bind().dialect.name == 'postgresql':
+            db.execute(text('SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))'), {'key':ref})
+        existing = db.scalar(select(SecurityAlert).where(SecurityAlert.source==AlertSource.HISTORICAL, SecurityAlert.source_reference==ref))
+        if existing: return {'alert_id':existing.id,'duplicate':True}
+        now = datetime.now(timezone.utc)
+        alert = SecurityAlert(source=AlertSource.HISTORICAL, source_reference=ref,
+            attack_type=result['classification'], severity=AlertSeverity(risk['risk_level']), status=AlertStatus.NEW,
+            confidence_score=result['probabilities'][0]['probability'], is_anomaly=None,
+            occurrence_count=1, asset_criticality='UNKNOWN', created_at=now, updated_at=now,
+            last_seen_at=now, risk_score=risk['risk_score'], risk_level=risk['risk_level'],
+            priority=risk['priority'], risk_policy_version=risk['policy_version'],
+            response_due_at=now+timedelta(minutes=risk['response_minutes']),
+            risk_factors={**risk['risk_factors'],'benchmark_dataset':name,'anomaly_evidence_available':False,'reviewed_by':user.id},
+            description=f'HISTORICAL BENCHMARK ONLY — {name}, sample {index+1}. Actual label: {s["actual"]}. Administrator submitted for review; not a live threat.')
+        db.add(alert); db.flush()
+        record_alert_event(db,alert,ref,'CREATED',alert.confidence_score,None)
+        db.add(AlertHistory(alert_id=alert.id,action='BENCHMARK_REVIEW',new_status='NEW',performed_by=user.id,notes='Explicit historical benchmark submission'))
+        notify_alert(db,alert)
+        db.commit()
+        return {'alert_id':alert.id,'duplicate':False}
     return router
