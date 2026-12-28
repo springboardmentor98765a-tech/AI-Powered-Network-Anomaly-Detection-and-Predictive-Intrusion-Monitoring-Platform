@@ -75,6 +75,8 @@ default_origins = [
     "http://127.0.0.1:5173",
     "http://localhost:5174",
     "http://127.0.0.1:5174",
+    "https://netshield-ai-kappa.vercel.app",
+    "https://netshield-ai-yasaswi6.vercel.app",
 ]
 extra_origins = [o.strip() for o in cors_origins_env.split(",") if o.strip()]
 

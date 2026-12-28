@@ -19,13 +19,18 @@ elif DATABASE_URL.startswith("sqlite:///./"):
     rel_path = DATABASE_URL.replace("sqlite:///./", "")
     abs_path = os.path.join(BASE_DIR, rel_path)
     DATABASE_URL = f"sqlite:///{abs_path}"
+elif DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 # Create database engine
 engine = create_engine(
     DATABASE_URL,
+    pool_pre_ping=True,
     connect_args={"check_same_thread": False}
     if DATABASE_URL.startswith("sqlite")
-    else {}
+    else {},
 )
 
 # Enable foreign keys in SQLite
