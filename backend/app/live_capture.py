@@ -45,12 +45,13 @@ class Capture:
         self.state = 'STOPPED'
         self.error = None
         self.meter = FlowMeter()
+        self.detector = None
 
     def interfaces(self):
         from scapy.all import conf
         return [{'id': i.network_name, 'name': i.description or i.name} for i in conf.ifaces.values() if i.network_name]
 
-    def start(self, interface):
+    def start(self, interface, alerts=False):
         with self.lock:
             if self.thread and self.thread.is_alive():
                 raise ValueError('Capture already active or stopping')
@@ -58,14 +59,17 @@ class Capture:
                 raise ValueError('Unknown capture interface')
             self.meter = FlowMeter()
             self.error = None
+            self.detector = None
             self.stop_event.clear()
             self.state = 'STARTING'
-            self.thread = threading.Thread(target=self.worker, args=(interface,), daemon=True)
+            self.thread = threading.Thread(target=self.worker, args=(interface, alerts), daemon=True)
             self.thread.start()
 
-    def worker(self, interface):
+    def worker(self, interface, alerts):
         try:
             from scapy.all import conf, sniff, IP, IPv6, TCP, UDP
+            from .live_detection import Detector
+            self.detector = Detector(alerts)
             def consume(packet):
                 ip = packet.getlayer(IP) or packet.getlayer(IPv6)
                 if ip is None:
@@ -76,15 +80,24 @@ class Capture:
                 dst = (str(ip.dst), int(transport.dport) if transport else 0)
                 with self.lock:
                     self.meter.add(src, dst, proto, len(packet), time.time())
+                    if isinstance(ip, IP) and isinstance(ip.payload, TCP) and not ip.frag and not (int(ip.flags) & 1):
+                        self.detector.tracker.add(src, dst, len(bytes(ip.payload.payload)), int(ip.payload.flags), time.monotonic())
             with conf.L2listen(iface=interface, promisc=False) as sock:
                 with self.lock:
                     self.state = 'RUNNING'
                 deadline = time.monotonic() + 900
                 while not self.stop_event.is_set() and time.monotonic() < deadline:
                     sniff(opened_socket=sock, store=False, prn=consume, timeout=1)
+                    with self.lock:
+                        self.detector.tracker.expire(time.monotonic())
+            with self.lock:
+                self.state = 'STOPPING'
+            self.detector.close()
             with self.lock:
                 self.state = 'STOPPED'
         except Exception as exc:
+            if self.detector and not self.detector.done.is_set():
+                self.detector.close()
             with self.lock:
                 self.state = 'ERROR'
                 self.error = type(exc).__name__ + ': capture unavailable; check driver and permissions'
@@ -92,6 +105,8 @@ class Capture:
     def stop(self):
         with self.lock:
             self.stop_event.set()
+            if self.state in ('RUNNING','STARTING'):
+                self.state = 'STOPPING'
             thread = self.thread
         if thread:
             thread.join(timeout=3)
@@ -99,7 +114,7 @@ class Capture:
 
     def status(self):
         with self.lock:
-            return dict(state=self.state, error=self.error, **self.meter.snapshot())
+            return dict(state=self.state, error=self.error, detection=self.detector.snapshot() if self.detector else None, **self.meter.snapshot())
 
 
 capture = Capture()
@@ -112,6 +127,7 @@ def build_live_router(admin):
     class Start(BaseModel):
         interface: str
         authorized: bool = False
+        alerts: bool = False
     @router.get('/interfaces')
     def interfaces():
         try:
@@ -126,7 +142,7 @@ def build_live_router(admin):
         if not body.authorized:
             raise HTTPException(400, 'Authorization confirmation required')
         try:
-            capture.start(body.interface)
+            capture.start(body.interface, body.alerts)
         except ValueError as exc:
             raise HTTPException(409, str(exc))
         except Exception:
