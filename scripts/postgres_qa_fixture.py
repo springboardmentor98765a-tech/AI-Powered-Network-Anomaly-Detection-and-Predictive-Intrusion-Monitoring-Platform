@@ -45,6 +45,8 @@ elif sys.argv[1] == 'auth':
                 for path in ['/alerts/managed','/alerts/managed/1/events','/incidents','/incidents/1','/teams','/response/tasks','/response/directory','/organizations','/organizations/memberships']:
                     assert client.get(path).status_code == 403, (role,path)
                 assert client.get('/notifications').json()['records'] == []
+                assert client.post('/alerts/import',json={'flow_id':1}).status_code == 403
+                assert client.post('/ml/detect-and-alert',json={'source_reference':'qa-denied','features':{}}).status_code == 403
             else:
                 a=client.post('/organizations',json={'name':'QA Alpha'})
                 b=client.post('/organizations',json={'name':'QA Beta'})

@@ -913,7 +913,7 @@ def available_analysts_api(
 )
 def import_alert_api(
     data: AlertImportRequest,
-    user: User = Depends(current_user),
+    user: User = Depends(require_administrator),
     db: Session = Depends(get_db)
 ):
     return import_historical_alert(

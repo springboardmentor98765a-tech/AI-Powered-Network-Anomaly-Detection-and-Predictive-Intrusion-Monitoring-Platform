@@ -51,6 +51,7 @@ try:
         for module in modules:
             run(module, ['-m', 'app.test_'+module])
         run('authenticated_role_smoke', [helper, 'auth'])
+        run('live_alert_persistence', [str(ROOT / 'scripts' / 'live_alert_qa.py')])
     else:
         for module in modules + ['authenticated_role_smoke']:
             checks.append(dict(name=module,status='SKIP',reason='Fixture initialization failed'))

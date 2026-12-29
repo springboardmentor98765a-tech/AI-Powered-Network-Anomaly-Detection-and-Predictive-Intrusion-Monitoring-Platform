@@ -19,10 +19,14 @@ def generate_intrusion_forecast(records):
     times = sorted(buckets)
     # Only contiguous observed minutes; absent observations are not zero traffic.
     run = []
+    longest = []
     for t in times:
         if run and t-run[-1] != pd.Timedelta(minutes=1):
+            if len(run) >= len(longest):
+                longest = run
             run = []
         run.append(t)
+    run = run if len(run) >= len(longest) else longest
     if len(run) < 10:
         return dict(status='INSUFFICIENT_DATA', message='Need at least 10 consecutive observed minutes in the selected historical slice. Increase limit or change offset.', forecast=[], observed_minutes=len(times))
     y = np.array([np.mean([r[0] for r in buckets[t]]) for t in run])
