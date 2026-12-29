@@ -12,6 +12,7 @@ from app import models  # noqa: F401
 from app.alerts import db_models as _alert_models  # noqa: F401
 from app.anomaly import db_models as _anomaly_models  # noqa: F401
 from app.monitoring import db_models as _monitoring_models  # noqa: F401
+from app.monitoring import agent_models as _agent_models  # noqa: F401
 
 # Database configuration
 from app.database import Base, SessionLocal, engine
@@ -23,6 +24,9 @@ from app.monitoring.retention import purge_old_packets
 from app.monitoring.session_manager import monitoring_manager
 from app.alerts.escalation_service import process_sla_escalations
 
+# Agent database migration
+from app.monitoring.agent_migration import migrate_agent_device_column
+
 # API routers
 from app.routers import (
     alerts,
@@ -30,6 +34,8 @@ from app.routers import (
     audit_logs,
     auth,
     monitoring,
+    monitoring_agent,
+    monitoring_devices,
     prediction,
     roles,
     teams,
@@ -40,8 +46,11 @@ from app.routers import (
 
 logger = logging.getLogger("netshield.maintenance")
 
-# Create every table that does not exist yet
+# Create database tables that do not already exist
 Base.metadata.create_all(bind=engine)
+
+# Safely update existing capture_sessions table
+migrate_agent_device_column()
 
 MAINTENANCE_FIRST_DELAY = 30
 MAINTENANCE_INTERVAL = 600
@@ -101,7 +110,6 @@ def escalation_loop(stop: threading.Event) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Mark interrupted monitoring sessions
     try:
         monitoring_manager.mark_interrupted_sessions()
     except Exception:
@@ -172,6 +180,8 @@ app.include_router(roles.router)
 app.include_router(teams.router)
 app.include_router(audit_logs.router)
 app.include_router(monitoring.router)
+app.include_router(monitoring_agent.router)
+app.include_router(monitoring_devices.router)
 app.include_router(anomaly.router)
 app.include_router(prediction.router)
 app.include_router(ai_detection.router)
