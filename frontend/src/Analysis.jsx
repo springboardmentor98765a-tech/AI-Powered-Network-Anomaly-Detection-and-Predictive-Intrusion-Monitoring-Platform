@@ -26,7 +26,7 @@ import {
   Line
 } from "recharts";
 
-const API = "http://localhost:8000";
+const API = (import.meta.env.VITE_API_URL || "http://localhost:8000");
 
 const COLORS = [
   "#38bdf8",

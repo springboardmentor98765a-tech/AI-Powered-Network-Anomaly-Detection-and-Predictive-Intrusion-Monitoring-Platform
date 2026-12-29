@@ -117,7 +117,7 @@ export default function Dashboard({ user, onLogout }) {
         setApiError("");
 
         const response = await fetch(
-          "http://localhost:8000/monitoring/summary",
+          `${import.meta.env.VITE_API_URL || "http://localhost:8000"}/monitoring/summary`,
           { credentials: "include" }
         );
 
@@ -165,7 +165,7 @@ export default function Dashboard({ user, onLogout }) {
         }
 
         const response = await fetch(
-          `http://localhost:8000/monitoring/flows?${params.toString()}`,
+          `${import.meta.env.VITE_API_URL || "http://localhost:8000"}/monitoring/flows?${params.toString()}`,
           {
             credentials: "include",
             signal: controller.signal
@@ -209,7 +209,7 @@ export default function Dashboard({ user, onLogout }) {
     async function loadRecentTraffic() {
       try {
         const response = await fetch(
-          "http://localhost:8000/monitoring/flows?page=1&page_size=10",
+          `${import.meta.env.VITE_API_URL || "http://localhost:8000"}/monitoring/flows?page=1&page_size=10`,
           { credentials: "include" }
         );
 
