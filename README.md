@@ -22,6 +22,8 @@ It was built as an Infosys Springboard internship project. Traffic comes from an
 - [Docker deployment](#docker-deployment)
 - [First use](#first-use)
 - [Limitations](#limitations)
+- [Final submission checklist](docs/FINAL_SUBMISSION_CHECKLIST.md)
+- [Demo rehearsal runbook](docs/DEMO_REHEARSAL.md)
 
 ## Features
 
