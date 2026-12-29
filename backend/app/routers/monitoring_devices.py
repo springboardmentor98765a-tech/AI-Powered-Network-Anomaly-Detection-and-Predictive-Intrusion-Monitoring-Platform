@@ -1,4 +1,3 @@
-
 import secrets
 import uuid
 from datetime import datetime, timezone
@@ -35,11 +34,17 @@ class DeviceCommandRequest(BaseModel):
 
 
 def is_administrator(user: User) -> bool:
-    return any(role.name == "administrator" for role in user.roles)
+    return any(
+        role.role_name == "administrator"
+        for role in user.roles
+    )
 
 
 def can_manage_device(device: AgentDevice, user: User) -> bool:
-    return is_administrator(user) or device.owner_user_id == user.id
+    return (
+        is_administrator(user)
+        or device.owner_user_id == user.id
+    )
 
 
 @router.post("/register")
@@ -96,9 +101,13 @@ def list_devices(
     query = db.query(AgentDevice)
 
     if not is_administrator(user):
-        query = query.filter(AgentDevice.owner_user_id == user.id)
+        query = query.filter(
+            AgentDevice.owner_user_id == user.id
+        )
 
-    devices = query.order_by(AgentDevice.registered_at.desc()).all()
+    devices = query.order_by(
+        AgentDevice.registered_at.desc()
+    ).all()
 
     return {
         "devices": [
@@ -124,15 +133,23 @@ def revoke_device(
     user: User = Depends(device_access),
     db: Session = Depends(get_db),
 ):
-    device = db.query(AgentDevice).filter(
-        AgentDevice.id == device_id
-    ).first()
+    device = (
+        db.query(AgentDevice)
+        .filter(AgentDevice.id == device_id)
+        .first()
+    )
 
     if device is None:
-        raise HTTPException(status_code=404, detail="Device not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Device not found",
+        )
 
     if not can_manage_device(device, user):
-        raise HTTPException(status_code=403, detail="Not allowed to manage this device")
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to manage this device",
+        )
 
     if device.revoked_at is None:
         device.revoked_at = datetime.now(timezone.utc)
@@ -142,7 +159,10 @@ def revoke_device(
             AgentCommand.device_id == device.id,
             AgentCommand.status.in_(["pending", "claimed"]),
         ).update(
-            {"status": "failed", "result": "Device access revoked"},
+            {
+                "status": "failed",
+                "result": "Device access revoked",
+            },
             synchronize_session=False,
         )
 
@@ -162,18 +182,29 @@ def create_device_command(
     user: User = Depends(device_access),
     db: Session = Depends(get_db),
 ):
-    device = db.query(AgentDevice).filter(
-        AgentDevice.id == device_id
-    ).first()
+    device = (
+        db.query(AgentDevice)
+        .filter(AgentDevice.id == device_id)
+        .first()
+    )
 
     if device is None:
-        raise HTTPException(status_code=404, detail="Device not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Device not found",
+        )
 
     if not can_manage_device(device, user):
-        raise HTTPException(status_code=403, detail="Not allowed to manage this device")
+        raise HTTPException(
+            status_code=403,
+            detail="Not allowed to manage this device",
+        )
 
     if device.revoked_at is not None:
-        raise HTTPException(status_code=409, detail="Device access has been revoked")
+        raise HTTPException(
+            status_code=409,
+            detail="Device access has been revoked",
+        )
 
     command = AgentCommand(
         device_id=device.id,
