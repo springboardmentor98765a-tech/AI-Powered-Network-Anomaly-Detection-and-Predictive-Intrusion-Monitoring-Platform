@@ -9,9 +9,9 @@ def generate_intrusion_forecast(records):
     buckets = defaultdict(list)
     for row in records:
         try:
-            t = pd.to_datetime(row['timestamp'], dayfirst=True, errors='raise')
+            t = pd.to_datetime(row['timestamp'], format='mixed', dayfirst=True, errors='raise')
             risk = float(row['risk_score'])
-            if pd.isna(t) or not np.isfinite(risk) or not 0 <= risk <= 100:
+            if pd.isna(t) or t.year != 2018 or not np.isfinite(risk) or not 0 <= risk <= 100:
                 continue
             buckets[t.floor('min')].append((risk, str(row['actual_label']).strip().lower() not in ('benign','normal')))
         except (ValueError, TypeError, KeyError, OverflowError):

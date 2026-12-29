@@ -9,7 +9,7 @@ const API_URL =
 export default function HistoricalDetection() {
 
   const [limit, setLimit] = useState(100);
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(699000);
 
   const [result, setResult] = useState(null);
   const [forecast, setForecast] = useState(null);
@@ -264,7 +264,7 @@ export default function HistoricalDetection() {
                   <th>Flow ID</th>
                   <th>Timestamp</th>
                   <th>Predicted Class</th>
-                  <th>Attack Probability</th>
+                  <th>Model Attack Score</th>
                   <th>Anomaly</th>
                   <th>Risk Score</th>
                   <th>Risk Level</th>
