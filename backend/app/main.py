@@ -1374,9 +1374,9 @@ def historical_detection_api(
 def intrusion_forecast_api(
 
     limit: int = Query(
-        default=100,
+        default=500,
         ge=20,
-        le=500
+        le=2000
     ),
 
     offset: int = Query(

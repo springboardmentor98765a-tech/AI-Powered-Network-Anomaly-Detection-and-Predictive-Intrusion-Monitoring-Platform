@@ -23,10 +23,10 @@ export default function HistoricalDetection() {
       offset: String(offset)
     });
 
-  const request = async (path) => {
+  const request = async (path, overrideLimit) => {
 
     const response = await fetch(
-      `${API_URL}${path}?${params()}`,
+      `${API_URL}${path}?${overrideLimit ? new URLSearchParams({limit:String(overrideLimit),offset:String(offset)}) : params()}`,
       {
         credentials: "include"
       }
@@ -75,7 +75,7 @@ export default function HistoricalDetection() {
     try {
 
       const data = await request(
-        "/ml/intrusion-forecast"
+        "/ml/intrusion-forecast", 2000
       );
 
       setForecast(data);
@@ -195,7 +195,7 @@ export default function HistoricalDetection() {
           disabled={loading}
           onClick={runForecast}
         >
-          Generate Risk Forecast
+          Generate Risk Forecast (2,000 flows)
         </button>
 
         <button
@@ -330,7 +330,7 @@ export default function HistoricalDetection() {
 
           {forecast.status !== "COMPLETED" ? (
 
-            <p>Insufficient data for forecasting.</p>
+            <p>{forecast.message || "Insufficient data for forecasting."}</p>
 
           ) : (
 
@@ -357,6 +357,11 @@ export default function HistoricalDetection() {
 
               </div>
 
+              {forecast.validation && <div className="hd-cards">
+                {Object.entries(forecast.validation).map(([k,v])=><div className="hd-card" key={k}><span>{k.replaceAll('_',' ')}</span><strong>{v}</strong></div>)}
+                <div className="hd-card"><span>Historical attack fraction estimate (next minute)</span><strong>{(forecast.attack_fraction_estimate*100).toFixed(1)}%</strong></div>
+              </div>}
+              {forecast.limitations?.map(x=><p key={x} className="hd-muted">{x}</p>)}
               {forecast.forecast.map((item) => (
 
                 <div
@@ -365,7 +370,7 @@ export default function HistoricalDetection() {
                 >
 
                   <span>
-                    Window {item.future_window}
+                    Minute {item.future_window}
                   </span>
 
                   <div className="hd-track">

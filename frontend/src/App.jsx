@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import Dashboard from "./Dashboard";
+const Dashboard = React.lazy(() => import("./Dashboard"));
 import {
   Activity, ShieldCheck, Eye, EyeOff, Mail, LockKeyhole, UserRound,
   Building2, ArrowRight, Github, Globe2, CheckCircle2, AlertCircle
@@ -108,10 +108,12 @@ export default function App() {
 
   if (page === "dashboard") {
   return (
+    <React.Suspense fallback={<p>Loading dashboard…</p>}>
     <Dashboard
       user={user}
       onLogout={handleLogout}
     />
+    </React.Suspense>
   );
 }  
 
