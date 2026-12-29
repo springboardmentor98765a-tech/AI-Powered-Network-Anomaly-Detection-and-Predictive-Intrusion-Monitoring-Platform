@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
@@ -14,20 +13,24 @@ import Teams from "./pages/Teams";
 import AuditLogs from "./pages/AuditLogs";
 import AdminNotificationCenter from "./pages/AdminNotificationCenter";
 
+// Module 2 - Network Monitoring
 import MonitoringLayout from "./pages/monitoring/MonitoringLayout";
 import PacketCollection from "./pages/monitoring/PacketCollection";
 import TrafficMonitoring from "./pages/monitoring/TrafficMonitoring";
 import ProtocolAnalysis from "./pages/monitoring/ProtocolAnalysis";
 import TrafficVisualization from "./pages/monitoring/TrafficVisualization";
+import ManagedDevices from "./pages/monitoring/ManagedDevices";
 import { MONITORING_ROLES } from "./pages/monitoring/config";
 
+// Module 3 - Anomaly Detection
 import AnomalyDetection from "./pages/anomaly/AnomalyDetection";
 import { ANOMALY_ROLES } from "./pages/anomaly/config";
 
+// Module 4 and 7
 import IntrusionPrediction from "./pages/IntrusionPrediction";
 import AIDetection from "./pages/AIDetection";
 
-// Module 5
+// Module 5 - Alert Management
 import AlertManagement from "./pages/AlertManagement";
 import MyAssignedIncidents from "./pages/MyAssignedIncidents";
 
@@ -66,32 +69,162 @@ function App() {
                 index
                 element={<Navigate to="packet-collection" replace />}
               />
-              <Route path="packet-collection" element={<PacketCollection />} />
-              <Route path="traffic-monitoring" element={<TrafficMonitoring />} />
-              <Route path="protocol-analysis" element={<ProtocolAnalysis />} />
-              <Route path="traffic-visualization" element={<TrafficVisualization />} />
+
+              <Route
+                path="packet-collection"
+                element={<PacketCollection />}
+              />
+
+              <Route
+                path="traffic-monitoring"
+                element={<TrafficMonitoring />}
+              />
+
+              <Route
+                path="protocol-analysis"
+                element={<ProtocolAnalysis />}
+              />
+
+              <Route
+                path="traffic-visualization"
+                element={<TrafficVisualization />}
+              />
+
+              {/* Remote Device Management */}
+              <Route
+                path="managed-devices"
+                element={
+                  <ProtectedRoute
+                    roles={["administrator", "security_analyst"]}
+                  >
+                    <ManagedDevices />
+                  </ProtectedRoute>
+                }
+              />
             </Route>
 
-            {/* Module 3 - Anomaly Detection: each navigation item has its own URL */}
-            <Route path="/anomaly-detection" element={<Navigate to="/anomaly-detection/network-behavior" replace />} />
-            <Route path="/anomaly-detection/network-behavior" element={<ProtectedRoute roles={ANOMALY_ROLES}><AnomalyDetection initialTab="behavior" /></ProtectedRoute>} />
-            <Route path="/anomaly-detection/suspicious-activity" element={<ProtectedRoute roles={ANOMALY_ROLES}><AnomalyDetection initialTab="suspicious" /></ProtectedRoute>} />
-            <Route path="/anomaly-detection/pattern-recognition" element={<ProtectedRoute roles={ANOMALY_ROLES}><AnomalyDetection initialTab="patterns" /></ProtectedRoute>} />
-            <Route path="/anomaly-detection/classification" element={<ProtectedRoute roles={ANOMALY_ROLES}><AnomalyDetection initialTab="classification" /></ProtectedRoute>} />
+            {/* Module 3 - Anomaly Detection */}
+            <Route
+              path="/anomaly-detection"
+              element={
+                <Navigate
+                  to="/anomaly-detection/network-behavior"
+                  replace
+                />
+              }
+            />
 
-            {/* Module 4 - Intrusion Prediction: preserve the existing ML-backed component */}
-            <Route path="/intrusion-prediction" element={<Navigate to="/intrusion-prediction/threat-prediction" replace />} />
-            <Route path="/intrusion-prediction/threat-prediction" element={<ProtectedRoute roles={ANOMALY_ROLES}><IntrusionPrediction initialTab="threats" /></ProtectedRoute>} />
-            <Route path="/intrusion-prediction/attack-probability" element={<ProtectedRoute roles={ANOMALY_ROLES}><IntrusionPrediction initialTab="probability" /></ProtectedRoute>} />
-            <Route path="/intrusion-prediction/risk-scoring" element={<ProtectedRoute roles={ANOMALY_ROLES}><IntrusionPrediction initialTab="risk" /></ProtectedRoute>} />
-            <Route path="/intrusion-prediction/forecasting" element={<ProtectedRoute roles={ANOMALY_ROLES}><IntrusionPrediction initialTab="forecast" /></ProtectedRoute>} />
+            <Route
+              path="/anomaly-detection/network-behavior"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <AnomalyDetection initialTab="behavior" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/anomaly-detection/suspicious-activity"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <AnomalyDetection initialTab="suspicious" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/anomaly-detection/pattern-recognition"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <AnomalyDetection initialTab="patterns" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/anomaly-detection/classification"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <AnomalyDetection initialTab="classification" />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Module 4 - Intrusion Prediction */}
+            <Route
+              path="/intrusion-prediction"
+              element={
+                <Navigate
+                  to="/intrusion-prediction/threat-prediction"
+                  replace
+                />
+              }
+            />
+
+            <Route
+              path="/intrusion-prediction/threat-prediction"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <IntrusionPrediction initialTab="threats" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/intrusion-prediction/attack-probability"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <IntrusionPrediction initialTab="probability" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/intrusion-prediction/risk-scoring"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <IntrusionPrediction initialTab="risk" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/intrusion-prediction/forecasting"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <IntrusionPrediction initialTab="forecast" />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Module 7 - AI Detection */}
-            <Route path="/ai-detection" element={<ProtectedRoute roles={ANOMALY_ROLES}><AIDetection /></ProtectedRoute>} />
+            <Route
+              path="/ai-detection"
+              element={
+                <ProtectedRoute roles={ANOMALY_ROLES}>
+                  <AIDetection />
+                </ProtectedRoute>
+              }
+            />
 
-            {/* User Management submenu pages - retain their original permissions */}
-            <Route path="/users" element={<ProtectedRoute roles={["administrator"]}><Users /></ProtectedRoute>} />
-            <Route path="/roles" element={<ProtectedRoute roles={["administrator"]}><Roles /></ProtectedRoute>} />
+            {/* User Management */}
+            <Route
+              path="/users"
+              element={
+                <ProtectedRoute roles={["administrator"]}>
+                  <Users />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/roles"
+              element={
+                <ProtectedRoute roles={["administrator"]}>
+                  <Roles />
+                </ProtectedRoute>
+              }
+            />
 
             {/* Admin Notification Center */}
             <Route
@@ -108,7 +241,11 @@ function App() {
               path="/teams"
               element={
                 <ProtectedRoute
-                  roles={["administrator", "team_lead", "security_analyst"]}
+                  roles={[
+                    "administrator",
+                    "team_lead",
+                    "security_analyst",
+                  ]}
                 >
                   <Teams />
                 </ProtectedRoute>
@@ -119,27 +256,112 @@ function App() {
             <Route
               path="/audit-logs"
               element={
-                <ProtectedRoute roles={["administrator", "team_lead"]}>
+                <ProtectedRoute
+                  roles={["administrator", "team_lead"]}
+                >
                   <AuditLogs />
                 </ProtectedRoute>
               }
             />
 
-            {/* Module 5 - Alert Management: separate URLs, shared existing data-backed page */}
-            <Route path="/alerts" element={<Navigate to="/alert-management/security-alerts" replace />} />
-            <Route path="/alert-management/security-alerts" element={<ProtectedRoute roles={["administrator", "security_analyst", "team_lead"]}><AlertManagement initialTab="alerts" /></ProtectedRoute>} />
-            <Route path="/alert-management/incidents" element={<ProtectedRoute roles={["administrator", "security_analyst", "team_lead"]}><AlertManagement initialTab="incidents" /></ProtectedRoute>} />
-            <Route path="/alert-management/sla" element={<ProtectedRoute roles={["administrator", "security_analyst", "team_lead"]}><AlertManagement initialTab="sla" /></ProtectedRoute>} />
-            <Route path="/alert-management/reports" element={<ProtectedRoute roles={["administrator", "security_analyst", "team_lead"]}><AlertManagement initialTab="reports" /></ProtectedRoute>} />
+            {/* Module 5 - Alert Management */}
+            <Route
+              path="/alerts"
+              element={
+                <Navigate
+                  to="/alert-management/security-alerts"
+                  replace
+                />
+              }
+            />
 
-            {/* Keep the existing analyst work queue route available */}
-            <Route path="/my-assigned-incidents" element={<ProtectedRoute roles={["security_analyst"]}><MyAssignedIncidents /></ProtectedRoute>} />
-            {/* Backward-compatible reports URL */}
-            <Route path="/reports" element={<Navigate to="/alert-management/reports" replace />} />
+            <Route
+              path="/alert-management/security-alerts"
+              element={
+                <ProtectedRoute
+                  roles={[
+                    "administrator",
+                    "security_analyst",
+                    "team_lead",
+                  ]}
+                >
+                  <AlertManagement initialTab="alerts" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/alert-management/incidents"
+              element={
+                <ProtectedRoute
+                  roles={[
+                    "administrator",
+                    "security_analyst",
+                    "team_lead",
+                  ]}
+                >
+                  <AlertManagement initialTab="incidents" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/alert-management/sla"
+              element={
+                <ProtectedRoute
+                  roles={[
+                    "administrator",
+                    "security_analyst",
+                    "team_lead",
+                  ]}
+                >
+                  <AlertManagement initialTab="sla" />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/alert-management/reports"
+              element={
+                <ProtectedRoute
+                  roles={[
+                    "administrator",
+                    "security_analyst",
+                    "team_lead",
+                  ]}
+                >
+                  <AlertManagement initialTab="reports" />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Analyst Work Queue */}
+            <Route
+              path="/my-assigned-incidents"
+              element={
+                <ProtectedRoute roles={["security_analyst"]}>
+                  <MyAssignedIncidents />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Backward-compatible Reports URL */}
+            <Route
+              path="/reports"
+              element={
+                <Navigate
+                  to="/alert-management/reports"
+                  replace
+                />
+              }
+            />
           </Route>
 
           {/* Redirect unknown routes */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to="/dashboard" replace />}
+          />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

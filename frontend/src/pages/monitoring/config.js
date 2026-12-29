@@ -7,6 +7,11 @@ export const MONITORING_SECTIONS = [
   { key: "traffic-monitoring", label: "Traffic Monitoring", path: "/network-monitoring/traffic-monitoring" },
   { key: "protocol-analysis", label: "Protocol Analysis", path: "/network-monitoring/protocol-analysis" },
   { key: "traffic-visualization", label: "Traffic Visualization", path: "/network-monitoring/traffic-visualization" },
+    {
+    key: "managed-devices",
+    label: "Managed Devices",
+    path: "/network-monitoring/managed-devices",
+  },
 ];
 
 export const TIME_RANGES = [
