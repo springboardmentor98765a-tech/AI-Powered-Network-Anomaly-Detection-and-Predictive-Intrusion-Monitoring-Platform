@@ -19,6 +19,62 @@ export default function App() {
     role: "SECURITY_ANALYST", organization_name: ""
   });
 
+
+  React.useEffect(() => {
+    let active = true;
+    let checking = false;
+
+    const verifySession = async () => {
+      if (checking) return;
+      checking = true;
+
+      try {
+        const response = await fetch(`${API}/auth/me`, {
+          credentials: "include",
+          cache: "no-store"
+        });
+
+        if (!active) return;
+
+        if (response.ok) {
+          const account = await response.json();
+          if (!active) return;
+          setUser(account);
+          setPage("dashboard");
+        } else if (
+          response.status === 401 ||
+          response.status === 403
+        ) {
+          setUser(null);
+          setPage("auth");
+
+          if (page === "dashboard") {
+            setMode("login");
+            setNotice({
+              type: "error",
+              text: "Your session has expired. Please sign in again."
+            });
+          }
+        }
+      } catch {
+        // Temporary network errors do not imply logout.
+      } finally {
+        checking = false;
+      }
+    };
+
+    verifySession();
+
+    const timer = page === "dashboard"
+      ? setInterval(verifySession, 15000)
+      : null;
+
+    return () => {
+      active = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [page]);
+
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
   const switchMode = (next) => {
     setMode(next);

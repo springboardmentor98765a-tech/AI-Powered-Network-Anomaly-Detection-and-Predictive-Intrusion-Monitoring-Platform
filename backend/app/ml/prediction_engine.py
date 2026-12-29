@@ -265,3 +265,58 @@ def predict_network_flow(features: dict):
 
         "assessment": assessment
     }
+
+
+def predict_network_flows(input_data):
+    """Batch inference using the existing trained models."""
+
+    input_data = input_data.loc[:, FEATURE_COLUMNS].astype(float)
+
+    if input_data.empty:
+        return []
+
+    classifier = load_classifier()
+    anomaly_detector = load_anomaly_detector()
+
+    probabilities = classifier.predict_proba(input_data)
+    predictions = classifier.classes_[probabilities.argmax(axis=1)]
+    scores = anomaly_detector.score_samples(input_data)
+
+    results = []
+
+    for predicted, probs, score in zip(
+        predictions, probabilities, scores
+    ):
+        predicted_class = str(predicted)
+        confidence = float(probs.max())
+        anomaly_score = float(score)
+        is_anomaly = bool(anomaly_score <= ANOMALY_THRESHOLD)
+
+        results.append({
+            "engine": ENGINE_NAME,
+            "engine_version": ENGINE_VERSION,
+            "mode": ENGINE_MODE,
+            "random_forest": {
+                "predicted_class": predicted_class,
+                "confidence": round(confidence, 6),
+                "confidence_level": get_confidence_level(confidence),
+                "class_probabilities": {
+                    str(label): round(float(probability), 6)
+                    for label, probability in zip(
+                        classifier.classes_, probs
+                    )
+                }
+            },
+            "isolation_forest": {
+                "anomaly_score": round(anomaly_score, 6),
+                "threshold": ANOMALY_THRESHOLD,
+                "is_anomaly": is_anomaly
+            },
+            "assessment": assess_risk(
+                predicted_class,
+                confidence,
+                is_anomaly
+            )
+        })
+
+    return results

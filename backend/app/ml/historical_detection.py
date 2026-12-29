@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .features import FEATURE_COLUMNS
-from .prediction_engine import predict_network_flow
+from .prediction_engine import predict_network_flows
 
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -57,16 +57,52 @@ def run_historical_detection(
     offset: int = 0
 ):
 
-    if not DATASET_PATH.exists():
-        raise FileNotFoundError("Historical dataset not found.")
+    parquet_path = BACKEND_DIR / "data" / "processed" / "historical_ai.parquet"
 
-    df = pd.read_csv(
-        DATASET_PATH,
-        usecols=FEATURE_COLUMNS + ["Timestamp", "Label"],
-        skiprows=range(1, offset + 1),
-        nrows=limit,
-        low_memory=False
-    )
+    if parquet_path.exists():
+        import pyarrow.parquet as pq
+
+        parquet = pq.ParquetFile(parquet_path)
+        frames = []
+        remaining = limit
+        position = 0
+
+        for i in range(parquet.num_row_groups):
+            size = parquet.metadata.row_group(i).num_rows
+
+            if position + size <= offset:
+                position += size
+                continue
+
+            start = max(0, offset - position)
+            table = parquet.read_row_group(
+                i, columns=FEATURE_COLUMNS + ["Timestamp", "Label"]
+            )
+            selected = table.slice(start, remaining)
+            frames.append(selected.to_pandas())
+            remaining -= selected.num_rows
+            position += size
+
+            if remaining <= 0:
+                break
+
+        df = (
+            pd.concat(frames, ignore_index=True)
+            if frames else
+            pd.DataFrame(columns=FEATURE_COLUMNS + ["Timestamp", "Label"])
+        )
+
+    elif DATASET_PATH.exists():
+        df = pd.read_csv(
+            DATASET_PATH,
+            usecols=FEATURE_COLUMNS + ["Timestamp", "Label"],
+            skiprows=range(1, offset + 1),
+            nrows=limit,
+            low_memory=False
+        )
+
+    else:
+        raise FileNotFoundError("Historical dataset not found.")
 
     for column in FEATURE_COLUMNS:
 
@@ -83,20 +119,16 @@ def run_historical_detection(
 
     risk_counts = Counter()
 
-    skipped = 0
+    valid = df.dropna(subset=FEATURE_COLUMNS)
+    skipped = len(df) - len(valid)
 
-    for index, row in df.iterrows():
+    predictions = predict_network_flows(
+        valid[FEATURE_COLUMNS]
+    )
 
-        if row[FEATURE_COLUMNS].isna().any():
-            skipped += 1
-            continue
-
-        features = {
-            column: float(row[column])
-            for column in FEATURE_COLUMNS
-        }
-
-        result = predict_network_flow(features)
+    for (index, row), result in zip(
+        valid.iterrows(), predictions
+    ):
 
         risk = assess_risk(result)
 
