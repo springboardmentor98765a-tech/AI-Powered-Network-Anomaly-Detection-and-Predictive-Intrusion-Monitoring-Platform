@@ -69,6 +69,13 @@ class Settings:
     # At most one email per attacker + attack type in this many minutes (stops inbox floods)
     ALERT_EMAIL_COOLDOWN_MINUTES: int = int(os.getenv("ALERT_EMAIL_COOLDOWN_MINUTES", "15"))
 
+    # Optional first-admin bootstrap for hosts without an interactive shell.
+    # These are used only when the database has no active administrator.
+    BOOTSTRAP_ADMIN_USERNAME: str = os.getenv("BOOTSTRAP_ADMIN_USERNAME", "").strip()
+    BOOTSTRAP_ADMIN_EMAIL: str = os.getenv("BOOTSTRAP_ADMIN_EMAIL", "").strip()
+    BOOTSTRAP_ADMIN_PASSWORD: str = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
+    BOOTSTRAP_ADMIN_FULL_NAME: str = os.getenv("BOOTSTRAP_ADMIN_FULL_NAME", "").strip()
+
 
 settings = Settings()
 settings.CORS_ORIGINS = [origin.strip() for origin in settings.CORS_ORIGINS if origin.strip()]

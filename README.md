@@ -327,6 +327,12 @@ python -m app.create_admin --username admin --email admin@example.com
 
 Run it again with the same username to reset that password. Other people register on the sign-in page and an administrator approves them under **User administration**.
 
+For a deployment without interactive Shell access, set `BOOTSTRAP_ADMIN_USERNAME`,
+`BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD` in the service environment,
+then redeploy once. The first startup creates the administrator only when no active
+administrator exists. Sign in, remove `BOOTSTRAP_ADMIN_PASSWORD` from the service
+environment, and redeploy again. The password is never printed in startup logs.
+
 ## Threat-intelligence feed
 
 `backend/threat_feed.csv` lists known-bad IP addresses with the columns `ip,tag,country`. It is empty on purpose: reputation data must be current and come from a source you trust. A free option is the [Feodo Tracker blocklist](https://feodotracker.abuse.ch/blocklist/) by abuse.ch; copy its addresses into the `ip` column. The file is read again when it changes, without a restart.

@@ -16,6 +16,7 @@ import sys
 from app import models
 from app.auth import hash_password
 from app.database import Base, SessionLocal, engine, migrate_missing_columns
+from app.config import settings
 
 
 def has_admin() -> bool:
@@ -49,6 +50,45 @@ def create_admin(username: str, email: str, password: str, full_name: str = "") 
         return action
     finally:
         db.close()
+
+
+def bootstrap_admin_from_environment() -> str | None:
+    """Create the first administrator from one-time deployment variables.
+
+    This is intended for hosts where an interactive shell is unavailable. It
+    never changes an existing administrator and never prints the password.
+    Remove BOOTSTRAP_ADMIN_PASSWORD from the host after the first successful
+    startup.
+    """
+    if has_admin():
+        return None
+
+    values = {
+        "BOOTSTRAP_ADMIN_USERNAME": settings.BOOTSTRAP_ADMIN_USERNAME,
+        "BOOTSTRAP_ADMIN_EMAIL": settings.BOOTSTRAP_ADMIN_EMAIL,
+        "BOOTSTRAP_ADMIN_PASSWORD": settings.BOOTSTRAP_ADMIN_PASSWORD,
+    }
+    provided = {name: bool(value) for name, value in values.items()}
+    if not any(provided.values()):
+        return None
+    missing = [name for name, is_set in provided.items() if not is_set]
+    if missing:
+        print(f"[startup] Admin bootstrap skipped; missing: {', '.join(missing)}")
+        return None
+    if len(settings.BOOTSTRAP_ADMIN_PASSWORD.encode()) < 8 or len(settings.BOOTSTRAP_ADMIN_PASSWORD.encode()) > 72:
+        print("[startup] Admin bootstrap skipped; password must be 8-72 bytes long.")
+        return None
+
+    try:
+        return create_admin(
+            settings.BOOTSTRAP_ADMIN_USERNAME,
+            settings.BOOTSTRAP_ADMIN_EMAIL,
+            settings.BOOTSTRAP_ADMIN_PASSWORD,
+            settings.BOOTSTRAP_ADMIN_FULL_NAME,
+        )
+    except ValueError as exc:
+        print(f"[startup] Admin bootstrap skipped: {exc}")
+        return None
 
 
 def main() -> int:

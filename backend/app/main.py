@@ -16,7 +16,7 @@ from app.config import settings
 from app.database import Base, engine, migrate_missing_columns
 from app.ml.predictor import predictor
 from app.routers import alerts, analytics, auth, detection, system, traffic, users
-from app.create_admin import has_admin
+from app.create_admin import bootstrap_admin_from_environment, has_admin
 from app.services.live_sensor import start_live_sensor, stop_live_sensor
 
 
@@ -26,7 +26,11 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     migrate_missing_columns()  # upgrade older databases in place
     if not has_admin():
-        print("[startup] No administrator yet. Create one: python -m app.create_admin --username NAME --email EMAIL")
+        action = bootstrap_admin_from_environment()
+        if action:
+            print(f"[startup] Bootstrap administrator {action} successfully.")
+        else:
+            print("[startup] No administrator yet. Create one: python -m app.create_admin --username NAME --email EMAIL")
     await asyncio.to_thread(predictor.load)  # load (or first-time train) the AI models
     if settings.LIVE_SENSOR_ENABLED:
         try:
