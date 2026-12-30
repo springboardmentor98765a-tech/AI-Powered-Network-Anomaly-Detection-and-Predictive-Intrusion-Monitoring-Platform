@@ -2,6 +2,8 @@
 import os
 from types import SimpleNamespace
 
+import pytest
+
 from app import config
 from app.config import settings
 from app.services import notifier
@@ -79,3 +81,26 @@ def test_gmail_app_password_spaces_and_verified_tls(monkeypatch):
     notifier.send_email("s", "b")
     assert calls == {"verify": notifier.ssl.CERT_REQUIRED, "password": "abcdefghijklmnop",
                      "to": "a@example.com"}
+
+
+def test_brevo_is_used_when_its_key_is_set(monkeypatch):
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append((url, kwargs))
+        return SimpleNamespace(is_error=len(calls) > 1, status_code=400, text="sender not valid")
+
+    monkeypatch.setattr(settings, "BREVO_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "ALERT_EMAIL_FROM", "")
+    monkeypatch.setattr(settings, "ALERT_EMAIL_TO", "a@example.com, b@example.com")
+    assert not notifier.email_configured()                     # the sender is required
+    monkeypatch.setattr(settings, "ALERT_EMAIL_FROM", "soc@example.com")
+    assert notifier.email_configured()
+
+    monkeypatch.setattr(notifier.httpx, "post", fake_post)
+    notifier.send_email("s", "b")
+    url, sent = calls[0]
+    assert url.startswith("https://api.brevo.com/") and sent["headers"] == {"api-key": "test-key"}
+    assert sent["json"]["to"] == [{"email": "a@example.com"}, {"email": "b@example.com"}]
+    with pytest.raises(RuntimeError, match="sender not valid"):
+        notifier.send_email("s", "b")

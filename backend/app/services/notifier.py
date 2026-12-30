@@ -5,7 +5,8 @@ Live alerts, uploads that contain alerts, and new incidents are announced on
 every configured channel:
   - console: always
   - Slack:   when SLACK_WEBHOOK_URL is set
-  - email:   when SMTP_HOST, SMTP_USER, SMTP_PASSWORD and ALERT_EMAIL_TO are set
+  - email:   when SMTP_HOST, SMTP_USER, SMTP_PASSWORD and ALERT_EMAIL_TO are set,
+             or BREVO_API_KEY, ALERT_EMAIL_FROM and ALERT_EMAIL_TO (hosts that block SMTP)
 
 Slack and email are sent in a background thread so detection never waits for a
 mail server, and at most once per attacker + attack type every
@@ -32,16 +33,35 @@ _smtp_lock = threading.Lock()
 
 
 def email_configured() -> bool:
-    return bool(settings.SMTP_HOST and settings.SMTP_USER and settings.SMTP_PASSWORD
-                and settings.ALERT_EMAIL_TO)
+    return not _missing_settings()
+
+
+def _missing_settings() -> list[str]:
+    names = (("BREVO_API_KEY", "ALERT_EMAIL_FROM", "ALERT_EMAIL_TO") if settings.BREVO_API_KEY
+             else ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "ALERT_EMAIL_TO"))
+    return [name for name in names if not getattr(settings, name)]
 
 
 def _recipients() -> list[str]:
     return [a.strip() for a in settings.ALERT_EMAIL_TO.split(",") if a.strip()]
 
 
+def _send_with_brevo(subject: str, body: str) -> None:
+    response = httpx.post(
+        "https://api.brevo.com/v3/smtp/email", timeout=15,
+        headers={"api-key": settings.BREVO_API_KEY},
+        json={"sender": {"name": "NetShield AI", "email": settings.ALERT_EMAIL_FROM},
+              "to": [{"email": address} for address in _recipients()],
+              "subject": subject, "textContent": body})
+    if response.is_error:  # Brevo explains the problem, for example an unverified sender
+        raise RuntimeError(f"Brevo answered {response.status_code}: {response.text[:300]}")
+
+
 def send_email(subject: str, body: str) -> None:
     """Send one email. Raises on failure (callers decide how to report it)."""
+    if settings.BREVO_API_KEY:
+        _send_with_brevo(subject, body)
+        return
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = settings.SMTP_USER
@@ -163,12 +183,12 @@ def notify(alert) -> None:
 
 if __name__ == "__main__":
     # Quick self-check:  python -m app.services.notifier
-    missing = [name for name in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "ALERT_EMAIL_TO")
-               if not getattr(settings, name)]
+    missing = _missing_settings()
     if missing:
         print("Email is not configured. Missing in backend/.env: " + ", ".join(missing))
         raise SystemExit(1)
-    print(f"Sending a test email via {settings.SMTP_HOST}:{settings.SMTP_PORT} "
+    service = "Brevo" if settings.BREVO_API_KEY else f"{settings.SMTP_HOST}:{settings.SMTP_PORT}"
+    print(f"Sending a test email via {service} "
           f"to {', '.join(_recipients())} ...")
     try:
         send_email("NetShield AI test email",

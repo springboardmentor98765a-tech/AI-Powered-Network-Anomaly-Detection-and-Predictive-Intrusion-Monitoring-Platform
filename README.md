@@ -315,6 +315,8 @@ Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `ALERT_EMAIL_
 python -m app.services.notifier
 ```
 
+On a host that blocks SMTP (such as Render's free plan), use [Brevo](https://www.brevo.com) instead: verify a sender address there, then set `BREVO_API_KEY`, `ALERT_EMAIL_FROM` (the verified sender) and `ALERT_EMAIL_TO`.
+
 Then restart the backend. You get an email for every live sensor alert (Medium, High or Critical), one summary for each uploaded file that produces alerts, and one for each new incident. Emails go out in the background, live alerts are limited to `ALERT_EMAIL_MAX_PER_HOUR` (default 30), and repeats of the same attack from the same IP are muted for `ALERT_EMAIL_COOLDOWN_MINUTES` (default 15). For Docker, put the same keys in the root `.env`. `backend/.env` is ignored by Git.
 
 ## Accounts
@@ -444,7 +446,7 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-The test suite (43 tests) covers health, CORS, authentication, failed-login handling, RBAC, team-lead approval, sensor permissions, dashboard APIs, analytics totals, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing (UTF-8 BOM, quoted `Info` fields, Windows-1252, TLS/HTTP rows), empty first start, threat feed, admin bootstrap, email-alert cooldown, `.env` loading, the training pipeline, dataset loading, behavioural analysis, and model validation.
+The test suite (44 tests) covers health, CORS, authentication, failed-login handling, RBAC, team-lead approval, sensor permissions, dashboard APIs, analytics totals, incidents, traffic statistics, filters, project CSV uploads, Wireshark upload parsing (UTF-8 BOM, quoted `Info` fields, Windows-1252, TLS/HTTP rows), empty first start, threat feed, admin bootstrap, email-alert cooldown, `.env` loading, the training pipeline, dataset loading, behavioural analysis, and model validation.
 
 Tests always use a temporary database (see `tests/conftest.py`), so running them never changes your development `netshield.db`.
 

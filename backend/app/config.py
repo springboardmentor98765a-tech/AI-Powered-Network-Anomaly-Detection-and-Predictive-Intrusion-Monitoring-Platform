@@ -65,6 +65,9 @@ class Settings:
     SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
     SMTP_USER: str = os.getenv("SMTP_USER", "")
     SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    # Alternative to SMTP for hosts that block it (Render free): Brevo's HTTPS email API
+    BREVO_API_KEY: str = os.getenv("BREVO_API_KEY", "").strip()
+    ALERT_EMAIL_FROM: str = os.getenv("ALERT_EMAIL_FROM", "").strip()  # sender verified in Brevo
     ALERT_EMAIL_TO: str = os.getenv("ALERT_EMAIL_TO", "")  # comma-separated for several people
     # At most one email per attacker + attack type in this many minutes (stops inbox floods)
     ALERT_EMAIL_COOLDOWN_MINUTES: int = int(os.getenv("ALERT_EMAIL_COOLDOWN_MINUTES", "15"))

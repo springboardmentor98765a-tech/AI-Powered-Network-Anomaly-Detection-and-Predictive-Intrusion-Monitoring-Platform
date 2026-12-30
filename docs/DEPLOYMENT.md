@@ -32,7 +32,7 @@ Vercel hosts the Next.js frontend. The backend runs elsewhere because its machin
 3. **Backend:** on a Docker host such as [Render](https://render.com/docs/free), create a web service with root directory `backend` and the included `Dockerfile`. Set `ENVIRONMENT=production`, `SECRET_KEY` (long random text), `DATABASE_URL`, and `CORS_ORIGINS` (the exact Vercel address, without a final `/`). Open `/api/health` to check it.
 4. **Frontend:** in Vercel, import the repository with root directory `frontend`, or run `npx vercel` inside `frontend/`. Set `NEXT_PUBLIC_API_URL` to the backend's HTTPS address, then deploy. Redeploy after changing it, because it is fixed at build time.
 
-Limits: Render's free services sleep when idle, so open the site a few minutes before a demo. They also [block SMTP ports 25, 465 and 587](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports), so Gmail alerts do not work there. Run the backend on your own computer, or on a host that allows SMTP, for email alerts. The live sensor also needs a computer on the monitored network.
+Limits: Render's free services sleep when idle, so open the site a few minutes before a demo. They also [block SMTP ports 25, 465 and 587](https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports), so Gmail alerts do not work there; set the Brevo variables described in the README instead. The live sensor also needs a computer on the monitored network.
 
 ## Where to host it (free options first)
 
