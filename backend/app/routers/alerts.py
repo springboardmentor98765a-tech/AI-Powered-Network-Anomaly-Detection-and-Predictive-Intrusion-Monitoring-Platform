@@ -10,6 +10,7 @@ from app import models, schemas
 from app.audit import log_action
 from app.auth import get_current_user, require_role
 from app.database import get_db
+from app.services.notifier import notify_incident
 
 router = APIRouter(prefix="/api", tags=["Alerts & Incidents"])
 
@@ -114,6 +115,7 @@ def create_incident(body: schemas.IncidentCreate, request: Request, db: Session 
     db.commit()
     db.refresh(inc)
     log_action(db, user, "incident_created", f"#{inc.id} {inc.title} ({len(body.alert_ids)} alerts)", request)
+    notify_incident(inc, user.username, len(inc.alerts))
     return _incident_out(inc)
 
 

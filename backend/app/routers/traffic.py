@@ -35,6 +35,7 @@ from app.database import get_db, utcnow
 from app.ml.features import ATTACK_CLASSES, CICIDS_COLUMNS, FEATURES, PROTOCOL_NAME, map_cicids_label
 from app.ml.predictor import predictor
 from app.services.pipeline import analyze, process_flow
+from app.services.notifier import notify_upload
 from app.services.live_sensor import sensor_status, start_live_sensor, stop_live_sensor
 
 
@@ -1438,12 +1439,16 @@ async def upload_flows(
                 records.append(record)
 
         # The AI judges the whole file at once, which is far faster than row by row
+        alert_levels = Counter()
         for record, prediction in zip(records, predictor.predict_many(records)):
             try:
                 with db.begin_nested():
                     row = process_flow(db, record, source=upload_source, commit=False, prediction=prediction)
                     counts[row.predicted_attack] += 1
                     rows_processed += 1
+                    if row.risk_level in ("Medium", "High", "Critical") and (
+                            row.predicted_attack != "BENIGN" or row.is_anomaly):  # same rule as the pipeline
+                        alert_levels[row.risk_level] += 1
                     labelled += row.true_label is not None
                     correct += row.true_label == row.predicted_attack
             except Exception:
@@ -1457,6 +1462,8 @@ async def upload_flows(
             400,
             "CSV processing failed. No rows from this upload were committed."
         )
+
+    notify_upload(file.filename or "CSV file", alert_levels)
 
     log_action(
         db,

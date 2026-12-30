@@ -303,7 +303,7 @@ Measured on real rows the models never saw (25% of the sample, about half of the
 
 UNSW-NB15 is harder: its files have no port numbers, and its attack names only roughly match the six classes used here (for example, `Exploits` is mapped to `WebAttack`; types without a match, such as `Fuzzers` and `Generic`, are left out). Training and test rows come from the same recordings, so expect different results on another network.
 
-### 5. Optional email alerts for High/Critical alerts
+### 5. Optional email alerts for alerts and incidents
 
 ```bash
 cp .env.example .env      # run inside backend/, then edit backend/.env
@@ -315,7 +315,7 @@ Fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `ALERT_EMAIL_
 python -m app.services.notifier
 ```
 
-Then restart the backend. Only live sensor traffic sends alerts, emails go out in the background, and repeats of the same attack from the same IP are muted for `ALERT_EMAIL_COOLDOWN_MINUTES` (default 15). For Docker, put the same keys in the root `.env`. `backend/.env` is ignored by Git.
+Then restart the backend. You get an email for every live sensor alert (Medium, High or Critical), one summary for each uploaded file that produces alerts, and one for each new incident. Emails go out in the background, live alerts are limited to `ALERT_EMAIL_MAX_PER_HOUR` (default 30), and repeats of the same attack from the same IP are muted for `ALERT_EMAIL_COOLDOWN_MINUTES` (default 15). For Docker, put the same keys in the root `.env`. `backend/.env` is ignored by Git.
 
 ## Accounts
 

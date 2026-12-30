@@ -68,6 +68,8 @@ class Settings:
     ALERT_EMAIL_TO: str = os.getenv("ALERT_EMAIL_TO", "")  # comma-separated for several people
     # At most one email per attacker + attack type in this many minutes (stops inbox floods)
     ALERT_EMAIL_COOLDOWN_MINUTES: int = int(os.getenv("ALERT_EMAIL_COOLDOWN_MINUTES", "15"))
+    # Most live-alert emails in one hour, so Gmail does not block the account
+    ALERT_EMAIL_MAX_PER_HOUR: int = int(os.getenv("ALERT_EMAIL_MAX_PER_HOUR", "30"))
 
     # Optional first-admin bootstrap for hosts without an interactive shell.
     # These are used only when the database has no active administrator.

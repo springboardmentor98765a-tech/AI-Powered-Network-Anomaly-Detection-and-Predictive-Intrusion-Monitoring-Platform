@@ -13,7 +13,7 @@ def _alert(src="203.0.113.9", attack="DDoS", severity="Critical", alert_id=1):
                            dst_port=80, risk_score=97)
 
 
-def test_email_alerts_use_cooldown_and_skip_medium(monkeypatch):
+def test_email_alerts_use_cooldown_and_cover_uploads_and_incidents(monkeypatch):
     sent = []
     monkeypatch.setattr(settings, "SMTP_HOST", "smtp.example.com")
     monkeypatch.setattr(settings, "SMTP_USER", "soc@example.com")
@@ -21,18 +21,28 @@ def test_email_alerts_use_cooldown_and_skip_medium(monkeypatch):
     monkeypatch.setattr(settings, "ALERT_EMAIL_TO", "a@example.com, b@example.com")
     monkeypatch.setattr(settings, "ALERT_EMAIL_COOLDOWN_MINUTES", 15)
     monkeypatch.setattr(notifier, "_last_sent", {})
+    monkeypatch.setattr(notifier, "_sent_times", [])
     monkeypatch.setattr(notifier, "send_email", lambda subject, body: sent.append(subject))
     # run the background delivery immediately so the test can check it
     monkeypatch.setattr(notifier.threading, "Thread",
                         lambda target, args, daemon: SimpleNamespace(start=lambda: target(*args)))
 
-    notifier.notify(_alert(severity="Medium"))                 # Medium: never emailed
+    notifier.notify(_alert(severity="Medium", attack="Botnet"))  # Medium: emailed
     notifier.notify(_alert(alert_id=1))                        # first Critical: emailed
     notifier.notify(_alert(alert_id=2))                        # same attacker + type: muted
     notifier.notify(_alert(alert_id=3, attack="PortScan"))     # different attack: emailed
     notifier.notify(_alert(alert_id=4, src="198.51.100.7"))    # different attacker: emailed
 
-    assert len(sent) == 3
+    assert len(sent) == 4
+
+    monkeypatch.setattr(settings, "ALERT_EMAIL_MAX_PER_HOUR", 4)
+    notifier.notify(_alert(alert_id=5, src="198.51.100.8"))    # over the hourly limit
+    assert len(sent) == 4
+
+    notifier.notify_upload("clean.csv", {})                    # no alerts: no email
+    notifier.notify_upload("flows.csv", {"High": 2, "Medium": 1})
+    notifier.notify_incident(SimpleNamespace(id=7, title="Port\nscan", severity="High", description=""), "krish", 2)
+    assert sent[4:] == ["NetShield AI: 3 alerts found in flows.csv", "NetShield AI new incident #7: Port scan"]
     assert notifier._recipients() == ["a@example.com", "b@example.com"]
 
 

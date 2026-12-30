@@ -28,6 +28,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
       ALERT_EMAIL_COOLDOWN_MINUTES: ${ALERT_EMAIL_COOLDOWN_MINUTES:-15}
+      ALERT_EMAIL_MAX_PER_HOUR: ${ALERT_EMAIL_MAX_PER_HOUR:-30}
     depends_on:
       database:
         condition: service_healthy
