@@ -1,5 +1,4 @@
 # NetShield AI — Analytics dashboard data and threat intelligence reports
-# Developed by Krish | SKK Projects
 from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
@@ -157,6 +156,6 @@ def threat_report(minutes: int = Query(1440, ge=1, le=10080), db: Session = Depe
         *[f"| {a['ip']} | {a['attacks']} | {a['main_attack']} | {a['reputation']} | {a['max_risk']} |"
           for a in ti["top_attackers"]], "",
         "## Most targeted services", *[f"- {t['target']}: {t['attacks']} attacks" for t in ti["top_targets"]],
-        "", "---", "NetShield AI | Developed by Krish | SKK Projects",
+        "", "---", "NetShield AI",
     ]
     return "\n".join(lines) + "\n"

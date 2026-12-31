@@ -1,5 +1,4 @@
 # NetShield AI — Settings (all values can be changed with environment variables)
-# Developed by Krish | SKK Projects
 import os
 from pathlib import Path
 

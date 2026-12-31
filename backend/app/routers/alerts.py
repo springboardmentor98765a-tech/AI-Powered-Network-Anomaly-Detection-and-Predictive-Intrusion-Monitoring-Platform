@@ -1,5 +1,4 @@
 # NetShield AI — Alert management and incident management
-# Developed by Krish | SKK Projects
 from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException, Request

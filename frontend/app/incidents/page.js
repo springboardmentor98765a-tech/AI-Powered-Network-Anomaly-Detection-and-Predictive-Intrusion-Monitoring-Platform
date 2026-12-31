@@ -1,5 +1,4 @@
 // NetShield AI — Incident management (investigate, contain, close)
-// Developed by Krish | SKK Projects
 "use client";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";

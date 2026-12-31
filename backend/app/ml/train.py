@@ -1,5 +1,4 @@
 # NetShield AI — Model training and evaluation
-# Developed by Krish | SKK Projects
 """
 Run from the backend folder:
     python -m app.ml.train --datasets ../../datasets        # folder with CICIDS2017/ and UNSW-NB15/

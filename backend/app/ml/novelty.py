@@ -1,5 +1,4 @@
 # NetShield AI — "Nearest normal" anomaly detector
-# Developed by Krish | SKK Projects
 """
 Idea in one line: remember many examples of NORMAL traffic; a new flow that is far away from
 all of them is an anomaly. It never sees an attack label, so it can flag attack types nobody

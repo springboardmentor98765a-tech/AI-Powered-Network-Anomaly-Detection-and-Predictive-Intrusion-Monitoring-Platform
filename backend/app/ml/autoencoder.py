@@ -1,5 +1,4 @@
 # NetShield AI — OPTIONAL deep learning anomaly detector (TensorFlow autoencoder)
-# Developed by Krish | SKK Projects
 """
 Optional extra (the main system does not need it). Install first:  pip install tensorflow
 Run AFTER app.ml.train:  python -m app.ml.autoencoder

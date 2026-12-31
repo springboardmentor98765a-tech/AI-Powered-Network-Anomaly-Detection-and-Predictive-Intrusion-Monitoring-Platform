@@ -1,5 +1,4 @@
 # NetShield AI — Request/response shapes (Pydantic schemas)
-# Developed by Krish | SKK Projects
 """Schemas check incoming data automatically, like a form that rejects empty required fields."""
 from datetime import datetime
 from typing import Literal, Optional

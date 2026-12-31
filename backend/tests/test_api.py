@@ -1,5 +1,4 @@
 # NetShield AI — Automated API tests (run with: pytest -q)
-# Developed by Krish | SKK Projects
 # The test database location is set in tests/conftest.py (loaded first by pytest).
 import os
 import subprocess

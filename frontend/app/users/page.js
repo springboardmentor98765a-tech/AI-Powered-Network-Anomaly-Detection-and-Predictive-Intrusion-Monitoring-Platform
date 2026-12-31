@@ -1,5 +1,4 @@
 // NetShield AI — Admin: users, roles, teams and audit log
-// Developed by Krish | SKK Projects
 "use client";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";

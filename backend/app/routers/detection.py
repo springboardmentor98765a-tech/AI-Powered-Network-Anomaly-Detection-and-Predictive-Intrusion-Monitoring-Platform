@@ -1,5 +1,4 @@
 # NetShield AI — AI model metrics, reports, retraining and intrusion forecasting
-# Developed by Krish | SKK Projects
 import json
 import math
 import random

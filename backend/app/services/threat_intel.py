@@ -1,5 +1,4 @@
 # NetShield AI — Threat intelligence (IP reputation)
-# Developed by Krish | SKK Projects
 """
 In real SOCs, 'threat intelligence feeds' are lists of IP addresses known to be bad.
 NetShield reads such a list from a CSV file (THREAT_FEED_PATH) with the columns

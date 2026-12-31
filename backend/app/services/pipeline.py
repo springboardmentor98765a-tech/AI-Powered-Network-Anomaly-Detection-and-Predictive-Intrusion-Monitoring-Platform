@@ -1,5 +1,4 @@
 # NetShield AI — The detection pipeline (heart of the system)
-# Developed by Krish | SKK Projects
 """
 Every flow goes through the same steps, like a student's answer sheet going
 from collection -> checking -> marking -> report card:

@@ -1,5 +1,4 @@
 # NetShield AI — Database tables (SQLAlchemy models)
-# Developed by Krish | SKK Projects
 from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 

@@ -1,5 +1,4 @@
 # NetShield AI — Behavioural analysis (who is acting strangely over time?)
-# Developed by Krish | SKK Projects
 """
 The classifier judges ONE flow at a time. Some attacks only become clear when you look at
 everything a computer did in the last hour: one connection to port 22 is normal, forty of

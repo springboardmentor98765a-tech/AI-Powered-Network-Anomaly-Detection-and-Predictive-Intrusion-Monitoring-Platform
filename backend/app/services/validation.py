@@ -1,5 +1,4 @@
 # NetShield AI — Validation on real flows the models never saw
-# Developed by Krish | SKK Projects
 """
 Training keeps some CICIDS2017 flows aside (models/validation_flows.csv). The model never
 sees them, and their correct label is known, so they show how often the AI is right:

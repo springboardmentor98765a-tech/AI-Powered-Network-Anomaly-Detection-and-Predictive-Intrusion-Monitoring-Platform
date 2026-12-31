@@ -1,5 +1,4 @@
 # NetShield AI — Security notifications (console, Slack, email)
-# Developed by Krish | SKK Projects
 """
 Live alerts, uploads that contain alerts, and new incidents are announced on
 every configured channel:

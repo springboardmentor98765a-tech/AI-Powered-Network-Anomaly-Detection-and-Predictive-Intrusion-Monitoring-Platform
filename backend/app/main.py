@@ -1,5 +1,4 @@
 # NetShield AI — FastAPI application entry point
-# Developed by Krish | SKK Projects
 """
 Start locally (from the backend folder):
     uvicorn app.main:app --reload
@@ -44,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="NetShield AI",
-    description="Network Anomaly Detection & Threat Monitoring System — Developed by Krish | SKK Projects",
+    description="Network Anomaly Detection & Threat Monitoring System",
     version="1.0.0",
     lifespan=lifespan,
 )

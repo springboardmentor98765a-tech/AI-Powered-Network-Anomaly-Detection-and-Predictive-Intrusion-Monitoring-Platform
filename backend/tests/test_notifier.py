@@ -43,7 +43,7 @@ def test_email_alerts_use_cooldown_and_cover_uploads_and_incidents(monkeypatch):
 
     notifier.notify_upload("clean.csv", {})                    # no alerts: no email
     notifier.notify_upload("flows.csv", {"High": 2, "Medium": 1})
-    notifier.notify_incident(SimpleNamespace(id=7, title="Port\nscan", severity="High", description=""), "krish", 2)
+    notifier.notify_incident(SimpleNamespace(id=7, title="Port\nscan", severity="High", description=""), "analyst", 2)
     assert sent[4:] == ["NetShield AI: 3 alerts found in flows.csv", "NetShield AI new incident #7: Port scan"]
     assert notifier._recipients() == ["a@example.com", "b@example.com"]
 

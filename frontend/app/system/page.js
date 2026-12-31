@@ -1,5 +1,4 @@
 // NetShield AI — Weeks 7 & 8: model validation, performance and deployment status
-// Developed by Krish | SKK Projects
 "use client";
 import AppShell from "@/components/AppShell";
 import { Empty, ErrorNote, LiveIndicator, Panel, Stat } from "@/components/ui";

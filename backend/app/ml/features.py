@@ -1,5 +1,4 @@
 # NetShield AI — Feature list, dataset loaders and preprocessing
-# Developed by Krish | SKK Projects
 """
 A 'feature' is one measurable fact about a network flow (like duration or packet count).
 Both CICIDS2017 and UNSW-NB15 use different column names, so we translate them

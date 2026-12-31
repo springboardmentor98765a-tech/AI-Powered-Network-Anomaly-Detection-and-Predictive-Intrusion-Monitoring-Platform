@@ -1,5 +1,4 @@
 # NetShield AI — Database connection
-# Developed by Krish | SKK Projects
 from datetime import datetime, timezone
 
 from sqlalchemy import create_engine

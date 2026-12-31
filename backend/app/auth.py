@@ -1,5 +1,4 @@
 # NetShield AI — Authentication (JWT) and role-based access control (RBAC)
-# Developed by Krish | SKK Projects
 """
 Login flow, like a school ID card:
   1. User sends username + password.

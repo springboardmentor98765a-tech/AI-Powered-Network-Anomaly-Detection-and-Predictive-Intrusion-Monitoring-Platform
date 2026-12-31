@@ -1,5 +1,4 @@
 # NetShield AI — Live prediction engine
-# Developed by Krish | SKK Projects
 """Loads the trained models once and answers: 'Is this flow normal or an attack?'"""
 import threading
 

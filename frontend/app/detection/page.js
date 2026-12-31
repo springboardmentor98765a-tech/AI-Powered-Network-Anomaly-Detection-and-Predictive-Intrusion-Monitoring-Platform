@@ -1,5 +1,4 @@
 // NetShield AI — Module 7: AI detection (training, classification, behaviour, prediction workflow)
-// Developed by Krish | SKK Projects
 "use client";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";

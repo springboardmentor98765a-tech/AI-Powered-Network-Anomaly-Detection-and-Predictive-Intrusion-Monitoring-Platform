@@ -1,5 +1,4 @@
 // NetShield AI — Tailwind theme (colours and fonts used across the dashboard)
-// Developed by Krish | SKK Projects
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./app/**/*.{js,jsx}", "./components/**/*.{js,jsx}"],

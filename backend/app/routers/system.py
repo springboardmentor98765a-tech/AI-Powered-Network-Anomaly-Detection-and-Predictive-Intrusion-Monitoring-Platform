@@ -1,5 +1,4 @@
 # NetShield AI — System health and performance (Weeks 7 & 8: testing and deployment)
-# Developed by Krish | SKK Projects
 import json
 import platform
 import threading

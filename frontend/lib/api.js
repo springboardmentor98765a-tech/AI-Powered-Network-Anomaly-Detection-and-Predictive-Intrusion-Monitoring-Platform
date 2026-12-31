@@ -1,5 +1,4 @@
 // NetShield AI — Talks to the FastAPI backend (adds the login token to every request)
-// Developed by Krish | SKK Projects
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export function getToken() {

@@ -13,7 +13,7 @@ Use this checklist for the Infosys Springboard final submission and rehearsal.
 
 ## Verified locally
 
-- Backend: `43 passed` with `pytest -q`.
+- Backend: `44 passed` with `pytest -q`.
 - Frontend: `npm run build` succeeds.
 - Production warning to mention only if asked: Next.js 16 reports that React 18 support is deprecated; this does not block the current build.
 

@@ -1,5 +1,4 @@
 # NetShield AI — Risk scoring engine
-# Developed by Krish | SKK Projects
 """
 Turns AI outputs into ONE number from 0 to 100, like marks out of 100 for 'danger'.
   - How dangerous is this attack type?          (severity weight)

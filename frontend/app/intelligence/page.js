@@ -1,5 +1,4 @@
 // NetShield AI — Threat intelligence report (Module 6)
-// Developed by Krish | SKK Projects
 "use client";
 import { useState } from "react";
 import AppShell from "@/components/AppShell";

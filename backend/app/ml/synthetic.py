@@ -1,5 +1,4 @@
 # NetShield AI — Synthetic traffic generator (CICIDS2017-style)
-# Developed by Krish | SKK Projects
 """
 Real datasets are several GB. So that the project runs on any laptop on day one,
 this file creates realistic-looking fake traffic with the same features.

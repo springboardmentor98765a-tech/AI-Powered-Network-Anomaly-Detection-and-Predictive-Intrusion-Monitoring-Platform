@@ -1,5 +1,4 @@
 # NetShield AI — Performance test (Weeks 7 & 8)
-# Developed by Krish | SKK Projects
 """
 Measures the numbers in the project's "Performance Metrics" list and saves them to
 models/performance.json, where the "Testing & performance" page shows them:

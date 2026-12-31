@@ -1,5 +1,4 @@
 # NetShield AI — Audit logging (who did what, and when)
-# Developed by Krish | SKK Projects
 from fastapi import Request
 from sqlalchemy.orm import Session
 

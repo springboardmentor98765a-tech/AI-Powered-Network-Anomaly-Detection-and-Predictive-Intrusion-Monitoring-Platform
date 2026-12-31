@@ -1,5 +1,4 @@
 # NetShield AI — User, team and audit log management
-# Developed by Krish | SKK Projects
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
