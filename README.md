@@ -6,6 +6,13 @@ NetShield AI is a full-stack cybersecurity SOC monitoring platform integrating *
 
 ---
 
+## Live Deployment
+
+- **Link 1:** https://netshield-ai-kappa.vercel.app
+- **Link 2:** https://netshield-ai-yasaswi6.vercel.app
+
+---
+
 ## Project Structure
 
 ```
