@@ -1,525 +1,144 @@
 # NetShield AI
-### AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform
 
-**Project Status:** Under Active Development  
-**Application Type:** Full-Stack Network Security Monitoring Platform  
-**Current Focus:** Authentication and Historical Network Traffic Analysis
+**AI-Powered Network Anomaly Detection and Predictive Intrusion Monitoring Platform**
 
----
+Submission checkpoint: January 1, 2027 — functional development prototype, not a production-certified intrusion detection system.
 
-## 1. Project Overview
+## Overview
 
-NetShield AI is a web-based network security monitoring platform developed using React, FastAPI, and PostgreSQL.
+NetShield AI combines historical network traffic analysis, authorized local packet monitoring, experimental machine learning, historical risk forecasting and security operations in a React/FastAPI application backed by PostgreSQL.
 
-The platform aims to help security analysts and organizations monitor network activity, analyze suspicious traffic patterns, investigate potential threats, and generate security reports.
+## Implemented capabilities
 
-The current implementation integrates the CIC-IDS2018 dataset to provide historical network traffic analysis through an interactive dashboard.
-
-The application is being developed incrementally, beginning with authentication and progressing toward advanced security monitoring capabilities.
-
-**Important:** The current monitoring functionality analyzes historical dataset records. Real-time intrusion monitoring and predictive machine-learning detection remain future development objectives.
-
-## 2. Problem Statement
-
-Modern networks generate large volumes of traffic records, making manual security analysis difficult.
-
-Security teams need accessible tools to identify abnormal activity, examine attack patterns, understand traffic behavior, and investigate security incidents.
-
-NetShield AI addresses these challenges by providing a centralized interface for historical network traffic exploration and security analysis.
-
-## 3. Project Objectives
-
-The primary objectives are:
-
-1. Develop a secure authentication and user management system.
-2. Implement role-based access to monitoring features.
-3. Integrate network traffic datasets for security analysis.
-4. Visualize normal and attack-labeled traffic.
-5. Provide searchable and paginated network activity records.
-6. Support security reporting and data export.
-7. Develop alerting and incident management capabilities.
-8. Extend the platform toward predictive intrusion monitoring.
-
-## 4. Technology Stack
-
-| Component | Technology |
+| Area | Capability |
 |---|---|
-| Frontend | React 18 |
-| Frontend build tool | Vite 6 |
-| Backend | Python and FastAPI |
-| Database | PostgreSQL |
-| ORM | SQLAlchemy |
-| Database driver | psycopg |
-| Authentication | JWT |
-| Password security | Argon2 |
-| OAuth integration | Authlib |
-| Charts | Recharts |
-| Icons | Lucide React |
-| API testing | FastAPI Swagger UI |
-| Dataset | CIC-IDS2018 |
-| Version control | Git and GitHub |
-| Development environment | Visual Studio Code |
+| Authentication | Registration, account approval, Argon2 password hashing, JWT cookies, session revocation and role-based access |
+| Historical monitoring | Parquet-backed summaries, pagination, timelines and CSV export |
+| Live monitoring | Scapy/Npcap capture of IP metadata, bounded flow tracking, experimental IPv4 TCP inference |
+| AI detection | CIC-IDS2018 Random Forest and Isolation Forest; CICIDS2017 and UNSW-NB15 multiclass classifiers |
+| Forecasting | Historical risk windows, chronological validation, persistence/trend comparison |
+| Security operations | Alerts, correlation, risk prioritization, incidents, response tasks and notifications |
+| Reporting | Historical exports, operational analytics and reporting interfaces |
 
-Dependency versions are maintained in `backend/requirements.txt` and `frontend/package.json`.
-
-## 5. System Architecture
+## Architecture
 
 ```text
-                  NetShield AI
-                       |
-              React Frontend
-                       |
-              User Authentication
-                       |
-                FastAPI Backend
-                  /         \
-                 /           \
-        Authentication     Monitoring
-            Module          Module
-               |               |
-           PostgreSQL     CIC-IDS2018
-            Database       CSV Dataset
-               |               |
-          User Records     Traffic Analysis
-                               |
-                       Monitoring Dashboard
-                               |
-                    Statistics and Charts
+React / Vite dashboard
+         | authenticated REST requests
+FastAPI backend
+   |-- PostgreSQL: users, sessions and security operations
+   |-- Parquet datasets: historical monitoring and replay
+   |-- ML artifacts: classification and anomaly scoring
+   |-- Historical forecast: risk windows and baseline comparison
+   `-- Scapy / Npcap: authorized local packet metadata and flow inference
 ```
 
-### Architecture Explanation
+## Local installation (Windows PowerShell)
 
-**Frontend:** Provides authentication forms, dashboard navigation, charts, tables, and user interactions.
+Use Python 3.13 (the development deployment used 3.13.7), Node.js LTS, PostgreSQL and Git. Install Npcap separately for authorized Windows live capture. Create a local PostgreSQL database named `netshield` and configure a dedicated database account.
 
-**Backend:** Processes API requests, validates authentication, retrieves user information, and performs historical network traffic analysis.
-
-**Database:** Stores application account information.
-
-**Dataset:** Supplies historical network flow records used for monitoring and visualization.
-
-## 6. Project Structure
-
-```text
-netshield-auth-starter/
-|
-|-- backend/
-|   |-- app/
-|   |   |-- main.py
-|   |   |-- models.py
-|   |   |-- schemas.py
-|   |   |-- security.py
-|   |   |-- database.py
-|   |   |-- config.py
-|   |   |-- monitoring.py
-|   |
-|   |-- data/
-|   |   |-- cic.csv
-|   |
-|   |-- requirements.txt
-|   |-- .env.example
-|
-|-- frontend/
-|   |-- src/
-|   |   |-- App.jsx
-|   |   |-- Dashboard.jsx
-|   |   |-- Welcome.jsx
-|   |   |-- main.jsx
-|   |   |-- style.css
-|   |
-|   |-- package.json
-|   |-- .env.example
-|
-|-- .gitignore
-|-- README.md
-```
-
-The `Welcome.jsx` component remains in the project structure, although the normal login flow now opens the main dashboard directly.
-
-## 7. Development Process
-
-### Phase 1 — Initial Project Setup
-
-The development environment was established using React, Vite, FastAPI, Python, and PostgreSQL.
-
-Activities included:
-
-- Configuring the frontend and backend project structure.
-- Creating the Python virtual environment.
-- Installing project dependencies.
-- Configuring environment variables.
-- Establishing frontend-to-backend communication.
-- Running the application locally.
-
-**Outcome:** The full-stack development environment was established.
-
-### Phase 2 — Authentication Module
-
-The authentication module provides the foundation for accessing NetShield AI.
-
-Implemented functionality includes:
-
-- User registration.
-- Email/password login.
-- Password hashing using Argon2.
-- JWT-based authentication.
-- HttpOnly authentication cookies.
-- Authentication session validation.
-- Logout functionality.
-- Google OAuth integration in the authentication starter.
-
-The application also uses role information to determine which navigation options are displayed.
-
-#### User Roles
-
-| Role | Intended Responsibility |
-|---|---|
-| Security Analyst | Network traffic monitoring and analysis |
-| SOC Team | Security operations and incident investigation |
-| Enterprise | Organization-level monitoring and reporting |
-| Administrator | System administration and user management |
-
-**Current limitation:** Complete backend role authorization and privileged-account approval require further development.
-
-### Phase 3 — Dashboard Navigation
-
-Initially, the application used:
-
-```text
-Login → Welcome Page → Dashboard
-```
-
-The navigation was simplified to:
-
-```text
-Login → Dashboard → Logout → Login
-```
-
-The dashboard now displays the authenticated username and provides a Logout button.
-
-This flow has been manually tested.
-
-### Phase 4 — Dataset Integration
-
-The CIC-IDS2018 dataset was integrated into the monitoring backend.
-
-The application reads network flow records from a local CSV file and calculates traffic statistics.
-
-#### Dataset Statistics
-
-| Metric | Observed Value |
-|---|---:|
-| Total network flows | 1,048,575 |
-| Normal traffic records | 667,626 |
-| Attack-labeled records | 380,949 |
-| Attack categories | 2 |
-| Protocol values detected | 3 |
-
-The observed attack categories are:
-
-- FTP-BruteForce
-- SSH-Bruteforce
-
-These statistics describe the local CSV file used during development, not the complete CIC-IDS2018 collection.
-
-### Phase 5 — Monitoring Backend Development
-
-The monitoring backend was developed to provide historical network traffic information through REST APIs.
-
-Implemented functions include:
-
-**Monitoring Summary**
-
-Calculates total flows, normal traffic, attack traffic, attack categories, protocol distribution, and dataset timestamps.
-
-**Network Flow Retrieval**
-
-Provides paginated historical network activity records.
-
-**Historical Timeline**
-
-Groups network records into hourly or daily intervals and calculates normal and attack-labeled traffic counts.
-
-**CSV Export**
-
-An initial export function and API endpoint have been added. Final download verification and performance improvements remain pending.
-
-### Phase 6 — Monitoring Dashboard Development
-
-The monitoring dashboard includes:
-
-- Total Network Flows card.
-- Normal Traffic card.
-- Attack-Labeled Traffic card.
-- Attack Categories card.
-- Protocols Detected card.
-- Historical Network Traffic Analysis chart.
-- Attack Distribution chart.
-- Historical Network Activity table.
-
-The statistics, attack distribution, and historical timeline have been connected to the dataset.
-
-### Phase 7 — API Testing and Debugging
-
-Development testing was performed using browser requests, Swagger UI, and backend terminal output.
-
-Activities included:
-
-- Verifying authenticated user information.
-- Testing monitoring summary responses.
-- Testing paginated flow retrieval.
-- Testing hourly traffic aggregation.
-- Verifying dataset-backed dashboard charts.
-- Resolving Python indentation errors.
-- Investigating HTTP 401 authentication responses.
-- Testing dashboard login and logout navigation.
-
-These are manual development checks. An automated test suite has not yet been established.
-
-## 8. API Documentation
-
-| Method | Endpoint | Description | Status |
-|---|---|---|---|
-| GET | `/auth/me` | Retrieve authenticated user information | Tested |
-| POST | `/auth/logout` | Clear authentication cookie | Tested |
-| GET | `/monitoring/summary` | Retrieve dataset statistics | Tested |
-| GET | `/monitoring/flows` | Retrieve paginated network records | Implemented |
-| GET | `/monitoring/timeline` | Retrieve hourly/daily traffic statistics | Tested |
-| GET | `/monitoring/export` | Export filtered historical records | Verification pending |
-
-Registration, login, and Google OAuth endpoints are also implemented in the authentication backend.
-
-Their current request and response contracts can be inspected through FastAPI Swagger UI.
-
-### Example Monitoring Requests
-
-```http
-GET /monitoring/summary
-```
-
-```http
-GET /monitoring/flows?page=1&page_size=25
-```
-
-```http
-GET /monitoring/timeline?interval=hour
-```
-
-```http
-GET /monitoring/timeline?interval=day
-```
-
-```http
-GET /monitoring/export?traffic_type=attack
-```
-
-Protected endpoints require valid authentication credentials.
-
-## 9. Installation and Setup
-
-### Prerequisites
-
-Install:
-
-- Python 3.11 or newer.
-- Node.js LTS.
-- PostgreSQL.
-- Git.
-- Visual Studio Code.
-
-Create a PostgreSQL database named `netshield`.
-
-### Backend Setup
-
-Open a terminal inside the backend directory.
-
-Create a virtual environment:
+From the repository root:
 
 ```powershell
-py -m venv .venv
+py -3.13 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt -r backend/requirements-live.txt
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
+& .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Activate the environment:
+Edit `backend/.env` with your local database URL and newly generated JWT secret. Keep `SECURE_COOKIES=false` only for local HTTP. Leave both Google credential values empty unless OAuth is configured. Never commit actual environment files or credentials. Use HTTPS and secure cookies for deployed applications.
+
+### Dataset and model preparation
+
+Obtain authorized copies of the required datasets from their providers. Dataset redistribution rights and the provenance of any third-party mirrors must be checked independently. The development CIC-IDS2018 subset contains FTP/SSH brute-force and benign traffic; it is not the complete collection.
+
+Expected raw inputs:
+
+- `backend/data/cic.csv`: CIC-IDS2018 subset with the columns expected by the preprocessing and ML feature scripts.
+- `backend/data/cicids2017/`: CICIDS2017 CSV files.
+- `backend/data/unsw_nb15/`: `UNSW_NB15_training-set.csv` and `UNSW_NB15_testing-set.csv`.
+
+From `backend/` (fresh artifact preparation):
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+& ..\.venv\Scripts\python.exe -m app.preprocess_dataset
+& ..\.venv\Scripts\python.exe -m app.monitoring
+& ..\.venv\Scripts\python.exe -m app.ml.train_classifier
+& ..\.venv\Scripts\python.exe -m app.ml.train_anomaly_detector
+& ..\.venv\Scripts\python.exe -m app.ml.train_module7 --dataset both
 ```
 
-Install dependencies:
+The monitoring snapshot must be regenerated when its underlying dataset changes; the snapshot builder refuses to overwrite an existing snapshot. Historical inference can fall back to the raw CIC CSV; optionally create the optimized historical Parquet file from `backend/`:
 
 ```powershell
-pip install -r requirements.txt
+& ..\.venv\Scripts\python.exe -c "import pandas as pd; from app.ml.features import FEATURE_COLUMNS; pd.read_csv('data/cic.csv',usecols=FEATURE_COLUMNS+['Timestamp','Label'],low_memory=False).to_parquet('data/processed/historical_ai.parquet',compression='snappy',index=False)"
 ```
 
-Create the environment configuration:
+Training produces local joblib models and evaluation JSON under `backend/ml_artifacts/`. Only load trusted model artifacts. Retraining can change scores and requires renewed threshold calibration and evaluation. The configured Isolation Forest threshold is experimental and is not guaranteed appropriate for newly trained models.
+
+### Run the application
+
+Backend terminal, from repository root:
 
 ```powershell
-Copy-Item .env.example .env
+cd backend
+& ..\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Configure the database URL, JWT secret, and any required OAuth credentials.
-
-Generate a random JWT secret:
+After schema initialization, use a separate terminal in `backend/` to create local development accounts if needed:
 
 ```powershell
-py -c "import secrets; print(secrets.token_urlsafe(48))"
+& ..\.venv\Scripts\python.exe -m app.seed_users
 ```
 
-Place the authorized dataset at:
+Confirm only a development database and enter strong passwords interactively. Do not seed these accounts in production.
 
-```text
-backend/data/cic.csv
-```
-
-Start the backend:
+Frontend terminal, from repository root:
 
 ```powershell
-uvicorn app.main:app --reload
-```
-
-Backend API documentation:
-
-`http://localhost:8000/docs`
-
-### Frontend Setup
-
-Open another terminal inside the frontend directory.
-
-Install dependencies:
-
-```powershell
+cd frontend
 npm install
-```
-
-Create the environment configuration:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Start the frontend:
-
-```powershell
 npm run dev
 ```
 
-Open the application:
+Application: `http://localhost:5173`. API documentation: `http://localhost:8000/docs`. Keep the frontend and API hostnames consistent for local authentication cookies.
 
-`http://localhost:5173`
+## Verification
 
-### Google OAuth Configuration
+From repository root:
 
-Google authentication requires an OAuth Web Application client.
-
-The authentication starter uses the following local callback address:
-
-```text
-http://localhost:8000/auth/google/callback
+```powershell
+& .\.venv\Scripts\python.exe -m pip check
+& .\.venv\Scripts\python.exe -m compileall -q backend/app backend/tests
+Push-Location backend
+try { & ..\.venv\Scripts\python.exe -m pytest tests -q } finally { Pop-Location }
+& .\scripts\run_all_tests.ps1
+& .\scripts\run_postgres_tests.ps1
 ```
 
-Configure the Google client credentials in the backend environment file.
+Use local PostgreSQL for the integration runner. Its database account needs permission to create and drop an isolated temporary database. The runner must not be pointed at production infrastructure.
 
-## 10. Current Development Status
+Results reported on January 1, 2027, for commit `9eb6805`:
 
-| Feature | Status |
-|---|---|
-| Backend and frontend setup | Implemented |
-| User registration and login | Implemented |
-| Authentication session | Implemented |
-| Logout | Tested |
-| Role-aware navigation | Implemented |
-| Historical dataset integration | Implemented |
-| Monitoring statistics | Implemented |
-| Attack distribution chart | Implemented |
-| Historical traffic chart | Implemented |
-| Historical activity table | Implemented |
-| Flow pagination API | Implemented |
-| CSV export | Under verification |
-| Advanced filtering | In progress |
-| Alerts page | Pending |
-| Analysis page | Pending |
-| Reports page | Pending |
-| Backend role authorization | Requires further verification |
-| Real-time monitoring | Future development |
-| Predictive ML detection | Future development |
+| Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Backend regression | 34 | 0 | 0 |
+| Baseline QA | 11 | 0 | 13 |
+| PostgreSQL QA | 9 | 0 | 6 |
 
-## 11. Known Limitations
+These are 54 successful executions, with overlapping coverage. The frontend production build succeeded and the temporary QA database was dropped. Local adapter discovery and actual packet capture were manually observed. Full browser acceptance and deployment/performance testing were not established. The QA release-readiness status remains NOT ESTABLISHED.
 
-The current implementation has several limitations.
+## Security and limitations
 
-**Historical data:** The monitoring dashboard analyzes CSV records rather than live network packets.
+- Capture only interfaces and networks you are authorized to monitor. Live capture is local to the backend host, not the remote browser. Remote capture agents are not implemented.
+- Live AI is experimental; UDP and IPv6 are monitoring-only. High anomaly rates on ordinary traffic have been observed. An anomaly is not proof of an attack. Keep automatic review alerts disabled unless deliberately testing them.
+- Historical dataset labels are not live attack detections. Classifier scores are not calibrated attack probabilities. Forecasts are experimental historical risk estimates, not guarantees of future attacks.
+- Shared operational records retain administrator restrictions; complete tenant isolation has not been implemented.
+- Google OAuth requires explicit configuration; password recovery and full production account security are incomplete.
+- The cloud prototype has previously exceeded its memory allocation. Sustained cloud stability has not been established. Docker and versioned database migrations remain future work.
+- Dependency deprecation and frontend chart bundle size warnings remain. Fresh installation and complete model regeneration have not been independently verified for this checkpoint.
 
-**Timestamp anomalies:** Some dataset records contain timestamps from 1970. These require data-quality handling.
+## Repository hygiene
 
-**Performance:** Monitoring functions currently scan a large CSV file. Caching, indexing, or database-backed querying could improve performance.
-
-**Export:** The initial CSV export implementation builds output in memory and requires optimization for large downloads.
-
-**Authorization:** Backend role-based permission enforcement must be verified independently of frontend navigation.
-
-**Account security:** Email verification, privileged-role approval, CSRF protection, rate limiting, and stronger token lifecycle controls remain development priorities.
-
-## 12. Future Enhancements
-
-Planned enhancements include:
-
-1. Complete Alerts, Analysis, and Reports pages.
-2. Add comprehensive network traffic filtering.
-3. Implement reliable CSV and Excel exports.
-4. Improve dataset processing performance.
-5. Introduce incident investigation workflows.
-6. Implement secure user and role administration.
-7. Develop automated API and integration tests.
-8. Add predictive network anomaly detection.
-9. Explore real-time monitoring integration.
-10. Prepare the platform for deployment.
-
-## 13. GitHub Repository Guidelines
-
-The repository should contain application source code, dependency manifests, configuration examples, and documentation.
-
-The following should not be committed:
-
-- Environment files containing secrets.
-- Python virtual environments.
-- `node_modules`.
-- Generated cache files.
-- Local database files.
-- Large dataset files unless explicitly approved.
-
-Recommended `.gitignore` entries:
-
-```gitignore
-.venv/
-venv/
-__pycache__/
-*.pyc
-
-node_modules/
-dist/
-
-.env
-.env.*
-!.env.example
-
-backend/data/*.csv
-
-*.db
-*.sqlite
-*.sqlite3
-```
-
-Development changes should be committed to the assigned personal Git branch rather than directly to `main`.
-
-## 14. Conclusion
-
-NetShield AI has progressed from an authentication starter into a full-stack application capable of analyzing and visualizing historical network security data.
-
-The current implementation provides the foundation for authentication, role-aware navigation, dataset processing, network traffic statistics, and historical monitoring.
-
-Development will continue with reporting, alerting, advanced analysis, stronger authorization, and future predictive monitoring capabilities.
-
----
-
-**NetShield AI — Network Security Monitoring and Analysis**
-
-*Project documentation for the current development checkpoint.*
+Keep credentials, local databases, virtual environments, node_modules, temporary administration scripts, raw datasets and unapproved generated artifacts out of shared Git history. Preserve authorized datasets and model artifacts separately when necessary. Commit to the assigned development branch rather than the mentor repository's main branch.

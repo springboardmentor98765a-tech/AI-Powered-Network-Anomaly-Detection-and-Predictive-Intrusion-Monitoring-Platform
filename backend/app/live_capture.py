@@ -81,10 +81,11 @@ class Capture:
                 with self.lock:
                     self.meter.add(src, dst, proto, len(packet), time.time())
                     if isinstance(ip, IP) and isinstance(ip.payload, TCP) and not ip.frag and not (int(ip.flags) & 1):
-                        self.detector.tracker.add(src, dst, len(bytes(ip.payload.payload)), int(ip.payload.flags), time.monotonic())
+                        self.detector.tracker.add(src, dst, len(ip.payload.payload), int(ip.payload.flags), time.monotonic())
             with conf.L2listen(iface=interface, promisc=False) as sock:
                 with self.lock:
-                    self.state = 'RUNNING'
+                    if not self.stop_event.is_set():
+                        self.state = 'RUNNING'
                 deadline = time.monotonic() + 900
                 while not self.stop_event.is_set() and time.monotonic() < deadline:
                     sniff(opened_socket=sock, store=False, prn=consume, timeout=1)

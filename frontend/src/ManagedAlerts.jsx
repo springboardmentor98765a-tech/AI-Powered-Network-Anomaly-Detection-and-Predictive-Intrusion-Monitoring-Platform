@@ -1,3 +1,4 @@
+import { readApiResponse } from "./apiResponse";
 import React, { useState, useEffect, useCallback } from "react";
 
 const API =
@@ -49,7 +50,7 @@ async function apiRequest(path, method = "GET", body) {
       : {})
   });
 
-  const data = await response.json();
+  const data = await readApiResponse(response);
 
   if (!response.ok) {
     throw new Error(

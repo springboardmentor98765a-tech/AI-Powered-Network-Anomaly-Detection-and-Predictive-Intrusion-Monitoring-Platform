@@ -3,6 +3,10 @@ import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip,CartesianGrid} fr
 const API=import.meta.env.VITE_API_URL || 'http://localhost:8000';
 async function req(path,body){const r=await fetch(`${API}/live/${path}`,{credentials:'include',...(body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});if(!r.ok)throw Error(`Request failed (${r.status})`);return r.json()}
 export default function LiveMonitor(){
+ if (API === "/api") return <section className="m7"><h1>Live network monitoring</h1><p>Local demonstration only. Cloud hosting cannot capture traffic from your computer. Use Traffic Monitor for historical network flows or Analysis for historical AI replay.</p></section>;
+ return <LocalLiveMonitor/>;
+}
+function LocalLiveMonitor(){
  const [interfaces,S]=useState([]),[iface,I]=useState(''),[authorized,A]=useState(false),[status,T]=useState(null),[error,E]=useState(''),[busy,B]=useState(false),[alerts,L]=useState(false);
  useEffect(()=>{let active=true;let timer;async function poll(){try{const s=await req('status');if(active)T(s)}catch(e){if(active)E(e.message)}finally{if(active)timer=setTimeout(poll,2000)}}poll();req('interfaces').then(x=>{if(active)S(x)}).catch(e=>{if(active)E(e.message)});return()=>{active=false;clearTimeout(timer)}},[]);
  async function action(path,body){B(true);E('');try{T(await req(path,body))}catch(e){E(e.message)}finally{B(false)}}

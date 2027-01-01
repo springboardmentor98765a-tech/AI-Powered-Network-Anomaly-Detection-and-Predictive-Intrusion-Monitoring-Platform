@@ -2,7 +2,23 @@ from functools import lru_cache
 
 import pandas as pd
 
-from .dataset_store import load_dataset, filter_dataset
+from .dataset_store import DATASET_PATH
+import json
+import pyarrow.parquet as pq
+from collections import Counter
+
+def batches(protocol=None, label=None, traffic_type=None):
+    for batch in pq.ParquetFile(DATASET_PATH).iter_batches(batch_size=16384, use_threads=False):
+        df = batch.to_pandas()
+        for col, value in [("Protocol", protocol), ("Label", label), ("Traffic Type", traffic_type)]:
+            if value:
+                df = df[df[col].astype(str).str.lower() == str(value).strip().lower()]
+        yield df
+
+SNAPSHOT = DATASET_PATH.with_name("monitoring_snapshot.json")
+
+def snapshot():
+    return json.loads(SNAPSHOT.read_text(encoding="utf-8")) if SNAPSHOT.exists() else None
 
 
 # ==========================================
@@ -12,32 +28,22 @@ from .dataset_store import load_dataset, filter_dataset
 @lru_cache(maxsize=1)
 def get_monitoring_summary():
 
-    df = load_dataset()
-
-    total_flows = len(df)
-
-    normal_flows = int(
-        (df["Traffic Type"] == "Normal").sum()
-    )
-
-    attack_flows = int(
-        (df["Traffic Type"] == "Attack").sum()
-    )
-
-    unknown_flows = int(
-        (df["Traffic Type"] == "Unknown").sum()
-    )
-
-    attacks = df[
-        df["Traffic Type"] == "Attack"
-    ]
-
-    attack_counts = attacks["Label"].value_counts()
-
-    protocol_counts = df["Protocol"].value_counts()
-
-    earliest_timestamp = df["Timestamp"].min()
-    latest_timestamp = df["Timestamp"].max()
+    saved = snapshot()
+    if saved is not None:
+        return saved["summary"]
+    total_flows = normal_flows = attack_flows = unknown_flows = 0
+    attack_counts, protocol_counts = Counter(), Counter()
+    earliest_timestamp = latest_timestamp = pd.NaT
+    for df in batches():
+        total_flows += len(df)
+        normal_flows += int((df["Traffic Type"] == "Normal").sum())
+        attack_flows += int((df["Traffic Type"] == "Attack").sum())
+        unknown_flows += int((df["Traffic Type"] == "Unknown").sum())
+        attack_counts.update(df.loc[df["Traffic Type"] == "Attack", "Label"].value_counts().to_dict())
+        protocol_counts.update(df["Protocol"].value_counts().to_dict())
+        lo, hi = df["Timestamp"].min(), df["Timestamp"].max()
+        if pd.notna(lo) and (pd.isna(earliest_timestamp) or lo < earliest_timestamp): earliest_timestamp = lo
+        if pd.notna(hi) and (pd.isna(latest_timestamp) or hi > latest_timestamp): latest_timestamp = hi
 
     return {
         "source": "CIC-IDS2018",
@@ -53,7 +59,7 @@ def get_monitoring_summary():
                 "name": str(name),
                 "value": int(count)
             }
-            for name, count in attack_counts.items()
+            for name, count in attack_counts.most_common()
         ],
 
         "protocol_distribution": [
@@ -61,7 +67,7 @@ def get_monitoring_summary():
                 "protocol": str(protocol),
                 "count": int(count)
             }
-            for protocol, count in protocol_counts.items()
+            for protocol, count in protocol_counts.most_common()
         ],
 
         "dataset_start": (
@@ -91,18 +97,20 @@ def get_monitoring_flows(
     traffic_type=None
 ):
 
-    df = filter_dataset(
-        protocol=protocol,
-        label=label,
-        traffic_type=traffic_type
-    )
-
-    total_records = len(df)
-
+    total_records = 0
     start_index = (page - 1) * page_size
     end_index = start_index + page_size
-
-    page_data = df.iloc[start_index:end_index]
+    parts = []
+    for df in batches(protocol, label, traffic_type):
+        lo = max(0, start_index - total_records)
+        hi = min(len(df), end_index - total_records)
+        if hi > lo:
+            parts.append(df.iloc[lo:hi].copy())
+        total_records += len(df)
+        if not any((protocol, label, traffic_type)) and total_records >= end_index:
+            total_records = pq.ParquetFile(DATASET_PATH).metadata.num_rows
+            break
+    page_data = pd.concat(parts) if parts else pd.DataFrame()
 
     records = []
 
@@ -155,27 +163,16 @@ def get_monitoring_flows(
 @lru_cache(maxsize=2)
 def get_monitoring_timeline(interval="hour"):
 
-    df = load_dataset()
-
-    valid_data = df.loc[
-        df["Timestamp"].notna(),
-        ["Timestamp", "Traffic Type"]
-    ].copy()
-
+    saved = snapshot()
+    if saved is not None:
+        return saved["timelines"][interval]
     frequency = "D" if interval == "day" else "h"
-
-    valid_data["Time Bucket"] = (
-        valid_data["Timestamp"].dt.floor(frequency)
-    )
-
-    grouped = (
-        valid_data.groupby(
-            ["Time Bucket", "Traffic Type"]
-        )
-        .size()
-        .unstack(fill_value=0)
-        .sort_index()
-    )
+    counts = Counter()
+    for df in batches():
+        valid = df.loc[df["Timestamp"].notna(), ["Timestamp", "Traffic Type"]].copy()
+        valid["Time Bucket"] = valid["Timestamp"].dt.floor(frequency)
+        counts.update(valid.groupby(["Time Bucket", "Traffic Type"]).size().to_dict())
+    grouped = pd.Series(counts, dtype="int64").unstack(fill_value=0).sort_index() if counts else pd.DataFrame()
 
     timeline = []
 
@@ -221,29 +218,21 @@ def generate_monitoring_csv(
     traffic_type=None
 ):
 
-    df = filter_dataset(
-        protocol=protocol,
-        label=label,
-        traffic_type=traffic_type
-    )
+    # Yield bounded CSV chunks instead of building a million-row string.
+    columns = ["Timestamp Raw", "Protocol", "Flow Duration", "Label", "Traffic Type"]
+    names = ["Timestamp", "Protocol", "Flow Duration (microseconds)", "Label", "Traffic Type"]
+    yield pd.DataFrame(columns=names).to_csv(index=False)
+    for df in batches(protocol, label, traffic_type):
+        yield df[columns].to_csv(index=False, header=False)
 
-    export_data = df[[
-        "Timestamp Raw",
-        "Protocol",
-        "Flow Duration",
-        "Label",
-        "Traffic Type"
-    ]].copy()
 
-    export_data = export_data.rename(
-        columns={
-            "Timestamp Raw": "Timestamp",
-            "Flow Duration": (
-                "Flow Duration (microseconds)"
-            )
-        }
-    )
+def build_snapshot():
+    # Run locally against the actual processed dataset before deployment.
+    if SNAPSHOT.exists():
+        raise RuntimeError("Remove old snapshot before regenerating")
+    result = {"summary": get_monitoring_summary(), "timelines": {i: get_monitoring_timeline(i) for i in ("hour", "day")}}
+    SNAPSHOT.write_text(json.dumps(result), encoding="utf-8")
+    print("Snapshot saved:", SNAPSHOT, result["summary"]["total_flows"])
 
-    return export_data.to_csv(
-        index=False
-    )
+if __name__ == "__main__":
+    build_snapshot()

@@ -11,7 +11,8 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from .dataset_store import load_dataset, DATASET_PATH
+from .dataset_store import DATASET_PATH
+from .monitoring import batches
 
 from .risk_service import apply_alert_risk
 from .risk_filters import build_risk_filters
@@ -180,11 +181,11 @@ def import_historical_alert(
 
     require_operator(user)
 
-    df = load_dataset()
-
-    matches = df.loc[
-        df["Flow ID"] == flow_id
-    ]
+    matches = pd.DataFrame()
+    for df in batches():
+        matches = df.loc[df["Flow ID"] == flow_id]
+        if not matches.empty:
+            break
 
     if matches.empty:
 

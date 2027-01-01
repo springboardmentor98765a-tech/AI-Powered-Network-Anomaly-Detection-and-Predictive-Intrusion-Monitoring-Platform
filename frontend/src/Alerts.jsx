@@ -1,3 +1,4 @@
+import { readApiResponse } from "./apiResponse";
 import ManagedAlerts from "./ManagedAlerts";
 import React, { useState, useEffect } from "react";
 
@@ -90,7 +91,7 @@ function HistoricalAlerts({ user }) {
         })
       });
 
-      const data = await response.json();
+      const data = await readApiResponse(response);
 
       if (!response.ok) {
         throw new Error(
@@ -137,7 +138,7 @@ function HistoricalAlerts({ user }) {
           throw new Error("Unable to load alert summary.");
         }
 
-        setSummary(await response.json());
+        setSummary(await readApiResponse(response));
       } catch (err) {
         setSummaryError(err.message);
       } finally {
@@ -182,7 +183,7 @@ function HistoricalAlerts({ user }) {
           throw new Error("Unable to load alert records.");
         }
 
-        const data = await response.json();
+        const data = await readApiResponse(response);
 
         setRecords(data.records || []);
         setTotalRecords(data.total_records || 0);

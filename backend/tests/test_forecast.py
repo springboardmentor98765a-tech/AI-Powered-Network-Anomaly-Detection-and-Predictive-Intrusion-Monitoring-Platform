@@ -10,3 +10,14 @@ def test_order_and_validation():
 def test_missing_and_gap():
     assert generate_intrusion_forecast(rows(9))['status']=='INSUFFICIENT_DATA'
     assert generate_intrusion_forecast(rows(20)[0:8]+rows(20)[12:])['status']=='INSUFFICIENT_DATA'
+
+
+def test_missing_labels_are_not_counted_as_attacks():
+    data = rows(10)
+    data[4]['actual_label'] = None
+    assert generate_intrusion_forecast(data)['status'] == 'INSUFFICIENT_DATA'
+
+def test_mixed_timezone_inputs_are_normalized():
+    data = rows(10)
+    data[4]['timestamp'] = '14/02/2018 09:04:00+00:00'
+    assert generate_intrusion_forecast(data)['status'] == 'COMPLETED'

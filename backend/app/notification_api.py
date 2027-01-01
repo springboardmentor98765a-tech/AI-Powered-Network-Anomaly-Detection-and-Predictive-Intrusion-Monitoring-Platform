@@ -22,12 +22,16 @@ def build_notification_router(current_user):
             raise HTTPException(403, "Notification access denied.")
         return user
 
+    def visible(user):
+        own = SecurityNotification.user_id == user.id
+        if user.role == Role.ADMINISTRATOR:
+            return own
+        return own & SecurityNotification.event_type.in_(("TASK_ASSIGNED", "TASK_UPDATED")) & SecurityNotification.alert_id.is_(None) & SecurityNotification.incident_id.is_(None)
+
     @router.get("")
     def listing(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
                 unread_only: bool = False, user=Depends(authorized), db=Depends(get_db)):
-        if user.role != Role.ADMINISTRATOR:
-            return dict(page=page, page_size=page_size, total_records=0, total_pages=0, unread_count=0, records=[])
-        own = SecurityNotification.user_id == user.id
+        own = visible(user)
         unread = SecurityNotification.read_at.is_(None)
         filters = [own] + ([unread] if unread_only else [])
         total = db.scalar(select(func.count(SecurityNotification.id)).where(*filters))
@@ -55,17 +59,15 @@ def build_notification_router(current_user):
 
     @router.patch("/read-all")
     def read_all(user=Depends(authorized), db=Depends(get_db)):
-        if user.role != Role.ADMINISTRATOR: raise HTTPException(403, "Legacy notifications restricted.")
-        result = db.execute(update(SecurityNotification).where(SecurityNotification.user_id == user.id,
+        result = db.execute(update(SecurityNotification).where(visible(user),
             SecurityNotification.read_at.is_(None)).values(read_at=datetime.now(timezone.utc)))
         db.commit()
         return {"updated": result.rowcount}
 
     @router.patch("/{notification_id}/read")
     def read_one(notification_id: int, user=Depends(authorized), db=Depends(get_db)):
-        if user.role != Role.ADMINISTRATOR: raise HTTPException(403, "Legacy notifications restricted.")
         row = db.scalar(select(SecurityNotification).where(SecurityNotification.id == notification_id,
-            SecurityNotification.user_id == user.id))
+            visible(user)))
         if row is None:
             raise HTTPException(404, "Notification not found.")
         if row.read_at is None:

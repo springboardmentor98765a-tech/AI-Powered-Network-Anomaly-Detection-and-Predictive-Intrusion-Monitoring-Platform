@@ -1,3 +1,4 @@
+import { OrganizationReports, SystemConfiguration } from "./AdministrationPages";
 import LiveMonitor from "./LiveMonitor";
 import Module7 from "./Module7";
 import SecurityAnalytics from "./SecurityAnalytics";
@@ -91,6 +92,7 @@ export default function Dashboard({ user, onLogout }) {
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [timelineError, setTimelineError] = useState("");
   const [recentTraffic, setRecentTraffic] = useState([]);
+  const [recentTrafficError, setRecentTrafficError] = useState("");
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState("");
   const [timeFilter, setTimeFilter] = useState("all");
@@ -106,9 +108,7 @@ export default function Dashboard({ user, onLogout }) {
   const [flowLabel, setFlowLabel] = useState("");
 
   function exportReport(format) {
-    alert(
-      `${format.toUpperCase()} export will be available after dataset integration.`
-    );
+    if (format === "csv") window.location.assign(`${import.meta.env.VITE_API_URL || "http://localhost:8000"}/monitoring/export`);
   }
   useEffect(() => {
     async function loadMonitoringData() {
@@ -220,7 +220,7 @@ export default function Dashboard({ user, onLogout }) {
         const result = await response.json();
         setRecentTraffic(result.records || []);
       } catch (error) {
-        console.error("Network traffic loading failed:", error);
+        setRecentTrafficError(error.message);
       }
     }
 
@@ -373,7 +373,7 @@ export default function Dashboard({ user, onLogout }) {
       details: [
         ["Monitoring Source", "CIC-IDS2018 Dataset"],
         ["Monitoring Mode", "Historical Analysis"],
-        ["Live Capture", "Planned"],
+        ["Live Capture", "Requires authorized capture host"],
       ],
     },
   };
@@ -502,78 +502,7 @@ export default function Dashboard({ user, onLogout }) {
               gap: "15px"
             }}
           >
-            {/* TIME FILTER */}
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px"
-              }}
-            >
-              <CalendarDays size={18} color="#38bdf8" />
-
-              <select
-                value={timeFilter}
-                onChange={(e) => setTimeFilter(e.target.value)}
-                style={{
-                  background: "#111a2e",
-                  color: "white",
-                  border: "1px solid #334155",
-                  borderRadius: "8px",
-                  padding: "10px",
-                  cursor: "pointer"
-                }}
-              >
-                <option value="all">All Dataset Records</option>
-                <option value="hour">Last 1 Hour</option>
-                <option value="day">Last 24 Hours</option>
-                <option value="week">Last 7 Days</option>
-                <option value="custom">Custom Range</option>
-                <option value="live" disabled>Live — Coming Soon</option>
-              </select>
-            </div>
-
-            {/* CUSTOM DATE RANGE */}
-
-            {timeFilter === "custom" && (
-              <div
-                style={{
-                  display: "flex",
-                  gap: "8px",
-                  flexWrap: "wrap"
-                }}
-              >
-                <input
-                  type="datetime-local"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
-                  aria-label="Start date and time"
-                  style={{
-                    background: "#111a2e",
-                    color: "white",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "8px"
-                  }}
-                />
-
-                <input
-                  type="datetime-local"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                  min={startTime || undefined}
-                  aria-label="End date and time"
-                  style={{
-                    background: "#111a2e",
-                    color: "white",
-                    border: "1px solid #334155",
-                    borderRadius: "8px",
-                    padding: "8px"
-                  }}
-                />
-              </div>
-            )}
+            <span>All historical dataset records</span>
 
             {/* EXPORT REPORT */}
 
@@ -607,8 +536,8 @@ export default function Dashboard({ user, onLogout }) {
                   Export Report
                 </option>
 
-                <option value="csv">Download CSV</option>
-                <option value="xlsx">Download Excel</option>
+                <option value="csv">Download full historical CSV</option>
+
               </select>
             </div>
 
@@ -654,13 +583,15 @@ export default function Dashboard({ user, onLogout }) {
           <AccountApprovals user={user} />
         ) : activeMenu === "Team Overview" ? (
           <TeamManagement user={user} />
-        ) : activeMenu === "Account Approvals" ? (
-          <AccountApprovals user={user} />
         ) : activeMenu === "User Management" ? (
           <UserManagement user={user} />
         ) : activeMenu === "Incident Management" ? (
           <IncidentManagement user={user} />
-        ) : activeMenu !== "Dashboard" ? (
+         ) : activeMenu === "Organization Reports" ? (
+          <OrganizationReports user={user} />
+        ) : activeMenu === "System Configuration" ? (
+          <SystemConfiguration user={user} />
+         ) : activeMenu !== "Dashboard" ? (
           <div>
             <h1>{extraPages[activeMenu]?.title}</h1>
 
@@ -828,7 +759,7 @@ export default function Dashboard({ user, onLogout }) {
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={timelineData}>
                   <CartesianGrid
-                    strokeDasharray="3 3"
+                    strokeDasharray="4 6"
                     stroke="#24314d"
                   />
 
@@ -839,25 +770,27 @@ export default function Dashboard({ user, onLogout }) {
                     minTickGap={30}
                   />
                   <YAxis stroke="#94a3b8" />
-                  <Tooltip />
+                  <Tooltip contentStyle={{ backgroundColor: "#111827", border: "1px solid #334155", borderRadius: "10px", color: "#f8fafc" }} />
                   <Legend />
 
                   <Line
-                    type="monotone"
+                    type="linear"
                     dataKey="normal"
                     name="Normal Traffic"
                     stroke="#38bdf8"
-                    strokeWidth={2}
-                    dot={false}
+                    strokeWidth={3}
+                    dot={{ r: 3, strokeWidth: 1 }}
+                    activeDot={{ r: 6, strokeWidth: 2 }}
                   />
 
                   <Line
-                    type="monotone"
+                    type="linear"
                     dataKey="attack"
                     name="Attack Traffic"
                     stroke="#ef4444"
-                    strokeWidth={2}
-                    dot={false}
+                    strokeWidth={3}
+                    dot={{ r: 3, strokeWidth: 1 }}
+                    activeDot={{ r: 6, strokeWidth: 2 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -931,6 +864,7 @@ export default function Dashboard({ user, onLogout }) {
                 </thead>
 
                 <tbody>
+                  {recentTrafficError && <tr><td colSpan={5} role="alert">{recentTrafficError}</td></tr>}
                   {recentTraffic.map((row, index) => (
                     <tr key={index}>
                       <td style={{ padding: 12 }}>{row.timestamp}</td>

@@ -1,3 +1,4 @@
+import { readApiResponse } from "./apiResponse";
 import React, { useEffect, useState, useCallback } from "react";
 import "./IncidentManagement.css";
 
@@ -45,7 +46,7 @@ async function apiRequest(path, options = {}) {
         }
     });
 
-    const data = await response.json();
+    const data = await readApiResponse(response);
 
     if (!response.ok) {
         throw new Error(

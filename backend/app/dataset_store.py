@@ -37,8 +37,12 @@ def _load_dataset():
 
     df = pd.read_parquet(
         DATASET_PATH,
-        engine="pyarrow"
+        engine="pyarrow",
+        dtype_backend="pyarrow"
     )
+
+    # Keep Arrow-backed strings compact; retain native datetime operations.
+    df["Timestamp"] = pd.to_datetime(df["Timestamp"])
 
     print(
         f"NetShield AI: {len(df):,} records loaded."

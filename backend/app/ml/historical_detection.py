@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
+from app.risk_engine import categorize_risk
 from .features import FEATURE_COLUMNS
 from .prediction_engine import predict_network_flows
 
@@ -33,17 +34,7 @@ def assess_risk(result):
         )
     )
 
-    if risk_score >= 90:
-        risk_level = "CRITICAL"
-
-    elif risk_score >= 70:
-        risk_level = "HIGH"
-
-    elif risk_score >= 20:
-        risk_level = "MEDIUM"
-
-    else:
-        risk_level = "LOW"
+    risk_level = categorize_risk(risk_score)
 
     return {
         "attack_probability": round(attack_probability, 4),
@@ -74,15 +65,22 @@ def run_historical_detection(
                 position += size
                 continue
 
-            start = max(0, offset - position)
-            table = parquet.read_row_group(
-                i, columns=FEATURE_COLUMNS + ["Timestamp", "Label"]
-            )
-            selected = table.slice(start, remaining)
-            frames.append(selected.to_pandas())
-            remaining -= selected.num_rows
-            position += size
-
+            for batch in parquet.iter_batches(
+                batch_size=8192, row_groups=[i],
+                columns=FEATURE_COLUMNS + ["Timestamp", "Label"],
+                use_threads=False,
+            ):
+                count = batch.num_rows
+                if position + count <= offset:
+                    position += count
+                    continue
+                start = max(0, offset - position)
+                selected = batch.slice(start, remaining)
+                frames.append(selected.to_pandas())
+                remaining -= selected.num_rows
+                position += count
+                if remaining <= 0:
+                    break
             if remaining <= 0:
                 break
 

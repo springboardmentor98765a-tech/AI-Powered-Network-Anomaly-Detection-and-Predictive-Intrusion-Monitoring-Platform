@@ -2,7 +2,7 @@ from .employee_identity import employee_code
 from datetime import datetime, timezone
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, select, or_, and_, func
 from .database import Base, get_db
 from .models import User, Role, ApprovalStatus, SecurityTeam, SecurityTeamMember, SecurityNotification, SecurityIncident
@@ -33,6 +33,11 @@ class TaskCreate(BaseModel):
     employee_id: int | None = Field(default=None,gt=0)
     team_id: int | None = Field(default=None,gt=0)
     incident_id: int | None = Field(default=None,gt=0)
+
+    @field_validator("title", "description", mode="before")
+    @classmethod
+    def strip_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 class TaskUpdate(BaseModel):
     status: Literal['IN_PROGRESS','CLOSED']

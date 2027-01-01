@@ -73,6 +73,12 @@ class Tracker:
                 self.skipped += 1
             self.flows[key] = Flow(src,dst,now,now)
         f = self.flows[key]
+        # Do not merge a new connection into an expired five-tuple.
+        if now-f.last >= 15 or now-f.first >= 120:
+            self.finish(key)
+            if flags & 18 != 2:
+                return
+            f = self.flows[key] = Flow(src,dst,now,now)
         f.add(src,size,flags,now)
         self.flows.move_to_end(key)
         if flags & 4 or len(f.fins)==2:

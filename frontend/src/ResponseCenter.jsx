@@ -1,7 +1,8 @@
+import { readApiResponse } from "./apiResponse";
 import React,{useEffect,useState,useRef} from 'react';
 import './ResponseCenter.css';
 const API=import.meta.env.VITE_API_URL||'http://localhost:8000';
-async function req(path,method='GET',body){const r=await fetch(API+path,{credentials:'include',method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail));return d;}
+async function req(path,method='GET',body){const r=await fetch(API+path,{credentials:'include',method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const d=await readApiResponse(r);if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:JSON.stringify(d.detail));return d;}
 const defaults={popup:true,sound:false,volume:0.35,duration:8};
 const key=u=>`netshield-display-${u.id}`;
 function settings(u){try{return {...defaults,...JSON.parse(localStorage.getItem(key(u))||'{}')}}catch{return defaults}}

@@ -463,7 +463,7 @@ def monitoring_export(
     )
 
     return StreamingResponse(
-        iter([csv_content]),
+        csv_content,
         media_type="text/csv",
         headers={
             "Content-Disposition": (
@@ -506,7 +506,7 @@ def alert_export(
     )
 
     return StreamingResponse(
-        iter([csv_content]),
+        csv_content,
         media_type="text/csv",
         headers={
             "Content-Disposition":

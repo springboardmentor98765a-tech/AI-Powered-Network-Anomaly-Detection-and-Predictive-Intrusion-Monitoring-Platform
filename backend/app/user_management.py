@@ -1,9 +1,9 @@
 from fastapi import HTTPException
 
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func, or_, delete
 from sqlalchemy.orm import Session
 
-from .models import User, Role, ApprovalStatus
+from .models import User, Role, ApprovalStatus, AuthSession
 from .schemas import ManagedUserResponse
 
 
@@ -232,6 +232,8 @@ def update_user_role(
             detail="Organization name is required for Enterprise users."
         )
 
+    if user.role != new_role:
+        db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
     user.role = new_role
 
     db.commit()
@@ -257,6 +259,8 @@ def update_user_status(
         administrator_id
     )
 
+    if not is_active:
+        db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
     user.is_active = is_active
 
     db.commit()

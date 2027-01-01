@@ -1,3 +1,4 @@
+import { readApiResponse } from "./apiResponse";
 import { DisplaySettings } from "./ResponseCenter";
 import React,{useState,useEffect,useCallback} from 'react';
 import ManagedAlerts from './ManagedAlerts';
@@ -6,7 +7,7 @@ import './IncidentManagement.css';
 const API=import.meta.env.VITE_API_URL || 'http://localhost:8000';
 async function request(path,method='GET',body){
  const r=await fetch(API+path,{method,credentials:'include',headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
- const data=await r.json(); if(!r.ok) throw new Error(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail||data)); return data;
+ const data=await readApiResponse(r); if(!r.ok) throw new Error(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail||data)); return data;
 }
 export default function SecurityWorkspace({user}){
  const [tab,setTab]=useState(user.role==='ENTERPRISE'?'Notifications':'Alert queue'),[data,setData]=useState(null),[prefs,setPrefs]=useState(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[unread,setUnread]=useState(false);

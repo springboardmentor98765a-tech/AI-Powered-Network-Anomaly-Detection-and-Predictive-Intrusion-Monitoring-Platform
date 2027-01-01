@@ -25,3 +25,19 @@ def test_alert_gate():
     assert eligible(p,22) and not eligible(p,443)
     p['isolation_forest']['is_anomaly']=False
     assert not eligible(p,22)
+
+
+def test_expired_tuple_reuse():
+    out=[]; t=Tracker(out.append); a=('a',1234); b=('b',22)
+    t.add(a,b,0,2,1); t.add(b,a,0,18,2)
+    t.add(a,b,0,2,20)
+    assert len(out)==1
+    assert out[0].features()['Tot Fwd Pkts']==1
+    assert next(iter(t.flows.values())).first==20
+
+
+def test_expired_tuple_non_syn_not_reused():
+    out=[]; t=Tracker(out.append); a=('a',1234); b=('b',22)
+    t.add(a,b,0,2,1); t.add(b,a,0,18,2)
+    t.add(a,b,10,16,20)
+    assert len(out)==1 and not t.flows

@@ -22,22 +22,47 @@ class Input(BaseModel):
     features: dict[str, float | str | None]
 
 @lru_cache(maxsize=2)
-def load(name):
+def metadata(name):
     if name not in NAMES: raise HTTPException(404, 'Unknown dataset')
     try:
         metrics=json.loads((ROOT/f'{name}_metrics.json').read_text(encoding='utf-8'))
         samples=json.loads((ROOT/f'{name}_samples.json').read_text(encoding='utf-8'))
+        return metrics,samples
+    except Exception as exc:
+        raise HTTPException(503, 'Benchmark metadata unavailable') from exc
+
+from threading import RLock
+_model_lock = RLock()
+
+@lru_cache(maxsize=1)
+def load_model(name):
+    metrics,_=metadata(name)
+    try:
         with warnings.catch_warnings():
             warnings.simplefilter('error', InconsistentVersionWarning)
             model=joblib.load(ROOT/f'{name}.joblib')
         if list(model.feature_names_in_) != metrics['features'] or list(model.classes_) != metrics['classes']:
             raise ValueError('Artifact mismatch')
-        return model,metrics,samples
+        params={k:1 for k in model.get_params(deep=True) if k.split('__')[-1]=='n_jobs'}
+        if params: model.set_params(**params)
+        return model
     except Exception as exc:
         raise HTTPException(503, 'Benchmark artifacts unavailable or incompatible') from exc
 
+_active_model = None
+
+def predict_probabilities(name, frame):
+    global _active_model
+    with _model_lock:
+        if _active_model != name:
+            load_model.cache_clear()
+            _active_model = None
+        model=load_model(name)
+        _active_model=name
+        return model.predict_proba(frame)[0], list(model.classes_)
+
 def infer(name, features):
-    model,m,_=load(name)
+    m,_=metadata(name)
     if set(features)!=set(m['features']): raise HTTPException(422,'Exact dataset feature names required')
     row={}
     for k,v in features.items():
@@ -49,8 +74,8 @@ def infer(name, features):
             if not isinstance(v,(float,int)) or not math.isfinite(v) or abs(v)>3.4e38: raise HTTPException(422,f'Invalid {k}')
             row[k]=v
     if all(pd.isna(v) for k,v in row.items() if k not in CATS): raise HTTPException(422,'Numeric evidence required')
-    frame=pd.DataFrame([row],columns=m['features']); p=model.predict_proba(frame)[0]
-    ranked=sorted([{'label':str(c),'probability':float(s)} for c,s in zip(model.classes_,p)],key=lambda x:-x['probability'])
+    frame=pd.DataFrame([row],columns=m['features']); p,classes=predict_probabilities(name,frame)
+    ranked=sorted([{'label':str(c),'probability':float(s)} for c,s in zip(classes,p)],key=lambda x:-x['probability'])
     label=ranked[0]['label']; low=label.lower(); normal=low in ('normal','benign')
     kind='benign' if normal else next((v for key,v in [('ddos','ddos'),('dos','dos'),('portscan','portscan'),('patator','brute-force'),('web attack','web attack'),('bot','bot'),('infiltration','infiltration')] if key in low),'unknown')
     keys=['Flow Duration','Total Fwd Packets','Total Backward Packets','Flow Packets/s','SYN Flag Count'] if name=='cicids2017' else ['dur','spkts','dpkts','rate','ct_dst_ltm','ct_src_dport_ltm']
@@ -59,12 +84,12 @@ def infer(name, features):
 def build_module7_router(current_user):
     router=APIRouter(prefix='/module7',tags=['Module 7'])
     @router.get('/{name}/metrics')
-    def metrics(name:str,user=Depends(current_user)): return load(name)[1]
+    def metrics(name:str,user=Depends(current_user)): return metadata(name)[0]
     @router.get('/{name}/samples')
-    def samples(name:str,user=Depends(current_user)): return [{'index':i,'actual':s['actual']} for i,s in enumerate(load(name)[2])]
+    def samples(name:str,user=Depends(current_user)): return [{'index':i,'actual':s['actual']} for i,s in enumerate(metadata(name)[1])]
     @router.post('/{name}/sample/{index}')
     def sample(name:str,index:int,user=Depends(current_user)):
-        samples=load(name)[2]
+        samples=metadata(name)[1]
         if not 0<=index<len(samples): raise HTTPException(404,'Unknown sample')
         s=samples[index]; return {**infer(name,s['features']),'actual':s['actual'],'features':s['features']}
     @router.post('/{name}/predict')
@@ -73,7 +98,7 @@ def build_module7_router(current_user):
     def review_alert(name:str,index:int,user=Depends(current_user),db=Depends(get_db)):
         if user.role != Role.ADMINISTRATOR:
             raise HTTPException(403, 'Administrator access required')
-        _, metrics, samples = load(name)
+        metrics, samples = metadata(name)
         if not 0 <= index < len(samples): raise HTTPException(404, 'Unknown sample')
         s = samples[index]
         result = infer(name, s['features'])

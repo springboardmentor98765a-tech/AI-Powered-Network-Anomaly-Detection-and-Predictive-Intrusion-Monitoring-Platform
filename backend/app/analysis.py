@@ -78,7 +78,7 @@ def get_analysis_summary():
 
         "dataset_end": summary["dataset_end"],
 
-        "ml_model_status": "Pending Integration",
+        "ml_model_status": "Experimental inference available separately",
 
         "model_accuracy": None,
 

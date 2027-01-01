@@ -58,6 +58,14 @@ class RegisterRequest(BaseModel):
     )
 
 
+    @field_validator("full_name", "organization_name", mode="before")
+    @classmethod
+    def normalize_registration_text(cls, value):
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
 # ==========================================
 # LOGIN REQUEST
 # ==========================================

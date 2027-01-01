@@ -1,6 +1,7 @@
 from functools import lru_cache
 
-from .dataset_store import filter_dataset
+from .monitoring import batches
+from collections import Counter
 
 from .monitoring import (
     get_monitoring_flows,
@@ -15,17 +16,12 @@ from .monitoring import (
 @lru_cache(maxsize=1)
 def get_alert_summary():
 
-    attacks = filter_dataset(
-        traffic_type="attack"
-    )
-
-    attack_counts = (
-        attacks["Label"].value_counts()
-    )
-
-    protocol_counts = (
-        attacks["Protocol"].value_counts()
-    )
+    total = 0
+    attack_counts, protocol_counts = Counter(), Counter()
+    for attacks in batches(traffic_type="attack"):
+        total += len(attacks)
+        attack_counts.update(attacks["Label"].value_counts().to_dict())
+        protocol_counts.update(attacks["Protocol"].value_counts().to_dict())
 
     return {
 
@@ -33,7 +29,7 @@ def get_alert_summary():
 
         "mode": "historical",
 
-        "total_attack_flows": len(attacks),
+        "total_attack_flows": total,
 
         "attack_categories": len(attack_counts),
 
@@ -42,7 +38,7 @@ def get_alert_summary():
                 "attack_type": str(name),
                 "count": int(count)
             }
-            for name, count in attack_counts.items()
+            for name, count in attack_counts.most_common()
         ],
 
         "protocol_distribution": [
@@ -50,7 +46,7 @@ def get_alert_summary():
                 "protocol": str(protocol),
                 "count": int(count)
             }
-            for protocol, count in protocol_counts.items()
+            for protocol, count in protocol_counts.most_common()
         ]
     }
 

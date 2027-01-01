@@ -110,7 +110,13 @@ export default function App() {
         body: JSON.stringify(payload)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.detail || "Unable to complete your request.");
+      if (!response.ok) {
+        const detail = data.detail;
+        const message = Array.isArray(detail)
+          ? detail.map(item => `${(item.loc || []).slice(1).join(".")}: ${item.msg || "Invalid value"}`).join("; ")
+          : typeof detail === "string" ? detail : `Unable to complete your request (HTTP ${response.status}).`;
+        throw new Error(message);
+      }
       setNotice({
         type: "success",
         text: mode === "login"
@@ -127,6 +133,7 @@ export default function App() {
         setPage("dashboard");
       } else {
         switchMode("login");
+        setNotice({ type: "success", text: "Account created. Wait for administrator approval before signing in." });
       }
     } catch (err) {
       setNotice({ type: "error", text: err.message });
@@ -227,10 +234,10 @@ export default function App() {
             <button className={mode === "signup" ? "selected" : ""} onClick={() => switchMode("signup")} role="tab">Sign up</button>
           </div>
 
-          <button className="google-button" onClick={googleAuth} type="button">
+          {import.meta.env.VITE_GOOGLE_AUTH_ENABLED === "true" && <><button className="google-button" onClick={googleAuth} type="button">
             <GoogleMark /> {mode === "login" ? "Continue with Google" : "Sign up with Google"}
           </button>
-          <div className="divider"><span>OR CONTINUE WITH EMAIL</span></div>
+          <div className="divider"><span>OR CONTINUE WITH EMAIL</span></div></>}
 
           <form onSubmit={submit}>
             {mode === "signup" && <>
@@ -260,7 +267,6 @@ export default function App() {
 
             <div className="password-label">
               <label>Password</label>
-              {mode === "login" && <button className="text-link" type="button" onClick={() => setNotice({ type: "info", text: "Password reset will be enabled in the next backend milestone." })}>Forgot password?</button>}
             </div>
             <div className="input-wrap">
               <LockKeyhole size={17} />
@@ -276,7 +282,6 @@ export default function App() {
               <p className="helper-text">Use at least 8 characters. Never reuse your account password.</p>
             </>}
 
-            {mode === "login" && <label className="remember-row"><input type="checkbox" /> <span>Remember this device</span></label>}
 
             {notice.text && <div className={`notice ${notice.type}`}><AlertCircle size={16} />{notice.text}</div>}
 
